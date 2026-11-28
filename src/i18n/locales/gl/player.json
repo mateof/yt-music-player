@@ -99,7 +99,9 @@
       "pop": "Pop",
       "electronic": "Electrónica",
       "acoustic": "Acústico"
-    }
+    },
+    "db": "{{value}} dB",
+    "band": "Banda de {{freq}} Hz"
   },
   "errors": {
     "playback": "Erro ao reproducir o audio",

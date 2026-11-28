@@ -81,13 +81,13 @@ export function NowPlaying() {
               {cur.kind === 'remote' ? <SongActionsMenu song={cur.song} triggerClassName="icon-btn" /> : <span className="size-10" />}
             </div>
 
-            <div className="flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-center py-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-center py-4">
               {/* Columna principal */}
-              <div className="flex flex-col items-center justify-center min-h-0 gap-6 max-w-xl w-full mx-auto">
-                <div className="relative w-full max-w-[min(26rem,70vw,46dvh)]" style={{ viewTransitionName: 'now-cover' }}>
-                  <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />
+              <div className="flex flex-col items-center justify-center min-h-0 min-w-0 gap-6 max-w-xl w-full mx-auto [@media(orientation:landscape)_and_(max-height:540px)]:flex-row [@media(orientation:landscape)_and_(max-height:540px)]:max-w-none [@media(orientation:landscape)_and_(max-height:540px)]:gap-6">
+                <div className="relative w-full max-w-[min(26rem,70vw,46dvh)] [@media(orientation:landscape)_and_(max-height:540px)]:max-w-[min(60dvh,40vw)] shrink-0" style={{ viewTransitionName: 'now-cover' }}>
+                  <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full h-auto max-w-full aspect-square object-cover shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />
                 </div>
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <h1 className="text-2xl sm:text-3xl font-extrabold truncate">{Q.itemTitle(cur)}</h1>
@@ -101,9 +101,9 @@ export function NowPlaying() {
                   </div>
                   <div className="mt-4"><ProgressBar /></div>
                   <div className="mt-3"><TransportControls size="lg" /></div>
-                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <VolumeControl />
-                    <div className="flex items-center gap-1">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                    <VolumeControl className="max-sm:hidden" />
+                    <div className="flex flex-wrap items-center justify-center gap-1 max-sm:w-full max-sm:justify-between">
                       {cur.kind === 'remote' && <ListenLaterButton song={cur.song} />}
                       <SpeedMenu />
                       <SleepTimerMenu />

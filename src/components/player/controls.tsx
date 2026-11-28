@@ -67,7 +67,10 @@ export function TransportControls({ size = 'md', showShuffleRepeat = true }: { s
 export function ProgressBar({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('player')
   const p = usePlayer()
-  const { currentTime, duration } = p.playback
+  const { currentTime } = p.playback
+  // Antes de cargar el audio, usar la duración conocida de la canción para mostrar el total
+  const known = p.current?.kind === 'remote' ? p.current.song.durationSeconds : p.current?.track.durationSeconds
+  const duration = p.playback.duration > 0 ? p.playback.duration : known || 0
   const [dragValue, setDragValue] = useState<number | null>(null)
   const max = isFinite(duration) && duration > 0 ? duration : 0
   const value = dragValue ?? Math.min(currentTime, max || currentTime)

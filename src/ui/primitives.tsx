@@ -236,6 +236,11 @@ interface CoverProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   icon?: ReactNode
 }
 
+/** Miniatura de vídeo 4:3 de YouTube con el vídeo 16:9 en el centro y franjas negras arriba y abajo. */
+function letterboxed(src: string): boolean {
+  return /i\.ytimg\.com\/vi(_webp)?\/[^/]+\/(hqdefault|sddefault|0)\.(jpg|webp)/.test(src)
+}
+
 /** Imagen con dimensiones explícitas (evita CLS), carga diferida y placeholder. */
 export function Cover({ src, size = 160, rounded = 'rounded-xl', priority = false, icon, className = '', alt = '', ...rest }: CoverProps) {
   const [failed, setFailed] = useState(false)
@@ -247,7 +252,7 @@ export function Cover({ src, size = 160, rounded = 'rounded-xl', priority = fals
       </div>
     )
   }
-  return (
+  const img = (
     <img
       src={src}
       alt={alt}
@@ -258,10 +263,16 @@ export function Cover({ src, size = 160, rounded = 'rounded-xl', priority = fals
       fetchPriority={priority ? 'high' : undefined}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`object-cover aspect-square bg-surface2 ${rounded} ${className}`}
+      className={letterboxed(src) ? 'block size-full object-cover scale-[1.34]' : `object-cover aspect-square bg-surface2 ${rounded} ${className}`}
       {...rest}
     />
   )
+  // Miniaturas 4:3 de vídeos de YouTube (hqdefault/sddefault/0.jpg) con franjas negras: recortarlas
+  // en un contenedor cuadrado que no dependa de las proporciones de la imagen
+  if (letterboxed(src)) {
+    return <span className={`block overflow-hidden aspect-square bg-black ${rounded} ${className}`}>{img}</span>
+  }
+  return img
 }
 
 // ================= Skeletons =================

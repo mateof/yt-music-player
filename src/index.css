@@ -253,13 +253,17 @@ input[type='range'].slider:focus-visible {
   outline: 2px solid var(--c-accent);
   outline-offset: 4px;
 }
-/* Slider vertical (ecualizador) */
+/* Slider vertical (ecualizador): <input type=range> nativo en modo de escritura vertical
+   (teclado y lectores de pantalla nativos). En vertical el eje en línea es el ALTO y el de
+   bloque el ANCHO: el ancho es la zona táctil (≥ 44 px) y la pista se dibuja fina dentro. */
 input[type='range'].slider.vertical {
+  --slider-thumb-size: 1.25rem;
+  --slider-track-size: 0.375rem;
   writing-mode: vertical-lr;
   direction: rtl;
-  /* En modo vertical el eje en línea es el alto y el de bloque el ancho */
-  inline-size: 9rem;
-  block-size: 1.5rem;
+  inline-size: var(--slider-length, 12.5rem);
+  block-size: 2.75rem;
+  touch-action: none;
 }
 input[type='range'].slider.vertical::-webkit-slider-runnable-track {
   inline-size: 100%;
@@ -269,7 +273,9 @@ input[type='range'].slider.vertical::-webkit-slider-runnable-track {
 input[type='range'].slider.vertical::-webkit-slider-thumb {
   margin-inline-start: 0;
   margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  box-shadow: 0 0 0 3px var(--c-bg);
 }
+input[type='range'].slider.vertical::-moz-range-thumb { box-shadow: 0 0 0 3px var(--c-bg); }
 
 /* ================= Diálogos nativos ================= */
 dialog.modal {
