@@ -10,7 +10,7 @@ import { useParty } from '../features/party/PartyProvider'
 import { Song, formatTime, getBackendUrl, getErrorMessage, isMixedContent } from '../services/api'
 import {
   GuestIdentity, GuestPartyClient, PARTY_CODE_RE, Party, PartyItem, getGuestIdentity, getLastGuestName, httpStatus,
-  normalizePartyCode, partyInviteUrl, partyItemSeconds, setGuestIdentity, setLastGuestName, sortPartyQueue,
+  isPrivateHost, normalizePartyCode, partyInviteUrl, partyItemSeconds, setGuestIdentity, setLastGuestName, sortPartyQueue,
 } from '../services/party'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { Cover, EmptyState, ErrorBox, PageTitle, Spinner, Switch, copyText } from '../ui/primitives'
@@ -190,7 +190,8 @@ function HostDashboard({ party }: { party: Party }) {
   const invite = partyInviteUrl(party.code, getBackendUrl())
   const queue = useMemo(() => sortPartyQueue(party.queue), [party.queue])
   const canShare = typeof navigator.share === 'function'
-  const localServer = /^https?:\/\/(localhost|127\.|\[::1\])/i.test(getBackendUrl())
+  const serverHost = (() => { try { return new URL(getBackendUrl()).hostname } catch { return '' } })()
+  const localServer = isPrivateHost(serverHost)
 
   const copy = async () => {
     toast((await copyText(invite)) ? t('host.linkCopied') : t('host.copyFailed'), 'info')
@@ -257,6 +258,7 @@ function HostDashboard({ party }: { party: Party }) {
             {canShare && <button type="button" className="btn btn-secondary btn-sm" onClick={share}><Share2 className="size-4" aria-hidden /> {t('host.share')}</button>}
           </div>
           {localServer && <p className="hint text-warning flex gap-1.5 text-left"><TriangleAlert className="size-4 shrink-0" aria-hidden /> {t('host.localServerWarning')}</p>}
+          <p className="hint text-left">{t('host.reachHint', { server: serverHost || getBackendUrl() })}</p>
           <p className="text-xs text-subtle flex items-center gap-1.5"><Users className="size-4" aria-hidden /> {t('host.guests', { count: party.guests_count })} · {timeAgo(party.created_at)}</p>
         </section>
 
@@ -421,7 +423,7 @@ export function PartyGuestView() {
               <p role="status" className="flex items-center gap-2 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm"><WifiOff className="size-4 shrink-0" aria-hidden /> {t('guest.reconnecting')}</p>
             )}
             {status === 'loading' && <div className="grid place-items-center py-16"><Spinner className="size-7" /></div>}
-            {status === 'error' && <ErrorBox onRetry={load}>{netError || t('errors.load')}</ErrorBox>}
+            {status === 'error' && <ErrorBox onRetry={load}>{netError || t('errors.load')} {t('guest.unreachable')}</ErrorBox>}
             {status === 'ready' && party && client && (
               identity ? (
                 <GuestParty party={party} client={client} identity={identity} onChanged={load} onLeave={leave} onUpdate={setParty} />

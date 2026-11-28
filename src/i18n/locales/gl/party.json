@@ -27,10 +27,11 @@
     "linkCopied": "Ligazón copiada no portapapeis",
     "copyFailed": "Non se puido copiar a ligazón",
     "shareText": "Únete á festa «{{name}}» e propón cancións",
-    "localServerWarning": "O servidor está en localhost: os convidados non poderán abrir a ligazón desde outro dispositivo. Usa o enderezo de rede ou público do servidor.",
+    "localServerWarning": "O servidor usa un enderezo local: os convidados só poderán unirse conectados á túa mesma rede.",
     "ended": "Festa rematada",
     "endConfirmTitle": "Queres rematar a festa?",
-    "endConfirmBody": "Borrarase a cola e os convidados xa non poderán propor nin votar cancións."
+    "endConfirmBody": "Borrarase a cola e os convidados xa non poderán propor nin votar cancións.",
+    "reachHint": "Os convidados abren a ligazón no seu móbil e conéctanse directamente ao teu servidor ({{server}}). Se só é accesible desde a túa wifi, terán que estar conectados a ela e aceptar o permiso de «rede local» se o navegador o pide."
   },
   "create": {
     "title": "Crear unha festa",
@@ -78,7 +79,8 @@
     "hello": "Ola, {{name}}",
     "myCount_one": "{{count}} de {{max}} proposta",
     "myCount_other": "{{count}} de {{max}} propostas",
-    "changeName": "Cambiar de nome"
+    "changeName": "Cambiar de nome",
+    "unreachable": "Comproba que estás na mesma wifi ca o anfitrión ou que o seu servidor é accesible desde internet. Se o navegador pregunta se permitir o acceso a dispositivos da rede local, acepta e preme Tentar de novo."
   },
   "join": {
     "title": "Únete á festa",

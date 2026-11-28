@@ -27,10 +27,11 @@
     "linkCopied": "Enlace copiado al portapapeles",
     "copyFailed": "No se pudo copiar el enlace",
     "shareText": "Únete a la fiesta «{{name}}» y propón canciones",
-    "localServerWarning": "El servidor está en localhost: los invitados no podrán abrir el enlace desde otro dispositivo. Usa la dirección de red o pública del servidor.",
+    "localServerWarning": "El servidor usa una dirección local: los invitados solo podrán unirse conectados a tu misma red.",
     "ended": "Fiesta terminada",
     "endConfirmTitle": "¿Terminar la fiesta?",
-    "endConfirmBody": "Se borrará la cola y los invitados ya no podrán proponer ni votar canciones."
+    "endConfirmBody": "Se borrará la cola y los invitados ya no podrán proponer ni votar canciones.",
+    "reachHint": "Los invitados abren el enlace en su móvil y se conectan directamente a tu servidor ({{server}}). Si solo es accesible desde tu Wi-Fi, tendrán que estar conectados a ella y aceptar el permiso de «red local» si el navegador lo pide."
   },
   "create": {
     "title": "Crear una fiesta",
@@ -78,7 +79,8 @@
     "hello": "Hola, {{name}}",
     "myCount_one": "{{count}} de {{max}} propuesta",
     "myCount_other": "{{count}} de {{max}} propuestas",
-    "changeName": "Cambiar de nombre"
+    "changeName": "Cambiar de nombre",
+    "unreachable": "Comprueba que estás en la misma Wi-Fi que el anfitrión o que su servidor es accesible desde internet. Si el navegador pregunta si permitir el acceso a dispositivos de la red local, acepta y pulsa Reintentar."
   },
   "join": {
     "title": "Únete a la fiesta",

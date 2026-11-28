@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios'
 import { Song, createPublicClient, getApi, normalizeBackendUrl } from './api'
+import { isNativeApp } from '../native/platform'
 
 /**
  * Modo fiesta (contrato v1.3.0, sección 2).
@@ -71,9 +72,26 @@ export function sortPartyQueue(queue: PartyItem[]): PartyItem[] {
   return queue.map((item, i) => ({ item, i })).sort((a, b) => b.item.votes - a.item.votes || a.i - b.i).map((x) => x.item)
 }
 
-/** Enlace de invitación: `<frontend>/#/party/CODE?server=<url-backend>`. */
+/** Web pública del frontend: los invitados abren el enlace aquí (configurable con VITE_PUBLIC_WEB_URL). */
+export const PUBLIC_WEB_URL: string = import.meta.env.VITE_PUBLIC_WEB_URL || 'https://mateof.github.io/yt-music-player/'
+
+/** IP o nombre que solo existe en este equipo o en la red local. */
+export function isPrivateHost(hostname: string): boolean {
+  const h = hostname.toLowerCase().replace(/^\[|\]$/g, '')
+  return h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h === '::1'
+    || /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h) || /^172\.(1[6-9]|2\d|3[01])\./.test(h)
+    || /^169\.254\./.test(h) || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe80:/.test(h)
+}
+
+/**
+ * Enlace de invitación: `<frontend>/#/party/CODE?server=<url-backend>`.
+ * Desde la app Android (http://localhost) o un frontend local el origen no sirve a otros
+ * dispositivos, así que se usa la web pública.
+ */
 export function partyInviteUrl(code: string, server: string): string {
-  return `${window.location.origin}${window.location.pathname}#/party/${encodeURIComponent(code)}?server=${encodeURIComponent(normalizeBackendUrl(server))}`
+  const local = isNativeApp() || isPrivateHost(window.location.hostname)
+  const base = local ? PUBLIC_WEB_URL : `${window.location.origin}${window.location.pathname}`
+  return `${base}#/party/${encodeURIComponent(code)}?server=${encodeURIComponent(normalizeBackendUrl(server))}`
 }
 
 // ---------- Anfitrión ----------

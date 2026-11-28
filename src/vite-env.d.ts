@@ -1,6 +1,11 @@
 /// <reference types="vite/client" />
 /// <reference types="vite-plugin-pwa/client" />
 
+interface ImportMetaEnv {
+  /** Web pública del frontend para los enlaces de invitación (por defecto GitHub Pages) */
+  readonly VITE_PUBLIC_WEB_URL?: string
+}
+
 
 // Atributos HTML recientes que @types/react 18 aún no conoce
 declare module 'react' {
