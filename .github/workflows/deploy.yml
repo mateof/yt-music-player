@@ -59,14 +59,23 @@ jobs:
         uses: actions/deploy-pages@v4
 
   release:
-    # Crea el tag v<version> y la GitHub Release solo si esa version aun no existe
+    # Crea el tag v<version> y la GitHub Release si no existen, y adjunta siempre
+    # la extensión "YT Music Player Connect" (ZIP para Chrome/Edge y, si hay
+    # secretos de AMO, el .xpi firmado para Firefox).
     runs-on: ubuntu-latest
     needs: [build, deploy]
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Create tag and release
         env:
@@ -75,10 +84,27 @@ jobs:
         run: |
           TAG="v${VERSION}"
           if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || gh release view "${TAG}" >/dev/null 2>&1; then
-            echo "::warning::La version ${TAG} ya existe: se ha desplegado la web pero no se crea release. Sube la version en package.json para publicar una nueva."
+            echo "::warning::La version ${TAG} ya existe: se ha desplegado la web y se actualizan los adjuntos, pero no se crea release nueva. Sube la version en package.json para publicar una nueva."
             exit 0
           fi
-          gh release create "${TAG}" \
-            --target "${GITHUB_SHA}" \
-            --title "${TAG}" \
-            --generate-notes
+          gh release create "${TAG}" --target "${GITHUB_SHA}" --title "${TAG}" --generate-notes
+
+      - name: Empaquetar extensión
+        run: |
+          npx --yes web-ext@8 build --source-dir extension --artifacts-dir dist-ext --overwrite-dest
+          EXT_VERSION=$(node -p "require('./extension/manifest.json').version")
+          mv dist-ext/*.zip "dist-ext/yt-music-player-connect-${EXT_VERSION}.zip"
+          ls -l dist-ext
+
+      - name: Firmar extensión para Firefox (AMO, sin listar)
+        if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+        continue-on-error: true  # AMO rechaza volver a firmar una version ya firmada
+        run: |
+          npx --yes web-ext@8 sign --source-dir extension --artifacts-dir dist-ext --channel unlisted --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET"
+          ls -l dist-ext
+
+      - name: Adjuntar extensión a la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: gh release upload "v${VERSION}" dist-ext/*.zip $(ls dist-ext/*.xpi 2>/dev/null) --clobber
