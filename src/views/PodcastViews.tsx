@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv } from 'lucide-react'
+import { CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   ChannelInfo, Song, getChannelEpisodes, getChannelInfo, getErrorMessage, getLibraryChannels, getLibraryPodcasts,
-  getPodcastDetails, hiResThumb,
+  getPodcastDetails, hiResThumb, isOfflineSupported, isSongOffline, saveSongOffline,
 } from '../services/api'
+import { toast } from '../ui/toast'
 import { usePlayer } from '../player/PlayerContext'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
@@ -69,6 +70,7 @@ function ShowHeader({ title, author, description, thumbnail, episodes, scheduleI
         {description && <p className="text-sm text-muted mt-2 line-clamp-3 max-w-3xl">{description}</p>}
         <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
           {episodes[0] && <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(episodes, 0)}><Play className="size-5 fill-current" aria-hidden /> {t('latestEpisode')}</button>}
+          {isOfflineSupported() && episodes.length > 0 && <SaveLatestOffline episodes={episodes} />}
           {app.isAdmin && (
             <button type="button" className="btn btn-secondary h-12" onClick={() => app.openScheduleDraft({ type: 'podcast', source_id: scheduleId, name: title, max_episodes: 5 })}>
               <CalendarClock className="size-4" aria-hidden /> {t('scheduleDownloads')}
@@ -77,6 +79,39 @@ function ShowHeader({ title, author, description, thumbnail, episodes, scheduleI
         </div>
       </div>
     </header>
+  )
+}
+
+const LATEST_OFFLINE = 3
+
+/** Guarda en el dispositivo los últimos episodios (los que falten) para escucharlos sin conexión. */
+function SaveLatestOffline({ episodes }: { episodes: Song[] }) {
+  const { t } = useTranslation('podcasts')
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null)
+  const latest = episodes.filter((e) => e.videoId).slice(0, LATEST_OFFLINE)
+  const pending = latest.filter((e) => !isSongOffline(e.videoId))
+
+  const save = async () => {
+    setProgress({ done: 0, total: pending.length })
+    let failed = 0
+    for (let i = 0; i < pending.length; i++) {
+      try {
+        await saveSongOffline(pending[i])
+      } catch {
+        failed++
+      }
+      setProgress({ done: i + 1, total: pending.length })
+    }
+    setProgress(null)
+    if (failed) toast(t('offline.partial', { saved: pending.length - failed, total: pending.length }), 'error')
+    else toast(t('offline.done', { count: pending.length }), 'success')
+  }
+
+  if (!latest.length) return null
+  return (
+    <button type="button" className="btn btn-secondary h-12" onClick={save} disabled={!!progress || pending.length === 0} title={t('offline.hint')}>
+      {progress ? <><Spinner className="size-4" /> {t('offline.saving', { done: progress.done, total: progress.total })}</> : <><WifiOff className="size-4" aria-hidden /> {pending.length === 0 ? t('offline.saved') : t('offline.save', { count: latest.length })}</>}
+    </button>
   )
 }
 

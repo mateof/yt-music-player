@@ -97,7 +97,8 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
   notificaciones por ntfy/Telegram
 - Descargas locales con etiquetas ID3 y carátulas; ZIP; borrar
 - **Apps Subsonic** (Symfonium, Feishin, DSub, Substreamer, Amperfy…): Ajustes → Apps de música. Con el
-  servidor 1.3.2 también aparecen tus playlists de YouTube Music y «Me gusta», en streaming
+  servidor 1.3.2 también aparecen tus playlists de YouTube Music y «Me gusta», en streaming; con el 1.3.3, tus podcasts y
+  canales (API de podcasts de Subsonic y carpeta «Podcasts y canales»)
 - **Multiusuario**: cada usuario con su token, su sesión de YouTube Music, historial y scrobbling
 - Aviso cuando caducan las cookies de YouTube Music; menú de cuenta con desconexión confirmada y "Deshacer"
 - **M3U y RSS** *(servidor 1.3)*: descarga la playlist `.m3u8` (Jellyfin, Navidrome, Plex) o copia la URL del
@@ -110,6 +111,8 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
 ### Sin conexión
 - Guarda canciones de YouTube o pistas del servidor en el dispositivo y reprodúcelas sin red
   (vista **Sin conexión** con espacio usado y borrado)
+- También en la **app Android** (sin service worker: el reproductor lee la copia guardada directamente)
+- **Podcasts y canales**: «Guardar los 3 últimos sin conexión» en la ficha, además de cada episodio desde su menú
 
 ## Conectar YouTube Music (cookies)
 
