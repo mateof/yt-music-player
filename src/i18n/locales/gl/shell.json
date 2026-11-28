@@ -1,1 +1,96 @@
-{}
+{
+  "search": {
+    "label": "Buscar cancións, artistas, álbums ou podcasts",
+    "placeholder": "Que queres escoitar?",
+    "clear": "Borrar a busca",
+    "suggestions": "Suxestións"
+  },
+  "account": {
+    "label": "Conta",
+    "user": "Usuario",
+    "admin": "Admin",
+    "ytMusic": "YouTube Music:",
+    "connected": "Conectado",
+    "expired": "Sesión caducada",
+    "disconnected": "Sen conectar",
+    "lastCheck": "Última comprobación {{when}}",
+    "updateCookies": "Actualizar cookies",
+    "connect": "Conectar YouTube Music",
+    "checkNow": "Comprobar agora",
+    "disconnect": "Desconectar YouTube Music",
+    "cookiesValid": "As cookies seguen sendo válidas",
+    "cookiesExpired": "As cookies caducaron",
+    "statusUpdated": "Estado actualizado",
+    "toastDisconnected": "YouTube Music desconectado",
+    "undo": "Desfacer",
+    "restored": "Sesión restaurada",
+    "restoreFailed": "Non se puido restaurar",
+    "logoutFailed": "Non se puido pechar a sesión",
+    "confirmTitle": "Desconectar YouTube Music?",
+    "confirmLabel": "Desconectar",
+    "confirmBody": "Borraranse as credenciais gardadas no servidor. Poderás desfacelo xusto despois ou volver conectar máis tarde."
+  },
+  "nav": {
+    "home": "Inicio",
+    "search": "Buscar",
+    "explore": "Explorar",
+    "library": "Biblioteca",
+    "podcasts": "Podcasts",
+    "recent": "Escoitado recentemente",
+    "later": "Escoitar máis tarde",
+    "mixes": "As túas mesturas",
+    "wrapped": "O teu resumo anual",
+    "party": "Modo festa",
+    "import": "Importar listas",
+    "recognize": "Recoñecer canción",
+    "alarm": "Espertador",
+    "local": "Descargas do servidor",
+    "offline": "Sen conexión",
+    "downloads": "Actividade de descargas",
+    "schedules": "Programacións",
+    "users": "Usuarios",
+    "status": "Estado do servidor",
+    "settings": "Axustes",
+    "primary": "Principal",
+    "more": "Máis",
+    "moreShort": "Máis",
+    "moreSections": "Máis seccións",
+    "closeMenu": "Pechar o menú"
+  },
+  "brandHome": "YT Music Player, inicio",
+  "theme": {
+    "label": "Tema",
+    "toLight": "Cambiar ao tema claro",
+    "toDark": "Cambiar ao tema escuro",
+    "system": "Sistema",
+    "color": "Cor",
+    "dynamic": "Cor dinámica (portada)",
+    "more": "Máis opcións de aparencia"
+  },
+  "install": "Instalar a app",
+  "activeDownloads_one": "{{count}} descarga en curso",
+  "activeDownloads_other": "{{count}} descargas en curso",
+  "activeDownloadsTitle": "Descargas en curso",
+  "banners": {
+    "expiredTitle": "As cookies de YouTube Music caducaron.",
+    "expiredBody": "A túa biblioteca e as programacións deixarán de funcionar ata que volvas conectar.",
+    "reconnect": "Volver conectar",
+    "cookiesBack": "As cookies volven funcionar",
+    "hide": "Ocultar o aviso",
+    "mixed": "Esta páxina usa HTTPS e o servidor HTTP: o navegador bloquea as peticións. Pon o backend detrás de HTTPS.",
+    "noServer": "Non se pode conectar co servidor",
+    "configure": "Configurar",
+    "resume": "Continuar onde o deixaches",
+    "continue": "Continuar",
+    "dismiss": "Descartar"
+  },
+  "skipToContent": "Saltar ao contido",
+  "jobs": {
+    "finished": "Descarga \"{{name}}\": {{success}} novas, {{skipped}} xa estaban, {{failed}} fallidas",
+    "failed": "A descarga \"{{name}}\" fallou"
+  },
+  "lastfm": {
+    "connected": "Last.fm conectado como {{username}}",
+    "error": "Non se puido conectar Last.fm"
+  }
+}

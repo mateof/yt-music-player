@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, ListMusic, Save, Trash2, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { getLocalCoverUrl } from '../../services/api'
@@ -12,6 +13,7 @@ import { EqBars } from '../music'
  * quitar, vaciar y guardar como playlist.
  */
 export function QueuePanel({ onClose }: { onClose?: () => void }) {
+  const { t } = useTranslation('player')
   const player = usePlayer()
   const app = useApp()
   const { queue } = player
@@ -28,7 +30,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
     if (to < 0 || to >= queue.items.length || from === to) return
     const title = Q.itemTitle(queue.items[from])
     player.move(from, to)
-    say(`${title} movida a la posición ${to + 1} de ${queue.items.length}`)
+    say(t('queue.moved', { title, position: to + 1, total: queue.items.length }))
   }
 
   // Destino a partir de los puntos medios del layout (no del event.target)
@@ -62,7 +64,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
   }
 
   if (queue.items.length === 0) {
-    return <EmptyState icon={<ListMusic />} title="La cola está vacía">Reproduce una canción o añade canciones con "Añadir a la cola".</EmptyState>
+    return <EmptyState icon={<ListMusic />} title={t('queue.emptyTitle')}>{t('queue.emptyBody')}</EmptyState>
   }
 
   const remoteIds = queue.items.filter((i) => i.kind === 'remote').map((i) => (i.kind === 'remote' ? i.song.videoId : ''))
@@ -70,21 +72,21 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
   return (
     <div className="flex flex-col h-full min-h-0">
       <div className="flex items-center gap-2 pb-3">
-        <h2 className="font-display font-bold text-lg flex-1">Cola <span className="text-sm font-normal text-muted">· {queue.items.length}</span></h2>
+        <h2 className="font-display font-bold text-lg flex-1">{t('tabs.queue')} <span className="text-sm font-normal text-muted">· {queue.items.length}</span></h2>
         {remoteIds.length > 0 && (
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.setSaveQueueOpen(true)}>
-            <Save className="size-4" aria-hidden /> Guardar como playlist
+            <Save className="size-4" aria-hidden /> {t('queue.save')}
           </button>
         )}
-        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { player.clearUpcoming(); say('Cola vaciada') }}>
-          <Trash2 className="size-4" aria-hidden /> Vaciar
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { player.clearUpcoming(); say(t('queue.cleared')) }}>
+          <Trash2 className="size-4" aria-hidden /> {t('queue.clear')}
         </button>
         {onClose && (
-          <button type="button" className="icon-btn icon-btn-sm" onClick={onClose} aria-label="Cerrar cola"><X className="size-4" aria-hidden /></button>
+          <button type="button" className="icon-btn icon-btn-sm" onClick={onClose} aria-label={t('queue.close')}><X className="size-4" aria-hidden /></button>
         )}
       </div>
       <p className="sr-only" aria-live="polite">{announce}</p>
-      <ol ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-1" aria-label="Canciones en la cola" onPointerMove={onPointerMove} onPointerUp={(e) => endDrag(e)} onPointerCancel={(e) => endDrag(e, true)}>
+      <ol ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-1" aria-label={t('queue.listLabel')} onPointerMove={onPointerMove} onPointerUp={(e) => endDrag(e)} onPointerCancel={(e) => endDrag(e, true)}>
         {queue.items.map((item, i) => {
           const isCurrent = i === queue.pos
           const isDragged = drag?.from === i
@@ -104,7 +106,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
                 type="button"
                 className="handle icon-btn icon-btn-sm cursor-grab touch-none select-none opacity-60 group-hover:opacity-100"
                 style={{ WebkitUserSelect: 'none' }}
-                aria-label={`Reordenar ${title}`}
+                aria-label={t('queue.reorder', { title })}
                 onPointerDown={(e) => onPointerDown(e, i)}
                 onKeyDown={(e) => {
                   if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); moveItem(i, i - 1) }
@@ -122,9 +124,9 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
                 {isCurrent && <EqBars playing={player.playback.isPlaying} />}
               </button>
               <div className="flex items-center reveal">
-                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={`Subir ${title}`}><ArrowUp className="size-4" aria-hidden /></button>
-                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i + 1)} disabled={i === queue.items.length - 1} aria-label={`Bajar ${title}`}><ArrowDown className="size-4" aria-hidden /></button>
-                <button type="button" className="icon-btn icon-btn-sm" onClick={() => { player.removeAt(i); say(`${title} quitada de la cola`) }} aria-label={`Quitar ${title} de la cola`}><X className="size-4" aria-hidden /></button>
+                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={t('queue.moveUp', { title })}><ArrowUp className="size-4" aria-hidden /></button>
+                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i + 1)} disabled={i === queue.items.length - 1} aria-label={t('queue.moveDown', { title })}><ArrowDown className="size-4" aria-hidden /></button>
+                <button type="button" className="icon-btn icon-btn-sm" onClick={() => { player.removeAt(i); say(t('queue.removed', { title })) }} aria-label={t('queue.remove', { title })}><X className="size-4" aria-hidden /></button>
               </div>
             </li>
           )

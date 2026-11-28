@@ -10,6 +10,7 @@ import { clearPosition, getSavedPosition, isLongForm, savePosition, syncPosition
 import { AudioEngine, CastState } from './audioEngine'
 import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSettings'
 import { toast } from '../ui/toast'
+import i18n from '../i18n'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -82,8 +83,8 @@ function trimQueue(q: QueueState): QueueState {
 
 function deviceName(): string {
   const ua = navigator.userAgent
-  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Dispositivo'
-  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navegador'
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : i18n.t('player:device.generic')
+  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : i18n.t('player:device.browser')
   return `${br} · ${os}`
 }
 
@@ -131,7 +132,7 @@ const PlayerContext = createContext<PlayerApi | null>(null)
 
 export function usePlayer(): PlayerApi {
   const ctx = useContext(PlayerContext)
-  if (!ctx) throw new Error('usePlayer debe usarse dentro de <PlayerProvider>')
+  if (!ctx) throw new Error('usePlayer must be used inside <PlayerProvider>')
   return ctx
 }
 
@@ -267,7 +268,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlayback((p) => ({ ...p, isPlaying: false, isLoading: false }))
         return
       }
-      setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))
+      setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))
     })
   }, [engine])
 
@@ -408,7 +409,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               } else {
                 engine.seek(seg.end)
               }
-              toast(`Saltada una parte no musical (${Math.round(seg.end - seg.start)} s)`, 'info', { timeout: 3000 })
+              toast(i18n.t('player:toast.skippedSegment', { seconds: Math.round(seg.end - seg.start) }), 'info', { timeout: 3000 })
             }
           }
         }
@@ -448,7 +449,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
       engine.on('ready', () => setPlayback((p) => ({ ...p, isLoading: false }))),
-      engine.on('error', () => setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))),
+      engine.on('error', () => setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))),
       engine.on('nearend', () => {
         // Crossfade: empezar la siguiente antes de que acabe la actual
         const s = settingsRef.current
@@ -499,7 +500,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('cast', (s) => {
         setCastState(s as CastState)
-        if (s === 'connected') toast('Reproduciendo en otro dispositivo', 'success')
+        if (s === 'connected') toast(i18n.t('player:cast.toastConnected'), 'success')
       }),
     ]
     return () => offs.forEach((off) => off())
@@ -689,7 +690,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const id = window.setTimeout(() => {
       engine.pause()
       setSleepTimerState({ mode: 'off' })
-      toast('Temporizador: reproducción detenida', 'info')
+      toast(i18n.t('player:sleep.toastStopped'), 'info')
     }, ms)
     return () => window.clearTimeout(id)
   }, [engine, sleepTimer])
@@ -700,14 +701,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const promptCast = useCallback(async () => {
     if (engine.hasGraph) {
-      toast('El audio pasa por el procesado (EQ/normalización): el dispositivo remoto recibirá el audio sin procesar.', 'info', { timeout: 6000 })
+      toast(i18n.t('player:cast.processingWarning'), 'info', { timeout: 6000 })
     }
     try {
       await engine.promptCast()
     } catch (e) {
       const name = e instanceof DOMException ? e.name : ''
       if (name === 'NotAllowedError' || name === 'AbortError') return
-      toast(name === 'NotFoundError' ? 'No se encontraron dispositivos para enviar el audio' : 'No se puede enviar el audio a otro dispositivo desde este navegador', 'error')
+      toast(name === 'NotFoundError' ? i18n.t('player:cast.notFound') : i18n.t('player:cast.unsupported'), 'error')
     }
   }, [engine])
 

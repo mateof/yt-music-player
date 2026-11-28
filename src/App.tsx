@@ -10,6 +10,7 @@ import { AddToPlaylistDialog, SaveQueueDialog, ScheduleDialog } from './componen
 import { Toaster } from './ui/Toaster'
 import { SkeletonRows, Spinner } from './ui/primitives'
 import { toast } from './ui/toast'
+import i18n from './i18n'
 import { Job } from './services/api'
 import { HomeView } from './views/HomeView'
 import { useLastfmCallback } from './views/lastfm'
@@ -82,8 +83,8 @@ function AppRoutes() {
   useShareTarget()
   useLastfmCallback()
   const onJobFinished = (job: Job) => {
-    if (job.status === 'completed') toast(`Descarga "${job.playlist_name}": ${job.success} nuevas, ${job.skipped} ya estaban, ${job.failed} fallidas`, job.failed ? 'error' : 'success')
-    else if (job.status === 'failed') toast(`La descarga "${job.playlist_name}" ha fallado`, 'error')
+    if (job.status === 'completed') toast(i18n.t('shell:jobs.finished', { name: job.playlist_name, success: job.success, skipped: job.skipped, failed: job.failed }), job.failed ? 'error' : 'success')
+    else if (job.status === 'failed') toast(i18n.t('shell:jobs.failed', { name: job.playlist_name }), 'error')
   }
   return (
     <JobsProvider onJobFinished={onJobFinished}>

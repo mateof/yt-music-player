@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useLocation, useSearchParams } from 'react-router-dom'
 import { Search, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { getSearchSuggestions } from '../../services/api'
 import { useTransitionNavigate } from '../../ui/navigation'
 
@@ -9,6 +10,7 @@ import { useTransitionNavigate } from '../../ui/navigation'
  * ↑/↓ recorren sugerencias, Enter busca, Esc cierra.
  */
 export function SearchBox({ autoFocus = false, className = '' }: { autoFocus?: boolean; className?: string }) {
+  const { t } = useTranslation('shell')
   const [params] = useSearchParams()
   const location = useLocation()
   const go = useTransitionNavigate()
@@ -46,12 +48,12 @@ export function SearchBox({ autoFocus = false, className = '' }: { autoFocus?: b
   }, [q])
 
   const submit = (term: string) => {
-    const t = term.trim()
-    if (!t) return
+    const text = term.trim()
+    if (!text) return
     setOpen(false)
     typed.current = false
     const type = params.get('type')
-    go(`/search?q=${encodeURIComponent(t)}${type && location.pathname === '/search' ? `&type=${type}` : ''}`)
+    go(`/search?q=${encodeURIComponent(text)}${type && location.pathname === '/search' ? `&type=${type}` : ''}`)
     inputRef.current?.blur()
   }
 
@@ -80,7 +82,7 @@ export function SearchBox({ autoFocus = false, className = '' }: { autoFocus?: b
 
   return (
     <form role="search" className={`relative ${className}`} onSubmit={(e) => { e.preventDefault(); submit(q) }}>
-      <label htmlFor={`${listId}-input`} className="sr-only">Buscar canciones, artistas, álbumes o podcasts</label>
+      <label htmlFor={`${listId}-input`} className="sr-only">{t('search.label')}</label>
       <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-subtle pointer-events-none" aria-hidden />
       <input
         ref={inputRef}
@@ -95,7 +97,7 @@ export function SearchBox({ autoFocus = false, className = '' }: { autoFocus?: b
         enterKeyHint="search"
         autoFocus={autoFocus}
         className="input rounded-full pl-11 pr-10 h-11 bg-surface2/80"
-        placeholder="¿Qué quieres escuchar?"
+        placeholder={t('search.placeholder')}
         value={q}
         onChange={(e) => { typed.current = true; setQ(e.target.value); setOpen(true) }}
         onFocus={() => setOpen(true)}
@@ -103,14 +105,14 @@ export function SearchBox({ autoFocus = false, className = '' }: { autoFocus?: b
         onKeyDown={onKeyDown}
       />
       {q && (
-        <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 icon-btn icon-btn-sm" onClick={() => { setQ(''); setSuggestions([]); inputRef.current?.focus() }} aria-label="Borrar búsqueda">
+        <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 icon-btn icon-btn-sm" onClick={() => { setQ(''); setSuggestions([]); inputRef.current?.focus() }} aria-label={t('search.clear')}>
           <X className="size-4" aria-hidden />
         </button>
       )}
       <ul
         id={listId}
         role="listbox"
-        aria-label="Sugerencias"
+        aria-label={t('search.suggestions')}
         hidden={!showList}
         className="absolute z-50 mt-2 w-full rounded-2xl border border-line/60 bg-elevated p-1.5 shadow-lift"
       >

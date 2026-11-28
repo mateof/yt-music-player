@@ -1,5 +1,8 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { CalendarClock, Check, ListPlus, Plus } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import i18n from '../../i18n'
+import { formatDate } from '../../i18n/format'
 import {
   Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, runSchedule,
 } from '../../services/api'
@@ -11,7 +14,7 @@ import { toast } from '../../ui/toast'
 
 // ================= Confirmación =================
 
-export function ConfirmDialog({ open, onClose, onConfirm, title, children, confirmLabel = 'Confirmar', danger = false }: {
+export function ConfirmDialog({ open, onClose, onConfirm, title, children, confirmLabel, danger = false }: {
   open: boolean
   onClose: () => void
   onConfirm: () => void | Promise<void>
@@ -20,6 +23,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
   confirmLabel?: string
   danger?: boolean
 }) {
+  const { t } = useTranslation('common')
   const [busy, setBusy] = useState(false)
   const run = async () => {
     setBusy(true)
@@ -39,9 +43,9 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
       footer={
         <>
           {/* La acción segura recibe el foco inicial */}
-          <button type="button" className="btn btn-secondary" onClick={onClose} autoFocus>Cancelar</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose} autoFocus>{t('actions.cancel')}</button>
           <button type="button" className={`btn ${danger ? 'bg-danger text-white hover:opacity-90' : 'btn-primary'}`} onClick={run} disabled={busy}>
-            {busy && <Spinner className="size-4 !text-current" />} {confirmLabel}
+            {busy && <Spinner className="size-4 !text-current" />} {confirmLabel ?? t('actions.confirm')}
           </button>
         </>
       }
@@ -54,6 +58,7 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
 // ================= Añadir a playlist =================
 
 export function AddToPlaylistDialog() {
+  const { t } = useTranslation(['dialogs', 'common'])
   const app = useApp()
   const song = app.songToAdd
   const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
@@ -70,8 +75,8 @@ export function AddToPlaylistDialog() {
     setError(null)
     getLibraryPlaylists()
       .then((p) => setPlaylists(p.filter((x) => x.playlistId && x.playlistId !== 'LM' && x.playlistId !== 'SE')))
-      .catch((e) => setError(getErrorMessage(e, 'No se pudieron cargar tus playlists')))
-  }, [song])
+      .catch((e) => setError(getErrorMessage(e, t('addToPlaylist.loadError'))))
+  }, [song, t])
 
   if (!song) return <Dialog open={false} onClose={app.closeAddToPlaylist} title="">{null}</Dialog>
 
@@ -80,9 +85,9 @@ export function AddToPlaylistDialog() {
     try {
       await addSongToPlaylist(p.playlistId, song.videoId)
       setAdded((s) => new Set(s).add(p.playlistId))
-      toast(`Añadida a "${p.title}"`, 'success')
+      toast(t('addToPlaylist.added', { title: p.title }), 'success')
     } catch (e) {
-      toast(getErrorMessage(e, 'No se pudo añadir la canción'), 'error')
+      toast(getErrorMessage(e, t('addToPlaylist.addError')), 'error')
     } finally {
       setAdding(null)
     }
@@ -94,29 +99,29 @@ export function AddToPlaylistDialog() {
     setCreating(true)
     try {
       await createPlaylist(newTitle.trim(), '', privacy, [song.videoId])
-      toast(`Playlist "${newTitle.trim()}" creada con la canción`, 'success')
+      toast(t('addToPlaylist.created', { title: newTitle.trim() }), 'success')
       setNewTitle('')
       app.closeAddToPlaylist()
     } catch (err) {
-      toast(getErrorMessage(err, 'No se pudo crear la playlist'), 'error')
+      toast(getErrorMessage(err, t('createError')), 'error')
     } finally {
       setCreating(false)
     }
   }
 
   return (
-    <Dialog open={!!song} onClose={app.closeAddToPlaylist} title="Añadir a playlist" description={`${song.title} · ${song.artist}`}>
+    <Dialog open={!!song} onClose={app.closeAddToPlaylist} title={t('addToPlaylist.title')} description={`${song.title} · ${song.artist}`}>
       <form onSubmit={create} className="flex gap-2 mb-4">
-        <label htmlFor="new-pl" className="sr-only">Nueva playlist</label>
-        <input id="new-pl" className="input" placeholder="Nueva playlist…" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={150} />
-        <label htmlFor="new-pl-privacy" className="sr-only">Privacidad</label>
+        <label htmlFor="new-pl" className="sr-only">{t('addToPlaylist.new')}</label>
+        <input id="new-pl" className="input" placeholder={t('addToPlaylist.newPlaceholder')} value={newTitle} onChange={(e) => setNewTitle(e.target.value)} maxLength={150} />
+        <label htmlFor="new-pl-privacy" className="sr-only">{t('privacy.label')}</label>
         <select id="new-pl-privacy" className="input w-auto" value={privacy} onChange={(e) => setPrivacy(e.target.value as Privacy)}>
-          <option value="PRIVATE">Privada</option>
-          <option value="UNLISTED">Oculta</option>
-          <option value="PUBLIC">Pública</option>
+          <option value="PRIVATE">{t('privacy.PRIVATE')}</option>
+          <option value="UNLISTED">{t('privacy.UNLISTED')}</option>
+          <option value="PUBLIC">{t('privacy.PUBLIC')}</option>
         </select>
         <button type="submit" className="btn btn-primary shrink-0" disabled={creating || !newTitle.trim()}>
-          {creating ? <Spinner className="size-4 !text-on-accent" /> : <Plus className="size-4" aria-hidden />} Crear
+          {creating ? <Spinner className="size-4 !text-on-accent" /> : <Plus className="size-4" aria-hidden />} {t('addToPlaylist.create')}
         </button>
       </form>
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
@@ -131,9 +136,9 @@ export function AddToPlaylistDialog() {
                   <Cover src={p.thumbnail} size={44} className="size-11" />
                   <span className="flex-1 min-w-0">
                     <span className="block truncate text-sm font-semibold">{p.title}</span>
-                    <span className="block text-xs text-muted">{p.trackCount} canciones</span>
+                    <span className="block text-xs text-muted">{t('songs', { count: p.trackCount })}</span>
                   </span>
-                  {adding === p.playlistId ? <Spinner className="size-4" /> : done ? <Check className="size-5 text-success" aria-label="Añadida" /> : <ListPlus className="size-5 text-muted" aria-hidden />}
+                  {adding === p.playlistId ? <Spinner className="size-4" /> : done ? <Check className="size-5 text-success" aria-label={t('addToPlaylist.done')} /> : <ListPlus className="size-5 text-muted" aria-hidden />}
                 </button>
               </li>
             )
@@ -147,6 +152,7 @@ export function AddToPlaylistDialog() {
 // ================= Guardar cola como playlist =================
 
 export function SaveQueueDialog() {
+  const { t } = useTranslation(['dialogs', 'common'])
   const app = useApp()
   const player = usePlayer()
   const [title, setTitle] = useState('')
@@ -155,8 +161,8 @@ export function SaveQueueDialog() {
   const ids = player.queue.items.filter((i) => i.kind === 'remote').map((i) => (i.kind === 'remote' ? i.song.videoId : ''))
 
   useEffect(() => {
-    if (app.saveQueueOpen) setTitle(`Cola del ${new Date().toLocaleDateString('es')}`)
-  }, [app.saveQueueOpen])
+    if (app.saveQueueOpen) setTitle(t('saveQueue.defaultName', { date: formatDate(new Date(), { dateStyle: 'short' }) }))
+  }, [app.saveQueueOpen, t])
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -167,34 +173,34 @@ export function SaveQueueDialog() {
     }
     setBusy(true)
     try {
-      await createPlaylist(title.trim(), 'Creada desde la cola de YT Music Player', privacy, ids)
-      toast(`Playlist "${title.trim()}" creada con ${ids.length} canciones`, 'success')
+      await createPlaylist(title.trim(), t('saveQueue.description'), privacy, ids)
+      toast(t('saveQueue.created', { title: title.trim(), count: ids.length }), 'success')
       app.setSaveQueueOpen(false)
     } catch (err) {
-      toast(getErrorMessage(err, 'No se pudo crear la playlist'), 'error')
+      toast(getErrorMessage(err, t('createError')), 'error')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Dialog open={app.saveQueueOpen} onClose={() => app.setSaveQueueOpen(false)} title="Guardar cola como playlist" description={`${ids.length} canciones de YouTube Music (las pistas locales no se incluyen).`}>
+    <Dialog open={app.saveQueueOpen} onClose={() => app.setSaveQueueOpen(false)} title={t('saveQueue.title')} description={t('saveQueue.subtitle', { count: ids.length })}>
       <form onSubmit={save} className="space-y-4">
         <div>
-          <label htmlFor="sq-title" className="label">Nombre</label>
+          <label htmlFor="sq-title" className="label">{t('saveQueue.name')}</label>
           <input id="sq-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={150} autoFocus />
         </div>
         <div>
-          <label htmlFor="sq-privacy" className="label">Privacidad</label>
+          <label htmlFor="sq-privacy" className="label">{t('privacy.label')}</label>
           <select id="sq-privacy" className="input" value={privacy} onChange={(e) => setPrivacy(e.target.value as Privacy)}>
-            <option value="PRIVATE">Privada</option>
-            <option value="UNLISTED">Oculta</option>
-            <option value="PUBLIC">Pública</option>
+            <option value="PRIVATE">{t('privacy.PRIVATE')}</option>
+            <option value="UNLISTED">{t('privacy.UNLISTED')}</option>
+            <option value="PUBLIC">{t('privacy.PUBLIC')}</option>
           </select>
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={() => app.setSaveQueueOpen(false)}>Cancelar</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim() || ids.length === 0}>{busy && <Spinner className="size-4 !text-on-accent" />} Guardar</button>
+          <button type="button" className="btn btn-secondary" onClick={() => app.setSaveQueueOpen(false)}>{t('common:actions.cancel')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim() || ids.length === 0}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('common:actions.save')}</button>
         </div>
       </form>
     </Dialog>
@@ -203,16 +209,16 @@ export function SaveQueueDialog() {
 
 // ================= Nueva programación =================
 
-export const INTERVALS: Array<{ hours: number; label: string }> = [
-  { hours: 1, label: 'Cada hora' },
-  { hours: 6, label: 'Cada 6 horas' },
-  { hours: 12, label: 'Cada 12 horas' },
-  { hours: 24, label: 'Cada día' },
-  { hours: 72, label: 'Cada 3 días' },
-  { hours: 168, label: 'Cada semana' },
-]
+/** Frecuencias de programación; `label` se traduce al leerla (idioma activo). */
+export const INTERVALS: Array<{ hours: number; readonly label: string }> = [1, 6, 12, 24, 72, 168].map((hours) => ({
+  hours,
+  get label() {
+    return i18n.t(`dialogs:schedule.intervals.h${hours as 1 | 6 | 12 | 24 | 72 | 168}`)
+  },
+}))
 
 export function ScheduleDialog() {
+  const { t } = useTranslation(['dialogs', 'common'])
   const app = useApp()
   const jobs = useJobs()
   const draft = app.scheduleDraft
@@ -235,14 +241,14 @@ export function ScheduleDialog() {
     setBusy(true)
     try {
       const s = await createSchedule({ type: draft.type, source_id: draft.source_id, name: name.trim(), interval_hours: hours, enabled: true, ...(draft.type === 'podcast' ? { max_episodes: maxEpisodes } : {}) })
-      toast(`Programación creada: "${s.name}"`, 'success')
+      toast(t('schedule.created', { name: s.name }), 'success')
       if (runNow) {
         const r = await runSchedule(s.id)
         jobs.trackJob(r.job_id)
       }
       app.closeScheduleDraft()
     } catch (err) {
-      toast(getErrorMessage(err, 'No se pudo crear la programación'), 'error')
+      toast(getErrorMessage(err, t('schedule.createError')), 'error')
     } finally {
       setBusy(false)
     }
@@ -252,31 +258,31 @@ export function ScheduleDialog() {
     <Dialog
       open={!!draft}
       onClose={app.closeScheduleDraft}
-      title="Programar descargas"
-      description={draft?.type === 'podcast' ? 'Descarga automáticamente los episodios nuevos al servidor.' : 'Descarga automáticamente las canciones nuevas de esta playlist al servidor.'}
+      title={t('schedule.title')}
+      description={draft?.type === 'podcast' ? t('schedule.descPodcast') : t('schedule.descPlaylist')}
     >
       <form onSubmit={save} className="space-y-4">
         <div>
-          <label htmlFor="sch-name" className="label">Carpeta en el servidor</label>
+          <label htmlFor="sch-name" className="label">{t('schedule.folder')}</label>
           <input id="sch-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} />
         </div>
         <div>
-          <label htmlFor="sch-int" className="label">Frecuencia</label>
+          <label htmlFor="sch-int" className="label">{t('schedule.frequency')}</label>
           <select id="sch-int" className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
             {INTERVALS.map((i) => <option key={i.hours} value={i.hours}>{i.label}</option>)}
           </select>
         </div>
         {draft?.type === 'podcast' && (
           <div>
-            <label htmlFor="sch-max" className="label">Episodios más recientes a mantener</label>
+            <label htmlFor="sch-max" className="label">{t('schedule.maxEpisodes')}</label>
             <input id="sch-max" type="number" min={1} max={50} className="input" value={maxEpisodes} onChange={(e) => setMaxEpisodes(Number(e.target.value))} />
           </div>
         )}
-        <Switch checked={runNow} onChange={setRunNow} label="Ejecutar ahora" description="Lanza la primera descarga inmediatamente." />
+        <Switch checked={runNow} onChange={setRunNow} label={t('schedule.runNow')} description={t('schedule.runNowDesc')} />
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={app.closeScheduleDraft}>Cancelar</button>
+          <button type="button" className="btn btn-secondary" onClick={app.closeScheduleDraft}>{t('common:actions.cancel')}</button>
           <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>
-            {busy ? <Spinner className="size-4 !text-on-accent" /> : <CalendarClock className="size-4" aria-hidden />} Programar
+            {busy ? <Spinner className="size-4 !text-on-accent" /> : <CalendarClock className="size-4" aria-hidden />} {t('schedule.submit')}
           </button>
         </div>
       </form>

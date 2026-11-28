@@ -454,7 +454,7 @@ export class AudioEngine {
       wk.webkitShowPlaybackTargetPicker()
       return
     }
-    throw new Error('Cast no disponible en este navegador')
+    throw new Error('Remote playback not available in this browser')
   }
 
   dispose(): void {
