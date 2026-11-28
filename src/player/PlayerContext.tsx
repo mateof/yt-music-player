@@ -10,6 +10,11 @@ import { clearPosition, getSavedPosition, isLongForm, savePosition, syncPosition
 import { AudioEngine, CastState } from './audioEngine'
 import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSettings'
 import { toast } from '../ui/toast'
+import { LaterServerFields, laterServerFields, mergeListenLaterFromServer } from '../features/playback/listenLater'
+import { clampRate, getRememberedRate, rememberRate } from '../features/playback/rates'
+import { usePlaybackPrefs } from '../features/playback/prefs'
+import { useSilenceSkipper } from '../features/playback/useSilenceSkipper'
+import i18n from '../i18n'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -37,7 +42,7 @@ interface PersistedState {
 }
 
 /** Estado que se guarda en el servidor para continuar en otro dispositivo. */
-interface ServerPlayerState {
+interface ServerPlayerState extends LaterServerFields {
   queue: QueueState
   currentTime: number
   updated_at: string
@@ -125,6 +130,16 @@ export interface PlayerApi {
   isCurrentSong: (song: Song) => boolean
   isCurrentLocal: (playlist: string, filename: string) => boolean
   promptCast: () => Promise<void>
+
+  // v1.3.0: velocidad, saltar silencios y reducción de voz (karaoke)
+  playbackRate: number
+  setPlaybackRate: (rate: number) => void
+  /** Segundos ahorrados saltando silencios en esta sesión. */
+  silenceSaved: number
+  /** El procesado Web Audio está activado (necesario para saltar silencios y reducir la voz). */
+  canProcessAudio: boolean
+  vocalReduction: boolean
+  setVocalReduction: (on: boolean) => void
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
@@ -242,6 +257,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       currentTime: Math.round(engine.currentTime || playbackRef.current.currentTime || 0),
       updated_at: new Date().toISOString(),
       device: deviceName(),
+      // Conservar la lista "Escuchar más tarde", que vive en el mismo documento
+      ...laterServerFields(),
     }
     putServerState(payload).catch(() => undefined)
   }, [engine])
@@ -519,6 +536,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       serverStateReadyRef.current = true
       const st = remote.state
+      mergeListenLaterFromServer(st)
       if (!st || !st.queue || !Array.isArray(st.queue.items) || st.queue.items.length === 0) return
       const remoteAt = new Date(st.updated_at || remote.updated_at || 0).getTime()
       const localAt = loadPersisted()?.savedAt ?? 0
@@ -713,6 +731,31 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // ---------- Derivados ----------
   const current = Q.currentItem(queue)
+
+  // ---------- Velocidad (recordada por podcast/episodio), saltar silencios y reducción de voz ----------
+  const [playbackRate, setRateState] = useState(1)
+  useEffect(() => {
+    const r = getRememberedRate(Q.currentItem(queueRef.current))
+    setRateState(r)
+    engine.setPlaybackRate(r)
+  }, [engine, current?.uid])
+
+  const setPlaybackRate = useCallback((rate: number) => {
+    const r = clampRate(rate)
+    setRateState(r)
+    engine.setPlaybackRate(r)
+    rememberRate(Q.currentItem(queueRef.current), r)
+  }, [engine])
+
+  const [playbackPrefs] = usePlaybackPrefs()
+  const silenceSaved = useSilenceSkipper(engine, playbackPrefs.skipSilence && settings.processing && !!current, playback.isPlaying, playback.volume, playback.muted)
+
+  const [vocalReduction, setVocalState] = useState(false)
+  const setVocalReduction = useCallback((on: boolean) => {
+    const ok = engine.setVocalReduction(on)
+    setVocalState(on && ok)
+    if (on && !ok) toast(i18n.t('playback:vocal.unavailable'), 'error')
+  }, [engine])
   const currentSong = current?.kind === 'remote' ? current.song : null
   const currentLocal = useMemo(() => (current?.kind === 'local' ? { playlist: current.playlist, track: current.track } : null), [current])
 
@@ -784,11 +827,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const { duration, currentTime } = playback
     if (!isFinite(duration) || duration <= 0) return
     try {
-      navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate: 1 })
+      navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate })
     } catch {
       // ignorar
     }
-  }, [playback.duration, Math.floor(playback.currentTime / 5)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [playback.duration, playbackRate, Math.floor(playback.currentTime / 5)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Atajos de teclado ----------
   useEffect(() => {
@@ -872,6 +915,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     isCurrentSong,
     isCurrentLocal,
     promptCast,
+    playbackRate,
+    setPlaybackRate,
+    silenceSaved,
+    canProcessAudio: settings.processing,
+    vocalReduction,
+    setVocalReduction,
   }
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>

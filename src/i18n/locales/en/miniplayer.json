@@ -1,1 +1,14 @@
-{}
+{
+  "open": "Open the floating mini player",
+  "close": "Close the mini player",
+  "title": "Mini player",
+  "windowTitle": "{{title}} · Mini player",
+  "nothing": "Nothing playing",
+  "failed": "Couldn't open the mini player",
+  "play": "Play",
+  "pause": "Pause",
+  "previous": "Previous",
+  "next": "Next",
+  "position": "Position",
+  "positionValue": "{{current}} of {{total}}"
+}

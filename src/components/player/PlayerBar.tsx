@@ -8,6 +8,8 @@ import { TLink } from '../../ui/navigation'
 import { withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, PlayPauseButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { ArtistLinks } from '../music'
+import { SpeedMenu } from '../../features/playback/SpeedMenu'
+import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 
 export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
   const cur = p.current
@@ -83,7 +85,9 @@ export function PlayerBar() {
             <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label="Cola" title="Cola">
               <ListMusic className="size-5" aria-hidden />
             </button>
+            <SpeedMenu />
             <SleepTimerMenu />
+            <MiniPlayerButton />
             <CastButton />
             <VolumeControl className="hidden lg:flex" />
             <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label="Pantalla completa" title="Ahora suena">

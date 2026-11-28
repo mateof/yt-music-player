@@ -15,6 +15,9 @@ import { QueuePanel } from './QueuePanel'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
+import { SpeedMenu } from '../../features/playback/SpeedMenu'
+import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
+import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 
 type Tab = 'lyrics' | 'queue' | 'eq'
 
@@ -98,7 +101,10 @@ export function NowPlaying() {
                   <div className="mt-4 flex items-center justify-between gap-2">
                     <VolumeControl />
                     <div className="flex items-center gap-1">
+                      {cur.kind === 'remote' && <ListenLaterButton song={cur.song} />}
+                      <SpeedMenu />
                       <SleepTimerMenu />
+                      <MiniPlayerButton />
                       <CastButton />
                     </div>
                   </div>
