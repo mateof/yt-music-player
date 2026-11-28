@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YT Music Player Connect</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="popup">
+  <main>
+    <h1><img src="icons/icon-48.png" alt="" width="24" height="24"> YTMP Connect</h1>
+
+    <div class="card">
+      <p id="yt" class="status">Comprobando YouTube Music…</p>
+      <div class="row"><button id="openyt" hidden>Iniciar sesión en music.youtube.com</button></div>
+    </div>
+
+    <form class="card" id="form">
+      <label>URL del servidor
+        <input type="url" id="backend" placeholder="https://mi-servidor:8000" required autocomplete="url">
+      </label>
+      <label>Token de acceso (si el servidor lo pide)
+        <input type="password" id="token" autocomplete="off">
+      </label>
+      <button class="primary" type="submit" id="send">Enviar sesión al servidor</button>
+      <p class="muted">Desde la web del reproductor también puedes usar «Conectar con la extensión» en el inicio de sesión.</p>
+    </form>
+
+    <div class="card">
+      <p class="muted">¿Usas el reproductor en otra dirección (autoalojado)? Abre esa web y pulsa:</p>
+      <button id="addsite">Permitir la web de esta pestaña</button>
+      <p id="sites" class="muted"></p>
+    </div>
+
+    <p id="result" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

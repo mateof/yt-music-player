@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conectar YouTube Music · YT Music Player</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="page">
+  <main>
+    <h1><img src="icons/icon-48.png" alt="" width="24" height="24"> Conectar YouTube Music</h1>
+
+    <div class="card" id="details" hidden>
+      <p>La web <strong id="app"></strong> pide enviar tu sesión de YouTube Music a este servidor:</p>
+      <p><code id="backend"></code></p>
+      <p class="muted">Se enviarán las cookies de youtube.com de este navegador. Con ellas, el servidor puede
+        usar tu cuenta de YouTube Music (biblioteca, playlists, «me gusta»). Hazlo sólo si el servidor es tuyo.</p>
+      <p id="yt" class="status"></p>
+      <label class="check"><input type="checkbox" id="remember"> Recordar esta web y este servidor</label>
+      <div class="row">
+        <button class="primary" id="allow">Enviar sesión</button>
+        <button id="deny">Cancelar</button>
+        <button id="openyt" hidden>Abrir music.youtube.com</button>
+      </div>
+    </div>
+
+    <p id="result" class="status" role="status" aria-live="polite"></p>
+  </main>
+  <script src="confirm.js"></script>
+</body>
+</html>
