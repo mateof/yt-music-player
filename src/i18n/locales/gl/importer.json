@@ -1,1 +1,116 @@
-{}
+{
+  "title": "Importar listas de reprodución",
+  "eyebrow": "Trae a túa música",
+  "subtitle": "Copia unha lista de Spotify, Apple Music ou unha lista de texto/CSV a YouTube Music ou ao teu servidor.",
+  "restart": "Comezar de novo",
+  "unsupported": {
+    "title": "O servidor non admite a importación",
+    "body": "Actualiza o servidor á versión 1.3.0 ou posterior para importar listas doutros servizos."
+  },
+  "steps": {
+    "label": "Pasos da importación",
+    "input": "Orixe",
+    "matching": "Buscar coincidencias",
+    "review": "Revisar e crear",
+    "completed": "completado"
+  },
+  "input": {
+    "title": "Desde onde importas?",
+    "description": "Pega a ligazón dunha lista ou dun álbum, ou unha lista de cancións.",
+    "mode": "Tipo de orixe",
+    "modeUrl": "Ligazón (Spotify ou Apple Music)",
+    "modeText": "Texto ou CSV",
+    "url": "Ligazón da lista ou do álbum",
+    "urlHint": "Admite listas, álbums e cancións de open.spotify.com e music.apple.com.",
+    "text": "Lista de cancións",
+    "textPlaceholder": "Artista - Título\nArtista - Título\n…",
+    "textHint": "Unha canción por liña co formato «Artista - Título», ou un CSV con columnas title e artist (Exportify, TuneMyMusic…).",
+    "file": "Cargar un ficheiro .csv ou .txt",
+    "fileLoaded": "Cargado: {{name}}",
+    "fileTooBig": "O ficheiro é demasiado grande (máximo 2 MB).",
+    "urlRequired": "Pega a ligazón da lista.",
+    "textRequired": "Escribe ou carga a lista de cancións.",
+    "noTracks": "Non se atopou ningunha canción na orixe.",
+    "parsing": "Analizando…",
+    "submit": "Analizar"
+  },
+  "matching": {
+    "title": "Buscando «{{name}}» en YouTube Music",
+    "progressLabel": "Progreso da busca de coincidencias",
+    "progress": "{{done}} de {{total}} cancións",
+    "hint": "Pode tardar un pouco con listas grandes. Podes seguir usando a aplicación.",
+    "cancel": "Cancelar"
+  },
+  "source": {
+    "spotify": "Spotify",
+    "apple": "Apple Music",
+    "youtube": "YouTube",
+    "text": "Texto",
+    "csv": "CSV"
+  },
+  "tracks_one": "{{count}} canción",
+  "tracks_other": "{{count}} cancións",
+  "review": {
+    "title": "Revisa as coincidencias",
+    "summary": "{{matched}} de {{total}} cancións atopadas",
+    "filter": "Filtrar cancións",
+    "filterAll_one": "Todas ({{count}})",
+    "filterAll_other": "Todas ({{count}})",
+    "filterUnmatched_one": "Sen coincidencia ({{count}})",
+    "filterUnmatched_other": "Sen coincidencia ({{count}})",
+    "filterLow_one": "Dubidosa ({{count}})",
+    "filterLow_other": "Dubidosas ({{count}})",
+    "emptyFilter": "Non hai cancións con este filtro.",
+    "removed": "Quitouse «{{title}}»",
+    "undo": "Desfacer",
+    "original": "Orixinal",
+    "noMatch": "Sen coincidencia",
+    "manual": "Escollida a man",
+    "score": {
+      "high": "Coincidencia alta",
+      "medium": "Coincidencia media",
+      "low": "Coincidencia baixa"
+    },
+    "preview": "Escoitar «{{title}}»",
+    "previewShort": "Escoitar",
+    "change": "Cambiar a coincidencia de «{{title}}»",
+    "changeShort": "Cambiar a coincidencia",
+    "remove": "Quitar «{{title}}» da importación",
+    "removeShort": "Quitar",
+    "searchLabel": "Buscar outra canción",
+    "search": "Buscar",
+    "resultsCount_one": "{{count}} resultado",
+    "resultsCount_other": "{{count}} resultados",
+    "noResults": "Sen resultados.",
+    "pick": "Escoller «{{title}}» de {{artist}}",
+    "pickShort": "Escoller"
+  },
+  "create": {
+    "title": "Crear a lista",
+    "defaultName": "Lista importada",
+    "description": "Importada desde {{source}} con YT Music Player",
+    "name": "Nome",
+    "privacy": "Privacidade",
+    "private": "Privada",
+    "unlisted": "Oculta (con ligazón)",
+    "public": "Pública",
+    "submit": "Crear en YouTube Music",
+    "loginFirst": "Conectar YouTube Music para creala",
+    "download": "Descargar no servidor",
+    "playAll": "Reproducir todas",
+    "created": "Lista «{{title}}» creada en YouTube Music",
+    "createdShort": "Lista creada.",
+    "open": "Abrir «{{title}}»",
+    "downloadStarted": "Comezou a descarga de «{{title}}» no servidor",
+    "downloadStartedShort": "Descarga iniciada.",
+    "viewDownloads": "Ver a actividade de descargas",
+    "another": "Importar outra"
+  },
+  "errors": {
+    "parse": "Non se puido ler a orixe",
+    "match": "Non se puideron buscar as coincidencias",
+    "search": "Non se puido buscar",
+    "create": "Non se puido crear a lista",
+    "download": "Non se puido iniciar a descarga"
+  }
+}
