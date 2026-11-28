@@ -141,6 +141,16 @@
   }
   .scroller > * { scroll-snap-align: start; flex: none; }
 
+  /* Fila de chips (pestañas, filtros) con su propio scroll horizontal: nunca ensancha la página */
+  .chip-row {
+    @apply flex gap-2 overflow-x-auto min-w-0 -mx-4 px-4 sm:mx-0 sm:px-0;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 1rem;
+  }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .chip-row > * { flex: none; }
+
   /* Listas largas: no renderizar lo que queda fuera de pantalla */
   .cv-row {
     content-visibility: auto;

@@ -122,7 +122,7 @@ export function LibraryView() {
   return (
     <div>
       <PageTitle eyebrow={t('yourMusic')} actions={<button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}><Plus className="size-4" aria-hidden /> {t('newPlaylist')}</button>}>{t('library')}</PageTitle>
-      <div role="tablist" aria-label={t('librarySections')} className="flex gap-2 mb-6">
+      <div role="tablist" aria-label={t('librarySections')} className="chip-row mb-6">
         <button type="button" role="tab" aria-selected={tab === 'playlists'} className="chip" onClick={() => setTab('playlists')}><Library className="size-4" aria-hidden /> {t('playlists')}</button>
         <button type="button" role="tab" aria-selected={tab === 'history'} className="chip" onClick={() => setTab('history')}><History className="size-4" aria-hidden /> {t('ytHistory')}</button>
         <TLink to="/recent" className="chip">{t('listenedHere')}</TLink>
