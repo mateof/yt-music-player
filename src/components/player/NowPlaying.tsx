@@ -15,6 +15,7 @@ import { QueuePanel } from './QueuePanel'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
+import { DevicePicker } from '../../features/connect/DevicePicker'
 
 type Tab = 'lyrics' | 'queue' | 'eq'
 
@@ -100,6 +101,7 @@ export function NowPlaying() {
                     <div className="flex items-center gap-1">
                       <SleepTimerMenu />
                       <CastButton />
+                      <DevicePicker className="icon-btn" />
                     </div>
                   </div>
                   {p.playback.error && <p className="mt-3 text-sm text-danger" role="alert">{p.playback.error}</p>}
