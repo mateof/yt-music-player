@@ -7,7 +7,7 @@ import { useTheme } from '../../theme/theme'
 import { hiResThumb } from '../../services/api'
 import * as Q from '../../player/queue'
 import type { QueueItem } from '../../player/queue'
-import { Cover } from '../../ui/primitives'
+import { Cover, Dialog } from '../../ui/primitives'
 import { TLink, withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { currentCover } from './PlayerBar'
@@ -21,7 +21,7 @@ import { SpeedMenu } from '../../features/playback/SpeedMenu'
 import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
 import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 
-type Tab = 'lyrics' | 'queue' | 'eq'
+type Tab = 'lyrics' | 'queue'
 
 /**
  * Vista "Ahora suena" a pantalla completa (<dialog> modal: foco atrapado y Esc nativos).
@@ -46,7 +46,6 @@ export function NowPlaying() {
 
   const curKind = p.current?.kind
   useLayoutEffect(() => {
-    if (open && curKind === 'remote' && tab === 'eq') return
     if (open && curKind !== 'remote' && tab === 'lyrics') setTab('queue')
   }, [open, curKind, tab])
 
@@ -123,7 +122,10 @@ export function NowPlaying() {
 
               {/* Panel lateral */}
               <div className="hidden lg:flex flex-col min-h-0 h-full max-h-[78dvh] glass rounded-3xl border border-line/50 p-5">
-                <Tabs tab={tab} setTab={setTab} hasLyrics={cur.kind === 'remote'} />
+                <div className="flex items-center justify-between gap-2">
+                  <Tabs tab={tab} setTab={setTab} hasLyrics={cur.kind === 'remote'} />
+                  <EqualizerButton />
+                </div>
                 <div className="flex-1 min-h-0 mt-4">
                   <PanelContent tab={tab} cur={cur} />
                 </div>
@@ -141,7 +143,6 @@ export function NowPlaying() {
 
 function PanelContent({ tab, cur }: { tab: Tab; cur: QueueItem }) {
   if (tab === 'lyrics' && cur.kind === 'remote') return <LyricsPanel videoId={cur.song.videoId} large />
-  if (tab === 'eq') return <div className="overflow-y-auto h-full"><EqualizerPanel /></div>
   return <QueuePanel />
 }
 
@@ -153,7 +154,7 @@ function MobilePanels({ cur }: { cur: QueueItem }) {
       <div className="flex justify-center gap-2 pt-1">
         {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={mobileTab === 'lyrics'} onClick={() => setMobileTab(mobileTab === 'lyrics' ? null : 'lyrics')}><Mic2 className="size-4" aria-hidden /> {t('tabs.lyrics')}</button>}
         <button type="button" className="chip" aria-pressed={mobileTab === 'queue'} onClick={() => setMobileTab(mobileTab === 'queue' ? null : 'queue')}><ListMusic className="size-4" aria-hidden /> {t('tabs.queue')}</button>
-        <button type="button" className="chip" aria-pressed={mobileTab === 'eq'} onClick={() => setMobileTab(mobileTab === 'eq' ? null : 'eq')}><SlidersHorizontal className="size-4" aria-hidden /> {t('tabs.eqShort')}</button>
+        <EqualizerButton short />
       </div>
       {mobileTab && (
         <div className="fixed inset-x-0 bottom-0 z-20 h-[72dvh] glass-strong rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
@@ -168,15 +169,30 @@ function MobilePanels({ cur }: { cur: QueueItem }) {
   )
 }
 
+/** El ecualizador se abre en una ventana modal propia (hoja inferior en móvil) para tener sitio. */
+function EqualizerButton({ short = false }: { short?: boolean }) {
+  const { t } = useTranslation('player')
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" className="chip" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        {short ? <SlidersHorizontal className="size-4" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {short ? t('tabs.eqShort') : t('tabs.eq')}
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('tabs.eq')} wide>
+        <EqualizerPanel />
+      </Dialog>
+    </>
+  )
+}
+
 function Tabs({ tab, setTab, hasLyrics }: { tab: Tab; setTab: (t: Tab) => void; hasLyrics: boolean }) {
   const { t } = useTranslation('player')
   const items: Array<{ id: Tab; label: string; icon: typeof Mic2 }> = [
     ...(hasLyrics ? [{ id: 'lyrics' as Tab, label: t('tabs.lyrics'), icon: Mic2 }] : []),
     { id: 'queue', label: t('tabs.queue'), icon: ListMusic },
-    { id: 'eq', label: t('tabs.eq'), icon: AudioLines },
   ]
   return (
-    <div role="tablist" aria-label={t('tabs.label')} className="flex gap-1.5">
+    <div role="tablist" aria-label={t('tabs.label')} className="flex gap-1.5 overflow-x-auto min-w-0 no-scrollbar">
       {items.map((it) => (
         <button key={it.id} type="button" role="tab" aria-selected={tab === it.id} className="chip" onClick={() => setTab(it.id)}>
           <it.icon className="size-4" aria-hidden /> {it.label}

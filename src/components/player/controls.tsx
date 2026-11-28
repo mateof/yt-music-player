@@ -88,6 +88,7 @@ export function ProgressBar({ compact = false }: { compact?: boolean }) {
         max={max || 1}
         step={0.1}
         value={value}
+        buffered={max ? p.playback.buffered : undefined}
         onChange={setDragValue}
         onPointerUp={commitSeek}
         onKeyUp={commitSeek}
