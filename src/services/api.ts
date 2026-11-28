@@ -1,4 +1,5 @@
 import axios, { AxiosInstance } from 'axios'
+import { formatBytes as fmtBytes, timeAgo as fmtTimeAgo } from '../i18n/format'
 
 const STORAGE_KEY = 'yt-music-backend-url'
 const TOKEN_KEY = 'yt-music-api-token'
@@ -30,6 +31,20 @@ export function getApiToken(): string {
 }
 
 let api: AxiosInstance = createApiInstance(getBackendUrl())
+
+/** Instancia axios actual (cambia al guardar otra URL o token). */
+export function getApi(): AxiosInstance {
+  return api
+}
+
+/** Cliente para otro servidor sin token (p. ej. invitados de una fiesta). */
+export function createPublicClient(baseURL: string, headers: Record<string, string> = {}): AxiosInstance {
+  return axios.create({ baseURL: normalizeUrl(baseURL), headers, timeout: 15000 })
+}
+
+export function normalizeBackendUrl(url: string): string {
+  return normalizeUrl(url)
+}
 
 export function setBackendUrl(url: string): void {
   const cleanUrl = normalizeUrl(url)
@@ -79,7 +94,13 @@ export interface HealthInfo {
   ytdlp_version?: string
   auth_required: boolean
   multi_user?: boolean
+  /** v1.3.0+: funciones activas en el servidor. Si falta, el servidor es antiguo. */
+  features?: string[]
 }
+
+/** Funciones opcionales del servidor que anuncia /api/health (contrato v1.3.0). */
+export type Feature = 'connect' | 'party' | 'import' | 'feeds' | 'recognize' | 'stats' | 'status' | 'backups' | 'passkeys'
+
 
 export async function getHealth(): Promise<HealthInfo> {
   const response = await api.get<HealthInfo>('/api/health', { timeout: 5000 })
@@ -1207,10 +1228,7 @@ export async function getStorageEstimate(): Promise<{ usage: number; quota: numb
 // ============ Formato ============
 
 export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
-  return `${(n / 1024 ** 3).toFixed(2)} GB`
+  return fmtBytes(n)
 }
 
 export function formatTime(seconds: number | null | undefined): string {
@@ -1222,12 +1240,5 @@ export function formatTime(seconds: number | null | undefined): string {
 }
 
 export function timeAgo(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000
-  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
-  const abs = Math.abs(diff)
-  if (abs < 60) return rtf.format(-Math.round(diff), 'second')
-  if (abs < 3600) return rtf.format(-Math.round(diff / 60), 'minute')
-  if (abs < 86400) return rtf.format(-Math.round(diff / 3600), 'hour')
-  return rtf.format(-Math.round(diff / 86400), 'day')
+  return fmtTimeAgo(iso)
 }

@@ -1,0 +1,34 @@
+{
+  "appName": "YT Music Player",
+  "documentTitle": "{{title}} · YT Music Player",
+  "language": {
+    "label": "Language",
+    "description": "Interface language. Your browser's language is used by default."
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "delete": "Delete",
+    "retry": "Retry",
+    "copy": "Copy",
+    "confirm": "Confirm",
+    "play": "Play",
+    "addToQueue": "Add to queue",
+    "download": "Download",
+    "refresh": "Refresh",
+    "back": "Back"
+  },
+  "states": {
+    "loading": "Loading",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't copy",
+    "notSupported": "Your browser doesn't support this feature"
+  },
+  "errors": {
+    "generic": "Something went wrong",
+    "unauthorized": "Unauthorized: check your access token",
+    "forbidden": "Only an administrator can do this",
+    "network": "Couldn't connect to the server"
+  }
+}

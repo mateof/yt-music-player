@@ -21,6 +21,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Lint (ESLint) y claves de traducción (es/en/gl)
+        run: npm run lint
+
       - name: Type-check and build
         run: npm run build
 

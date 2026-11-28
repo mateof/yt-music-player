@@ -714,7 +714,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // ---------- Derivados ----------
   const current = Q.currentItem(queue)
   const currentSong = current?.kind === 'remote' ? current.song : null
-  const currentLocal = current?.kind === 'local' ? { playlist: current.playlist, track: current.track } : null
+  const currentLocal = useMemo(() => (current?.kind === 'local' ? { playlist: current.playlist, track: current.track } : null), [current])
 
   const isCurrentSong = useCallback((song: Song) => currentSong?.videoId === song.videoId, [currentSong])
   const isCurrentLocal = useCallback(

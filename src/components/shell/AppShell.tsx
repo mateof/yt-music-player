@@ -1,14 +1,14 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
-  CalendarClock, Cloud, Compass, Download, FolderDown, History, Home, Library, Menu as MenuIcon,
-  Moon, Palette, Podcast, Search, Settings, Sun, TriangleAlert, Users, WifiOff, X,
+  AlarmClock, AudioWaveform, BookmarkPlus, CalendarClock, Cloud, Compass, Download, FileInput, FolderDown, Gauge, History, Home, Library, Menu as MenuIcon,
+  Moon, Palette, PartyPopper, Podcast, Search, Settings, Shuffle, Sparkles, Sun, TriangleAlert, Users, WifiOff, X,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useJobs } from '../../context/JobsContext'
 import { usePlayer } from '../../player/PlayerContext'
 import { THEMES, useTheme } from '../../theme/theme'
-import { isMixedContent, timeAgo } from '../../services/api'
+import { Feature, isMixedContent, timeAgo } from '../../services/api'
 import { TLink } from '../../ui/navigation'
 import { Menu, MenuItem, MenuSeparator } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
@@ -24,6 +24,8 @@ interface NavItem {
   match: (p: string) => boolean
   auth?: boolean
   admin?: boolean
+  /** Solo si el servidor anuncia esta función en /api/health */
+  feature?: Feature
 }
 
 const PRIMARY: NavItem[] = [
@@ -36,11 +38,19 @@ const PRIMARY: NavItem[] = [
 
 const SECONDARY: NavItem[] = [
   { to: '/recent', label: 'Escuchado recientemente', icon: History, match: (p) => p.startsWith('/recent') },
+  { to: '/later', label: 'Escuchar más tarde', icon: BookmarkPlus, match: (p) => p.startsWith('/later') },
+  { to: '/mixes', label: 'Tus mixes', icon: Shuffle, match: (p) => p.startsWith('/mixes'), feature: 'stats' },
+  { to: '/wrapped', label: 'Tu resumen anual', icon: Sparkles, match: (p) => p.startsWith('/wrapped'), feature: 'stats' },
+  { to: '/party', label: 'Modo fiesta', icon: PartyPopper, match: (p) => p.startsWith('/party'), feature: 'party' },
+  { to: '/import', label: 'Importar playlists', icon: FileInput, match: (p) => p.startsWith('/import'), feature: 'import' },
+  { to: '/recognize', label: 'Reconocer canción', icon: AudioWaveform, match: (p) => p.startsWith('/recognize'), feature: 'recognize' },
+  { to: '/alarm', label: 'Despertador', icon: AlarmClock, match: (p) => p.startsWith('/alarm') },
   { to: '/local', label: 'Descargas del servidor', icon: FolderDown, match: (p) => p.startsWith('/local') },
   { to: '/offline', label: 'Sin conexión', icon: WifiOff, match: (p) => p.startsWith('/offline') },
   { to: '/downloads', label: 'Actividad de descargas', icon: Cloud, match: (p) => p.startsWith('/downloads') },
   { to: '/schedules', label: 'Programaciones', icon: CalendarClock, match: (p) => p.startsWith('/schedules'), admin: true },
   { to: '/users', label: 'Usuarios', icon: Users, match: (p) => p.startsWith('/users'), admin: true },
+  { to: '/status', label: 'Estado del servidor', icon: Gauge, match: (p) => p.startsWith('/status'), admin: true, feature: 'status' },
   { to: '/settings', label: 'Ajustes', icon: Settings, match: (p) => p.startsWith('/settings') },
 ]
 
@@ -85,7 +95,7 @@ function Sidebar() {
       </nav>
       <div className="h-px bg-line/50 my-2 mx-3" />
       <nav aria-label="Más" className="space-y-0.5 overflow-y-auto no-scrollbar">
-        {SECONDARY.filter((i) => !i.admin || app.isAdmin).map((i) => <NavLinkItem key={i.to} item={i} compact />)}
+        {SECONDARY.filter((i) => (!i.admin || app.isAdmin) && (!i.feature || app.hasFeature(i.feature))).map((i) => <NavLinkItem key={i.to} item={i} compact />)}
       </nav>
     </aside>
   )
@@ -135,7 +145,7 @@ function MobileTabBar() {
               <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMoreOpen(false)} aria-label="Cerrar"><X className="size-5" aria-hidden /></button>
             </div>
             <nav aria-label="Más secciones" className="grid gap-0.5">
-              {[PRIMARY[4], ...SECONDARY].filter((i) => !i.admin || app.isAdmin).map((i) => <NavLinkItem key={i.to} item={i} />)}
+              {[PRIMARY[4], ...SECONDARY].filter((i) => (!i.admin || app.isAdmin) && (!i.feature || app.hasFeature(i.feature))).map((i) => <NavLinkItem key={i.to} item={i} />)}
             </nav>
           </div>
         </div>

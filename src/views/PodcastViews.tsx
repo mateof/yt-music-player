@@ -142,7 +142,7 @@ export function ChannelView() {
     const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMore() }, { rootMargin: '400px' })
     io.observe(el)
     return () => io.disconnect()
-  }) // eslint-disable-line react-hooks/exhaustive-deps
+  })
 
   if (error) return <ErrorBox>{error}</ErrorBox>
   if (loading || !info) return <><SkeletonHero /><SkeletonRows count={8} /></>

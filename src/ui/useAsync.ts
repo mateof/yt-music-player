@@ -27,8 +27,9 @@ export function useAsync<T>(fn: () => Promise<T>, deps: DependencyList, opts: { 
       return
     }
     run()
+    const s = seq
     return () => {
-      seq.current++
+      s.current++
     }
   }, [enabled, ...deps]) // eslint-disable-line react-hooks/exhaustive-deps
 

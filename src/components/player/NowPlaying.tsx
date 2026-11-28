@@ -38,10 +38,11 @@ export function NowPlaying() {
     if (!open && d.open) d.close()
   }, [open])
 
+  const curKind = p.current?.kind
   useLayoutEffect(() => {
-    if (open && p.current?.kind === 'remote' && tab === 'eq') return
-    if (open && p.current?.kind !== 'remote' && tab === 'lyrics') setTab('queue')
-  }, [open, p.current, tab])
+    if (open && curKind === 'remote' && tab === 'eq') return
+    if (open && curKind !== 'remote' && tab === 'lyrics') setTab('queue')
+  }, [open, curKind, tab])
 
   const close = () => withViewTransition(() => app.setNowPlayingOpen(false))
   const cur = p.current

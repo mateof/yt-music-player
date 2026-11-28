@@ -1,0 +1,34 @@
+{
+  "appName": "YT Music Player",
+  "documentTitle": "{{title}} · YT Music Player",
+  "language": {
+    "label": "Idioma",
+    "description": "Idioma da interface. De xeito predeterminado úsase o do navegador."
+  },
+  "actions": {
+    "cancel": "Cancelar",
+    "close": "Pechar",
+    "save": "Gardar",
+    "delete": "Eliminar",
+    "retry": "Tentar de novo",
+    "copy": "Copiar",
+    "confirm": "Confirmar",
+    "play": "Reproducir",
+    "addToQueue": "Engadir á cola",
+    "download": "Descargar",
+    "refresh": "Actualizar",
+    "back": "Volver"
+  },
+  "states": {
+    "loading": "Cargando",
+    "copied": "Copiado no portapapeis",
+    "copyFailed": "Non se puido copiar",
+    "notSupported": "O teu navegador non admite esta función"
+  },
+  "errors": {
+    "generic": "Produciuse un erro",
+    "unauthorized": "Non autorizado: revisa o token de acceso",
+    "forbidden": "Só un administrador pode facer isto",
+    "network": "Non se puido conectar co servidor"
+  }
+}

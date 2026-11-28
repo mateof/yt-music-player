@@ -72,7 +72,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
     load()
   }, [playlistId]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const tracks = data?.tracks ?? []
+  const tracks = useMemo(() => data?.tracks ?? [], [data])
   const canEdit = owned && !liked
   const canReorder = canEdit && tracks.every((t) => t.setVideoId)
   const duration = useMemo(() => totalDuration(tracks), [tracks])

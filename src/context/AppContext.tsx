@@ -1,6 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import {
-  AuthStatus, HealthInfo, Me, ScheduleInput, Song,
+  AuthStatus, Feature, HealthInfo, Me, ScheduleInput, Song,
   checkAuthNow, getAuthStatus, getBackendUrl, getHealth, getMe, logout as apiLogout,
 } from '../services/api'
 import { toast, ToastKind } from '../ui/toast'
@@ -16,6 +16,8 @@ export interface AppApi {
   refreshBackend: () => void
   health: HealthInfo | null
   healthError: boolean
+  /** El servidor anuncia la función en /api/health → features (v1.3.0+). */
+  hasFeature: (f: Feature) => boolean
   me: Me | null
   isAdmin: boolean
   /** Autenticado en YouTube Music */
@@ -131,6 +133,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     },
     health,
     healthError,
+    hasFeature: (f: Feature) => !!health?.features?.includes(f),
     me,
     isAdmin: me ? me.is_admin : true,
     isAuthenticated,
