@@ -12,5 +12,14 @@
   "scheduleDownloads": "Programar descargas",
   "episodes": "Episodios",
   "noEpisodes": "Sen episodios",
-  "loadMore": "Cargar máis"
+  "loadMore": "Cargar máis",
+  "offline": {
+    "save": "Gardar os {{count}} últimos sen conexión",
+    "saved": "Últimos episodios gardados",
+    "saving": "Gardando {{done}}/{{total}}…",
+    "hint": "Descárgaos neste dispositivo para escoitalos sen conexión (en «Sen conexión»).",
+    "done_one": "{{count}} episodio gardado sen conexión",
+    "done_other": "{{count}} episodios gardados sen conexión",
+    "partial": "Gardados {{saved}} de {{total}}; algúns fallaron"
+  }
 }

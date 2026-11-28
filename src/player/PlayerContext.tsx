@@ -16,6 +16,8 @@ import { getPlaybackPrefs, usePlaybackPrefs } from '../features/playback/prefs'
 import { useSilenceSkipper } from '../features/playback/useSilenceSkipper'
 import i18n from '../i18n'
 import { onAudioOutputDisconnected } from '../native/audioRoute'
+import { isNativeApp } from '../native/platform'
+import { knownPlayableUrl, playableUrl } from '../features/offline/nativeOffline'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -75,8 +77,21 @@ function loadPersisted(): PersistedState | null {
   }
 }
 
-function itemUrl(item: QueueItem): string {
+function networkUrl(item: QueueItem): string {
   return item.kind === 'remote' ? getStreamUrl(item.song.videoId) : getLocalStreamUrl(item.playlist, item.track.filename)
+}
+
+/** App Android (sin service worker): lo guardado sin conexión se reproduce desde la caché. */
+const NATIVE = isNativeApp()
+
+/** URL que se da al motor; en Android, la copia sin conexión si ya se resolvió. */
+function itemUrl(item: QueueItem): string {
+  return NATIVE ? knownPlayableUrl(networkUrl(item)) : networkUrl(item)
+}
+
+/** Resuelve (en Android) la copia sin conexión antes de cargar o precargar. */
+function resolveItemUrl(item: QueueItem): Promise<string> {
+  return NATIVE ? playableUrl(networkUrl(item)) : Promise.resolve(networkUrl(item))
 }
 
 function itemDuration(item: QueueItem): number | null {
@@ -334,7 +349,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (upcoming.kind === 'remote') prefetchSong(upcoming.song.videoId)
     const s = settingsRef.current
     if (s.gapless || s.crossfade > 0) {
-      resolveNorm(upcoming).then((g) => engine.preload(itemUrl(upcoming), g))
+      Promise.all([resolveNorm(upcoming), resolveItemUrl(upcoming)]).then(([g, url]) => engine.preload(url, g))
     }
   }, [engine, resolveNorm])
 
@@ -344,12 +359,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const saved = item.kind === 'remote' ? getSavedPosition(item.song.videoId) : null
     pendingSeekRef.current = resumeAt ?? saved ?? null
     setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: itemDuration(item) ?? 0, buffered: 0 }))
-    const url = itemUrl(item)
-    const preloaded = engine.isPreloaded(url)
-    engine.load(url, { autoplay, normGain: preloaded ? undefined : 1 })
-    if (preloaded && pendingSeekRef.current) {
-      engine.seek(pendingSeekRef.current)
-      pendingSeekRef.current = null
+    const start = (url: string) => {
+      const preloaded = engine.isPreloaded(url)
+      engine.load(url, { autoplay, normGain: preloaded ? undefined : 1 })
+      if (preloaded && pendingSeekRef.current) {
+        engine.seek(pendingSeekRef.current)
+        pendingSeekRef.current = null
+      }
+    }
+    if (NATIVE) {
+      resolveItemUrl(item).then((url) => { if (loadedUidRef.current === item.uid) start(url) })
+    } else {
+      start(itemUrl(item))
     }
     resolveNorm(item).then((g) => {
       if (loadedUidRef.current === item.uid) engine.setNormalization(g)

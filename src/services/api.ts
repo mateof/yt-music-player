@@ -704,9 +704,11 @@ export async function clearCache(): Promise<{ success: boolean; deleted: number;
 export const OFFLINE_AUDIO_CACHE = 'offline-audio'
 
 export function isOfflineSupported(): boolean {
-  // La app Android no usa service worker (ver src/native/platform.ts)
-  if (document.documentElement.dataset.native) return false
-  return typeof caches !== 'undefined' && 'serviceWorker' in navigator
+  if (typeof caches === 'undefined') return false
+  // La app Android no tiene service worker: el reproductor lee la caché directamente
+  // (ver src/features/offline/nativeOffline.ts)
+  if (document.documentElement.dataset.native) return true
+  return 'serviceWorker' in navigator
 }
 
 function localStreamPath(playlistName: string, filename: string): string {

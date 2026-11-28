@@ -12,5 +12,14 @@
   "scheduleDownloads": "Schedule downloads",
   "episodes": "Episodes",
   "noEpisodes": "No episodes",
-  "loadMore": "Load more"
+  "loadMore": "Load more",
+  "offline": {
+    "save": "Save latest {{count}} offline",
+    "saved": "Latest episodes saved",
+    "saving": "Saving {{done}}/{{total}}…",
+    "hint": "Downloads them to this device to listen offline (in “Offline”).",
+    "done_one": "{{count}} episode saved offline",
+    "done_other": "{{count}} episodes saved offline",
+    "partial": "Saved {{saved}} of {{total}}; some failed"
+  }
 }
