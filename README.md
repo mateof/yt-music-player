@@ -113,6 +113,7 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
   (vista **Sin conexión** con espacio usado y borrado)
 - También en la **app Android** (sin service worker: el reproductor lee la copia guardada directamente)
 - **Podcasts y canales**: «Guardar los 3 últimos sin conexión» en la ficha, además de cada episodio desde su menú
+- **Episodios con fecha, duración exacta y visualizaciones** (servidor 1.3.6) y descripción desplegable con «⌄»
 
 ## Conectar YouTube Music (cookies)
 

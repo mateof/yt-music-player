@@ -21,5 +21,6 @@
     "done_one": "{{count}} episodio guardado sin conexión",
     "done_other": "{{count}} episodios guardados sin conexión",
     "partial": "Guardados {{saved}} de {{total}}; algunos fallaron"
-  }
+  },
+  "backToList": "Podcasts y canales"
 }

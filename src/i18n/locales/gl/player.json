@@ -2,7 +2,10 @@
   "preparing": "Preparando o audio…",
   "bar": {
     "openNowPlaying": "Abrir Soando agora",
-    "fullscreen": "Pantalla completa"
+    "fullscreen": "Pantalla completa",
+    "minimize": "Minimizar o reprodutor",
+    "expand": "Amosar o reprodutor: {{title}}",
+    "close": "Pechar o reprodutor (pausa)"
   },
   "nowPlaying": {
     "title": "Soando agora",

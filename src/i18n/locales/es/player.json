@@ -2,7 +2,10 @@
   "preparing": "Preparando audio…",
   "bar": {
     "openNowPlaying": "Abrir Ahora suena",
-    "fullscreen": "Pantalla completa"
+    "fullscreen": "Pantalla completa",
+    "minimize": "Minimizar el reproductor",
+    "expand": "Mostrar el reproductor: {{title}}",
+    "close": "Cerrar el reproductor (pausa)"
   },
   "nowPlaying": {
     "title": "Ahora suena",
