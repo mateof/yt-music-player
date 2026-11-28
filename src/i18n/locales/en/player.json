@@ -83,7 +83,11 @@
     "moveDown": "Move {{title}} down",
     "remove": "Remove {{title}} from the queue",
     "removed": "{{title}} removed from the queue",
-    "moved": "{{title}} moved to position {{position}} of {{total}}"
+    "moved": "{{title}} moved to position {{position}} of {{total}}",
+    "autoplay": "Autoplay",
+    "autoplayHint": "When the queue ends, keep playing related songs.",
+    "autoplayRepeat": "Not used while Repeat is on.",
+    "autoplaySection": "Autoplay · related songs"
   },
   "eq": {
     "needsProcessing": "Turn on \"Audio processing\" in Settings → Playback to use it.",

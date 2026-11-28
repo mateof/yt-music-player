@@ -12,7 +12,7 @@ import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSe
 import { toast } from '../ui/toast'
 import { LaterServerFields, laterServerFields, mergeListenLaterFromServer } from '../features/playback/listenLater'
 import { clampRate, getRememberedRate, rememberRate } from '../features/playback/rates'
-import { usePlaybackPrefs } from '../features/playback/prefs'
+import { getPlaybackPrefs, usePlaybackPrefs } from '../features/playback/prefs'
 import { useSilenceSkipper } from '../features/playback/useSilenceSkipper'
 import i18n from '../i18n'
 import { onAudioOutputDisconnected } from '../native/audioRoute'
@@ -21,6 +21,8 @@ const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
 const SERVER_STATE_DEBOUNCE_MS = 5000
 const SERVER_STATE_MAX_ITEMS = 300
+/** Canciones relacionadas que añade la reproducción automática cada vez */
+const AUTOPLAY_BATCH = 20
 
 export type SleepTimer = { mode: 'off' } | { mode: 'time'; endsAt: number } | { mode: 'end' }
 
@@ -137,6 +139,8 @@ export interface PlayerApi {
   // v1.3.0: velocidad, saltar silencios y reducción de voz (karaoke)
   playbackRate: number
   setPlaybackRate: (rate: number) => void
+  /** La fiesta (anfitrión con auto-avance) decide la siguiente: no añadir relacionadas. */
+  setAutoplayBlocked: (blocked: boolean) => void
   /** Segundos ahorrados saltando silencios en esta sesión. */
   silenceSaved: number
   /** El procesado Web Audio está activado (necesario para saltar silencios y reducir la voz). */
@@ -380,6 +384,51 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const goToRef = useRef(goTo)
   goToRef.current = goTo
 
+  // ---------- Reproducción automática: relacionadas al acabar la cola ----------
+  const autoplayBlockedRef = useRef(false)
+  const autoFetchRef = useRef<{ uid: string; promise: Promise<boolean> } | null>(null)
+
+  /**
+   * Si suena la última de la cola y no hay "repetir", añade canciones relacionadas con ella
+   * (la radio de YouTube Music). Se llama al empezar cada canción, para que la siguiente pueda
+   * precargarse (sin pausa ni fundido roto), y al terminar la cola por si falló antes.
+   * Devuelve true si añadió algo.
+   */
+  const extendWithAutoplay = useCallback((): Promise<boolean> => {
+    const q = queueRef.current
+    const cur = Q.currentItem(q)
+    if (!cur || q.repeat !== 'off' || q.pos < q.items.length - 1) return Promise.resolve(false)
+    if (!getPlaybackPrefs().autoplay || autoplayBlockedRef.current) return Promise.resolve(false)
+    // Podcasts y vídeos largos no tienen "relacionadas" musicales
+    if (cur.kind === 'remote' && isLongForm(cur.song)) return Promise.resolve(false)
+    const seed = Q.itemVideoId(cur)
+    if (!seed) return Promise.resolve(false)
+    if (autoFetchRef.current?.uid === cur.uid) return autoFetchRef.current.promise
+    const promise = getRadio(seed).then((tracks) => {
+      const now = queueRef.current
+      // Mientras tanto cambió la cola (otra canción, se añadieron más, se activó repetir…)
+      if (Q.currentItem(now)?.uid !== cur.uid || now.pos < now.items.length - 1 || now.repeat !== 'off') return false
+      const seen = new Set(now.items.map(Q.itemVideoId).filter(Boolean))
+      const fresh = tracks.filter((t) => t.videoId && !seen.has(t.videoId) && !isLongForm(t)).slice(0, AUTOPLAY_BATCH)
+      if (!fresh.length) return false
+      commit(Q.addToQueue(now, fresh.map(Q.autoItem)))
+      prepareNext()
+      return true
+    }).catch(() => {
+      // Permitir reintentarlo (p. ej. al terminar la canción)
+      if (autoFetchRef.current?.uid === cur.uid) autoFetchRef.current = null
+      return false
+    })
+    autoFetchRef.current = { uid: cur.uid, promise }
+    return promise
+  }, [commit, prepareNext])
+  const extendRef = useRef(extendWithAutoplay)
+  extendRef.current = extendWithAutoplay
+
+  const setAutoplayBlocked = useCallback((blocked: boolean) => {
+    autoplayBlockedRef.current = blocked
+  }, [])
+
   // ---------- Eventos del motor ----------
   useEffect(() => {
     const offs = [
@@ -460,6 +509,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
             : { videoId: cur.track.videoId || '', title: cur.track.tagTitle || cur.track.title, artist: cur.track.artist || '', album: cur.track.album ?? null }
           if (meta.artist) postScrobble({ ...meta, durationSeconds: itemDuration(cur), type: 'nowplaying' })
           prepareNext()
+          extendRef.current()
         }
       }),
       engine.on('pause', () => {
@@ -516,11 +566,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           return
         }
         const next = Q.next(queueRef.current, true)
-        if (!next) {
-          setPlayback((p) => ({ ...p, isPlaying: false, currentTime: 0 }))
+        if (next) {
+          goToRef.current(next, true)
           return
         }
-        goToRef.current(next, true)
+        // Fin de la cola: seguir con relacionadas si la reproducción automática está activa
+        const endedUid = cur?.uid
+        setPlayback((p) => ({ ...p, isPlaying: false }))
+        extendRef.current().then((added) => {
+          const after = added && Q.currentItem(queueRef.current)?.uid === endedUid ? Q.next(queueRef.current, true) : null
+          if (after) goToRef.current(after, true)
+          else setPlayback((p) => ({ ...p, isPlaying: false, currentTime: 0 }))
+        })
       }),
       engine.on('cast', (s) => {
         setCastState(s as CastState)
@@ -756,6 +813,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   }, [engine])
 
   const [playbackPrefs] = usePlaybackPrefs()
+  // Llegar a la última mientras suena (vaciar la cola, saltar a ella, quitar "repetir", activar la
+  // opción…): añadir ya las relacionadas para que la siguiente se precargue
+  useEffect(() => {
+    if (playbackPrefs.autoplay && playback.isPlaying) extendRef.current()
+  }, [playbackPrefs.autoplay, playback.isPlaying, queue.pos, queue.items.length, queue.repeat])
   const silenceSaved = useSilenceSkipper(engine, playbackPrefs.skipSilence && settings.processing && !!current, playback.isPlaying, playback.volume, playback.muted)
 
   const [vocalReduction, setVocalState] = useState(false)
@@ -929,6 +991,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     promptCast,
     playbackRate,
     setPlaybackRate,
+    setAutoplayBlocked,
     silenceSaved,
     canProcessAudio: settings.processing,
     vocalReduction,

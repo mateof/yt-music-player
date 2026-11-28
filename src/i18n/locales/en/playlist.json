@@ -52,5 +52,17 @@
   "privacyUnlisted": "Unlisted",
   "privacyPublic": "Public",
   "cancel": "Cancel",
-  "save": "Save"
+  "save": "Save",
+  "related": {
+    "title": "Related songs",
+    "hint": "Suggestions based on the songs in this list.",
+    "hintAdd": "Suggestions based on the songs in this list. Tap + to add them.",
+    "play": "Play",
+    "refresh": "Other suggestions",
+    "add": "Add {{title}} to this playlist",
+    "added": "{{title}} added to the playlist",
+    "addFailed": "Couldn't add it to the playlist",
+    "failed": "Couldn't load suggestions.",
+    "none": "No suggestions for this list."
+  }
 }

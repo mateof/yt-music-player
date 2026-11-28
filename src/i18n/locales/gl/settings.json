@@ -134,7 +134,7 @@
     "copied": "{{label}} copiado",
     "copyLabel": "Copiar {{label}}",
     "title": "Apps de música (Subsonic)",
-    "description": "Escoita a biblioteca descargada no servidor con apps como Symfonium, Feishin, DSub, Substreamer ou Amperfy. Cada cartafol do servidor aparece como unha lista.",
+    "description": "Escoita en apps como Symfonium, Feishin, DSub, Substreamer ou Amperfy a biblioteca descargada no servidor (cada cartafol aparece como lista) e, co servidor 1.3.2 ou posterior, tamén as túas listas de YouTube Music en streaming.",
     "server": "Servidor",
     "user": "Usuario",
     "password": "Contrasinal",
@@ -184,7 +184,25 @@
     "clearConfirm": "Baleirar a caché?",
     "clear": "Baleirar",
     "cleared": "Caché baleirada: {{freed}} liberados",
-    "clearBody": "As próximas reproducións tardarán un pouco máis en comezar."
+    "clearBody": "As próximas reproducións tardarán un pouco máis en comezar.",
+    "recognize": {
+      "title": "Recoñecer canción (AcoustID)",
+      "description": "Para que «Recoñecer canción» funcione, o servidor precisa unha clave gratuíta de AcoustID.",
+      "getKey": "Conseguir unha clave",
+      "label": "Clave de AcoustID",
+      "placeholder": "Pega aquí a clave de AcoustID",
+      "replacePlaceholder": "Nova clave (para substituír a actual)",
+      "save": "Gardar clave",
+      "remove": "Quitar",
+      "active": "Activo coa clave {{hint}}",
+      "inactive": "Desactivado: falta a clave.",
+      "noChromaprint": "Hai clave, pero ao servidor fáltalle Chromaprint (a imaxe Docker xa o inclúe).",
+      "fromEnv": "A clave está fixada coa variable ACOUSTID_API_KEY do servidor; cámbiaa aí.",
+      "saved": "Clave gardada: xa podes recoñecer cancións",
+      "savedNoChromaprint": "Clave gardada, pero ao servidor fáltalle Chromaprint",
+      "removed": "Clave de AcoustID quitada",
+      "unsupported": "O teu servidor é anterior á 1.3.2: actualízao para poñer a clave desde aquí, ou usa a variable ACOUSTID_API_KEY."
+    }
   },
   "notifications": {
     "saved": "Notificacións gardadas",

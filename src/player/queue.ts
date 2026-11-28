@@ -9,7 +9,8 @@ import { LocalTrack, Song } from '../services/api'
  */
 
 export type QueueItem =
-  | { uid: string; kind: 'remote'; song: Song }
+  /** `auto`: añadida por la reproducción automática (canciones relacionadas al acabar la cola) */
+  | { uid: string; kind: 'remote'; song: Song; auto?: boolean }
   | { uid: string; kind: 'local'; playlist: string; track: LocalTrack }
 
 export type RepeatMode = 'off' | 'one' | 'all'
@@ -38,6 +39,16 @@ export function newUid(): string {
 
 export function remoteItem(song: Song): QueueItem {
   return { uid: newUid(), kind: 'remote', song }
+}
+
+/** Elemento añadido por la reproducción automática. */
+export function autoItem(song: Song): QueueItem {
+  return { uid: newUid(), kind: 'remote', song, auto: true }
+}
+
+/** videoId de YouTube del elemento (los locales descargados de YouTube también lo tienen). */
+export function itemVideoId(item: QueueItem): string {
+  return item.kind === 'remote' ? item.song.videoId : item.track.videoId || ''
 }
 
 export function localItem(playlist: string, track: LocalTrack): QueueItem {

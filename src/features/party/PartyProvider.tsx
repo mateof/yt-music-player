@@ -73,6 +73,12 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   partyRef.current = party
   const autoplayRef = useRef(autoplay)
   autoplayRef.current = autoplay
+  // Con el auto-avance de la fiesta, la siguiente la eligen los invitados: sin relacionadas
+  const { setAutoplayBlocked } = player
+  useEffect(() => {
+    setAutoplayBlocked(autoplay && !!party)
+    return () => setAutoplayBlocked(false)
+  }, [autoplay, party, setAutoplayBlocked])
   const playerRef = useRef(player)
   playerRef.current = player
   const inflightRef = useRef(false)

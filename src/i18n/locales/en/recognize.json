@@ -42,8 +42,8 @@
     "body": "The server needs fpcalc (Chromaprint) and the ACOUSTID_API_KEY variable to recognize songs."
   },
   "unavailable": {
-    "title": "Your server can't recognize songs",
-    "body": "Update the server to version 1.3.0 or later and set up ACOUSTID_API_KEY and fpcalc."
+    "title": "Your server can't recognize songs yet",
+    "body": "An administrator can turn it on in Settings → Server → “Recognize song” by pasting a free AcoustID key (acoustid.org/new-application). On servers older than 1.3.2, use the ACOUSTID_API_KEY variable."
   },
   "errors": {
     "title": "Couldn't recognize it",
