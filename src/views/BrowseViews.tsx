@@ -10,6 +10,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, Dialog, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
+import { useSwipe } from '../ui/useSwipe'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { CardGrid, CardRow, CardRowItem, MediaCard, SongList, SongRow, totalDuration } from '../components/music'
@@ -118,6 +119,8 @@ export function LibraryView() {
   useDocumentTitle(t('library'))
 
   const setTab = (next: LibTab) => setParams(next === 'playlists' ? {} : { tab: next }, { replace: true })
+  // Deslizar el contenido en horizontal cambia de pestaña
+  const swipe = useSwipe<HTMLDivElement>({ onSwipeLeft: () => setTab('history'), onSwipeRight: () => setTab('playlists') })
 
   return (
     <div>
@@ -128,6 +131,7 @@ export function LibraryView() {
         <TLink to="/recent" className="chip">{t('listenedHere')}</TLink>
       </div>
 
+      <div ref={swipe}>
       {tab === 'playlists' && (
         <>
           {playlists.error && <ErrorBox onRetry={playlists.reload}>{playlists.error}</ErrorBox>}
@@ -162,6 +166,7 @@ export function LibraryView() {
           )}
         </>
       )}
+      </div>
 
       <CreatePlaylistDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreated={() => playlists.reload()} />
     </div>

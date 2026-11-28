@@ -20,6 +20,7 @@ import { DevicePicker } from '../../features/connect/DevicePicker'
 import { SpeedMenu } from '../../features/playback/SpeedMenu'
 import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
 import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
+import { useSwipe } from '../../ui/useSwipe'
 
 type Tab = 'lyrics' | 'queue'
 
@@ -34,6 +35,8 @@ export function NowPlaying() {
   const theme = useTheme()
   const ref = useRef<HTMLDialogElement>(null)
   const [tab, setTab] = useState<Tab>('queue')
+  // Hoja de letra/cola en móvil (en escritorio se ven en el panel lateral)
+  const [mobileTab, setMobileTab] = useState<Tab | null>(null)
   const open = app.nowPlayingOpen && !!p.current
 
   // useLayoutEffect: abrir/cerrar en el mismo commit para que la View Transition capture el cambio
@@ -49,7 +52,19 @@ export function NowPlaying() {
     if (open && curKind !== 'remote' && tab === 'lyrics') setTab('queue')
   }, [open, curKind, tab])
 
+  useLayoutEffect(() => {
+    if (!open) setMobileTab(null)
+  }, [open])
+
   const close = () => withViewTransition(() => app.setNowPlayingOpen(false))
+  const showQueue = () => {
+    if (window.matchMedia('(min-width: 1024px)').matches) setTab('queue')
+    else setMobileTab('queue')
+  }
+  // Deslizar hacia abajo minimiza; hacia arriba abre la cola
+  const swipeRoot = useSwipe<HTMLDivElement>({ onSwipeDown: close, onSwipeUp: showQueue, feedback: 'down', enabled: open })
+  // Sobre la carátula: izquierda = siguiente, derecha = anterior
+  const swipeCover = useSwipe<HTMLDivElement>({ onSwipeLeft: () => p.next(), onSwipeRight: () => p.previous(), feedback: 'x', enabled: open })
   const cur = p.current
   const cover = hiResThumb(currentCover(p), 720)
 
@@ -58,11 +73,12 @@ export function NowPlaying() {
       ref={ref}
       className="now-playing"
       aria-label={t('nowPlaying.title')}
-      onClose={() => app.nowPlayingOpen && app.setNowPlayingOpen(false)}
-      onCancel={(e) => { e.preventDefault(); close() }}
+      // React propaga close/cancel de los diálogos anidados (ecualizador, etc.): solo los propios
+      onClose={(e) => { if (e.target === e.currentTarget && app.nowPlayingOpen) app.setNowPlayingOpen(false) }}
+      onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); close() }}
     >
       {open && cur && (
-        <div className="relative h-full w-full overflow-hidden">
+        <div ref={swipeRoot} className="relative h-full w-full overflow-hidden">
           {/* Fondo ambiental desde la carátula */}
           <div className="absolute inset-0 -z-0 overflow-hidden" aria-hidden>
             {cover && <img src={cover} alt="" className="drift absolute inset-[-20%] w-[140%] h-[140%] object-cover blur-[70px] saturate-150 opacity-70" referrerPolicy="no-referrer" />}
@@ -83,7 +99,7 @@ export function NowPlaying() {
             <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-center py-4">
               {/* Columna principal */}
               <div className="flex flex-col items-center justify-center min-h-0 min-w-0 gap-6 max-w-xl w-full mx-auto [@media(orientation:landscape)_and_(max-height:540px)]:flex-row [@media(orientation:landscape)_and_(max-height:540px)]:max-w-none [@media(orientation:landscape)_and_(max-height:540px)]:gap-6">
-                <div className="relative w-full max-w-[min(26rem,70vw,46dvh)] [@media(orientation:landscape)_and_(max-height:540px)]:max-w-[min(60dvh,40vw)] shrink-0" style={{ viewTransitionName: 'now-cover' }}>
+                <div className="relative w-full max-w-[min(26rem,70vw,46dvh)] [@media(orientation:landscape)_and_(max-height:540px)]:max-w-[min(60dvh,40vw)] shrink-0" style={{ viewTransitionName: 'now-cover' }} ref={swipeCover}>
                   <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full h-auto max-w-full aspect-square object-cover shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />
                 </div>
                 <div className="w-full min-w-0">
@@ -133,7 +149,7 @@ export function NowPlaying() {
             </div>
 
             {/* Paneles en móvil */}
-            <MobilePanels cur={cur} />
+            <MobilePanels cur={cur} mobileTab={mobileTab} setMobileTab={setMobileTab} />
           </div>
         </div>
       )}
@@ -146,9 +162,10 @@ function PanelContent({ tab, cur }: { tab: Tab; cur: QueueItem }) {
   return <QueuePanel />
 }
 
-function MobilePanels({ cur }: { cur: QueueItem }) {
+function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobileTab: Tab | null; setMobileTab: (t: Tab | null) => void }) {
   const { t } = useTranslation('player')
-  const [mobileTab, setMobileTab] = useState<Tab | null>(null)
+  // Deslizar la hoja hacia abajo (con la lista arriba del todo) la cierra
+  const swipeSheet = useSwipe<HTMLDivElement>({ onSwipeDown: () => setMobileTab(null), feedback: 'down', enabled: !!mobileTab })
   return (
     <div className="lg:hidden">
       <div className="flex justify-center gap-2 pt-1">
@@ -157,7 +174,7 @@ function MobilePanels({ cur }: { cur: QueueItem }) {
         <EqualizerButton short />
       </div>
       {mobileTab && (
-        <div className="fixed inset-x-0 bottom-0 z-20 h-[72dvh] glass-strong rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
+        <div ref={swipeSheet} className="fixed inset-x-0 bottom-0 z-20 h-[72dvh] glass-strong rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <Tabs tab={mobileTab} setTab={setMobileTab} hasLyrics={cur.kind === 'remote'} />
             <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>

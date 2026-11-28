@@ -104,6 +104,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
               {showMarkerAfter && <span className="absolute -bottom-0.5 left-2 right-2 h-0.5 rounded-full bg-accent" aria-hidden />}
               <button
                 type="button"
+                data-no-swipe
                 className="handle icon-btn icon-btn-sm cursor-grab touch-none select-none opacity-60 group-hover:opacity-100"
                 style={{ WebkitUserSelect: 'none' }}
                 aria-label={t('queue.reorder', { title })}

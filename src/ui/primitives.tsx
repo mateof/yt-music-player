@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useId, useRef, useState, ImgHTMLAttributes, InputHTMLAttributes, forwardRef, CSSProperties } from 'react'
 import { Music2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useSwipe } from './useSwipe'
 
 // ================= Dialog (modal nativo) =================
 
@@ -29,6 +30,8 @@ export function Dialog({ open, onClose, title, description, children, footer, sh
   const descId = useId()
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  // Deslizar hacia abajo (con el contenido arriba del todo) cierra, como una hoja inferior
+  const swipe = useSwipe<HTMLDivElement>({ onSwipeDown: () => ref.current?.close(), feedback: 'down', enabled: open && dismissible })
 
   useEffect(() => {
     const d = ref.current
@@ -73,7 +76,7 @@ export function Dialog({ open, onClose, title, description, children, footer, sh
       closedby={dismissible ? 'any' : 'closerequest'}
     >
       {open && (
-        <div className="flex flex-col max-h-[inherit]">
+        <div ref={swipe} className="flex flex-col max-h-[inherit]">
           <div className="flex items-start gap-3 px-5 sm:px-6 pt-5 pb-3">
             <div className="min-w-0 flex-1">
               <h1 id={titleId} className="text-lg sm:text-xl font-bold">{title}</h1>
