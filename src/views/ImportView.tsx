@@ -286,7 +286,7 @@ function MatchingStep({ headingRef, parsed, onDone, onCancel }: {
   return (
     <section aria-labelledby="imp-match-h" className="card p-5 sm:p-6 max-w-3xl space-y-4">
       <div>
-        <h2 id="imp-match-h" ref={headingRef} tabIndex={-1} className="text-lg font-bold outline-none">{t('matching.title', { name: parsed.name })}</h2>
+        <h2 id="imp-match-h" ref={headingRef} tabIndex={-1} className="text-lg font-bold outline-none">{t('matching.title', { name: parsed.name || t('create.defaultName') })}</h2>
         <p className="text-sm text-muted mt-0.5">{t(`source.${parsed.source}`)} · {t('tracks', { count: parsed.tracks.length })}</p>
       </div>
       {error ? (
