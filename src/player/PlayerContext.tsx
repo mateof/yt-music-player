@@ -15,6 +15,7 @@ import { clampRate, getRememberedRate, rememberRate } from '../features/playback
 import { usePlaybackPrefs } from '../features/playback/prefs'
 import { useSilenceSkipper } from '../features/playback/useSilenceSkipper'
 import i18n from '../i18n'
+import { onAudioOutputDisconnected } from '../native/audioRoute'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -792,6 +793,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       artwork: big ? [{ src: big, sizes: '512x512', type: 'image/jpeg' }] : [],
     })
   }, [current])
+
+  // App Android: al desconectar los auriculares (Bluetooth o cable) se pausa en vez de seguir por el altavoz
+  // (no si se está enviando a un Chromecast: ese audio no sale por los auriculares)
+  useEffect(() => onAudioOutputDisconnected(() => { if (!engine.paused && engine.castState !== 'connected') engine.pause() }), [engine])
 
   useEffect(() => {
     if (!('mediaSession' in navigator)) return

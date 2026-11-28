@@ -152,6 +152,14 @@ GitHub Release (`yt-music-player-<versión>.apk`, o `-debug.apk` si el repo no t
   ([`@capgo/capacitor-media-session`](https://github.com/Cap-go/capacitor-media-session)): controles en la
   notificación, pantalla de bloqueo y auriculares. Si el fabricante mata apps en segundo plano, desactiva la
   optimización de batería para la app.
+- **Actualizaciones**: al abrirse (y cada 6 h) la app consulta la última GitHub Release; si hay una versión
+  nueva muestra un aviso, descarga el APK y abre el instalador de Android (la primera vez pide el permiso
+  *Instalar apps desconocidas*). También en Ajustes → App → *Buscar actualizaciones*. Antes de instalar se
+  comprueba que el APK es más nuevo y está firmado con la misma clave: **solo funciona con APKs de release
+  firmados** (ver *Firma del APK de release*); los `-debug.apk` de la CI llevan una clave distinta en cada
+  compilación y Android no deja instalarlos encima.
+- **Auriculares**: al desconectar unos auriculares Bluetooth o de cable la música se pausa
+  (`ACTION_AUDIO_BECOMING_NOISY`) en vez de seguir por el altavoz.
 - **Servidor**: se configura en Ajustes como en la web. La app se sirve desde `http://localhost`, así que un
   backend `http://` en la LAN funciona (tráfico en claro permitido en `network_security_config.xml`, que no
   admite rangos de IP; fuera de casa usa HTTPS). Sin service worker ni modo sin conexión dentro de la app.

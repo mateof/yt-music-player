@@ -27,6 +27,7 @@ import type search from './locales/es/search.json'
 import type settings from './locales/es/settings.json'
 import type shell from './locales/es/shell.json'
 import type status from './locales/es/status.json'
+import type update from './locales/es/update.json'
 import type wrapped from './locales/es/wrapped.json'
 
 declare module 'i18next' {
@@ -59,6 +60,7 @@ declare module 'i18next' {
       settings: typeof settings
       shell: typeof shell
       status: typeof status
+      update: typeof update
       wrapped: typeof wrapped
     }
   }

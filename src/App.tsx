@@ -18,6 +18,7 @@ import { ConnectProvider } from './features/connect/ConnectProvider'
 import { PartyProvider } from './features/party/PartyProvider'
 import { MiniPlayerHost } from './features/miniplayer/MiniPlayer'
 import { AlarmRunner } from './features/alarm/AlarmRunner'
+import { AppUpdatePrompt } from './features/update/AppUpdate'
 
 // Vistas cargadas bajo demanda: el arranque solo descarga el shell y la portada
 const lazyNamed = <K extends string>(loader: () => Promise<Record<K, ComponentType<never>>>, name: K) =>
@@ -134,6 +135,7 @@ function AppRoutes() {
       <ScheduleDialog />
       <MiniPlayerHost />
       <AlarmRunner />
+      <AppUpdatePrompt />
       <Toaster />
     </JobsProvider>
   )

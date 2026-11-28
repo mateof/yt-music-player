@@ -21,6 +21,8 @@ import { TLink } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { ConnectSettings } from '../features/connect/ConnectSettings'
 import { KeyRound, MonitorSpeaker, Rss } from 'lucide-react'
+import { isNativeApp } from '../native/platform'
+import { requestUpdateCheck } from '../features/update/AppUpdate'
 import { PasskeyLogin } from '../features/passkeys/PasskeyLogin'
 import { PasskeySettings } from '../features/passkeys/PasskeySettings'
 import { FeedSettings } from '../features/feeds/FeedSettings'
@@ -359,9 +361,17 @@ function SubsonicSection() {
 function AppSection() {
   const { canInstall, standalone, install, platform } = usePwaInstall()
   const { t } = useTranslation('settings')
+  const tu = useTranslation('update').t
   return (
     <Card id="app" title={t('sections.app')} icon={AppWindow} description={t('app.description')}>
-      {standalone ? (
+      {isNativeApp() ? (
+        <div className="space-y-2">
+          <button type="button" className="btn btn-secondary" onClick={requestUpdateCheck}>
+            <RefreshCw className="size-4" aria-hidden /> {tu('check')}
+          </button>
+          <p className="hint">{tu('sectionHint')}</p>
+        </div>
+      ) : standalone ? (
         <p className="text-sm text-success inline-flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden /> {t('app.installed')}</p>
       ) : canInstall ? (
         <button type="button" className="btn btn-primary" onClick={async () => { const r = await install(); toast(r === 'accepted' ? t('app.installedToast') : t('app.installCancelled'), r === 'accepted' ? 'success' : 'info') }}>
