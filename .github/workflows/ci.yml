@@ -23,3 +23,19 @@ jobs:
 
       - name: Type-check and build
         run: npm run build
+
+  extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Lint de la extensión (web-ext)
+        run: npx --yes web-ext@8 lint --source-dir extension --self-hosted --warnings-as-errors=false
+      - name: Empaquetar
+        run: npx --yes web-ext@8 build --source-dir extension --artifacts-dir dist-ext --overwrite-dest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yt-music-player-connect
+          path: dist-ext/*.zip

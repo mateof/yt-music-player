@@ -172,6 +172,10 @@ export interface StreamInfo {
 export interface AuthStatus {
   authenticated: boolean
   message: string
+  /** Backend >= 1.2: las cookies existen pero YouTube las rechaza */
+  expired?: boolean
+  /** Backend >= 1.2: se puede deshacer el último "desconectar" */
+  can_restore?: boolean
 }
 
 export interface AuthResponse {
@@ -261,6 +265,12 @@ export async function login(headersRaw: string): Promise<AuthResponse> {
 
 export async function logout(): Promise<AuthResponse> {
   const response = await api.post<AuthResponse>('/api/auth/logout')
+  return response.data
+}
+
+/** Restaura las credenciales anteriores al último "desconectar" (backend >= 1.2). */
+export async function restoreAuth(): Promise<AuthResponse> {
+  const response = await api.post<AuthResponse>('/api/auth/restore')
   return response.data
 }
 

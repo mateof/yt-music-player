@@ -53,6 +53,23 @@ Necesita el backend [yt-music-player-server](https://github.com/mateof/yt-music-
 - Ver, reproducir, descargar (individual o ZIP) y eliminar
 - **Guardar sin conexion**: guarda pistas o playlists enteras en el dispositivo para escucharlas sin red
 
+## Conectar YouTube Music (cookies)
+
+El servidor necesita las cookies de tu sesion de YouTube Music. Opciones, de mas a menos comoda:
+
+1. **Extension [YT Music Player Connect](extension/README.md)** (Chrome, Edge, Firefox y Firefox para Android):
+   inicia sesion en music.youtube.com y pulsa *Conectar con la extension* en el login. Se descarga desde la
+   ultima Release.
+2. **Movil sin extension propia**: Firefox para Android + complemento *Cookie-Editor* → Export JSON → pegar.
+3. **Escritorio**: DevTools → Application → Cookies → copiar, o copiar los headers de una peticion.
+
+Consejo: inicia sesion en una ventana privada, copia las cookies y cierra la ventana sin cerrar sesion; asi
+duran mucho mas. Una web no puede iniciar sesion en Google y "devolver" las cookies por si sola (politica
+de mismo origen y cookies `HttpOnly`), por eso hace falta la extension.
+
+El icono de la persona abre el menu de cuenta; desconectar pide confirmacion y, con el backend 1.2 o
+superior, se puede restaurar la sesion anterior.
+
 ## Instalar como app (PWA)
 
 La web se puede instalar en movil o escritorio ("Añadir a pantalla de inicio" / icono de instalar en la barra
