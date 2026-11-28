@@ -83,7 +83,11 @@
     "moveDown": "Bajar {{title}}",
     "remove": "Quitar {{title}} de la cola",
     "removed": "{{title}} quitada de la cola",
-    "moved": "{{title}} movida a la posición {{position}} de {{total}}"
+    "moved": "{{title}} movida a la posición {{position}} de {{total}}",
+    "autoplay": "Reproducción automática",
+    "autoplayHint": "Al acabar la cola, sigue con canciones relacionadas.",
+    "autoplayRepeat": "No se usa mientras «Repetir» está activado.",
+    "autoplaySection": "Reproducción automática · relacionadas"
   },
   "eq": {
     "needsProcessing": "Activa \"Procesado de audio\" en Ajustes → Reproducción para usarlo.",

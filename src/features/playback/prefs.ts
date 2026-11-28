@@ -4,11 +4,13 @@ import { useEffect, useState } from 'react'
 export interface PlaybackPrefs {
   /** Acelerar los silencios (podcasts) usando el analizador de Web Audio. */
   skipSilence: boolean
+  /** Al acabar la cola (sin repetir), seguir con canciones relacionadas, como YouTube Music. */
+  autoplay: boolean
 }
 
 const KEY = 'yt-music-playback-prefs'
 const EVENT = 'playback-prefs-changed'
-const DEFAULTS: PlaybackPrefs = { skipSilence: false }
+const DEFAULTS: PlaybackPrefs = { skipSilence: false, autoplay: true }
 
 function load(): PlaybackPrefs {
   try {

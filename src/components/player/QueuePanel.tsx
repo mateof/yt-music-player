@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, GripVertical, ListMusic, Save, Trash2, X } from 'lucide-react'
+import { Fragment, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, GripVertical, Infinity as InfinityIcon, ListMusic, Save, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { getLocalCoverUrl } from '../../services/api'
-import { Cover, EmptyState } from '../../ui/primitives'
+import { Cover, EmptyState, Switch } from '../../ui/primitives'
+import { usePlaybackPrefs } from '../../features/playback/prefs'
 import { useApp } from '../../context/AppContext'
 import { EqBars } from '../music'
 
@@ -20,6 +21,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
   const listRef = useRef<HTMLOListElement>(null)
   const [drag, setDrag] = useState<{ from: number; over: number; pointerId: number; offsetY: number; y: number } | null>(null)
   const [announce, setAnnounce] = useState('')
+  const [prefs, setPrefs] = usePlaybackPrefs()
 
   const say = (msg: string) => {
     setAnnounce('')
@@ -37,7 +39,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
   const findDrop = (clientY: number): number => {
     const list = listRef.current
     if (!list) return 0
-    const rows = Array.from(list.children) as HTMLElement[]
+    const rows = Array.from(list.querySelectorAll<HTMLElement>(':scope > li[data-row]'))
     for (let i = 0; i < rows.length; i++) {
       const r = rows[i].getBoundingClientRect()
       if (clientY < r.top + r.height / 2) return i
@@ -85,6 +87,14 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
           <button type="button" className="icon-btn icon-btn-sm" onClick={onClose} aria-label={t('queue.close')}><X className="size-4" aria-hidden /></button>
         )}
       </div>
+      <div className="-mt-2 mb-1 border-b border-line/40">
+        <Switch
+          checked={prefs.autoplay}
+          onChange={(v) => setPrefs({ autoplay: v })}
+          label={<span className="inline-flex items-center gap-1.5"><InfinityIcon className="size-4 text-accent" aria-hidden /> {t('queue.autoplay')}</span>}
+          description={queue.repeat === 'off' ? t('queue.autoplayHint') : t('queue.autoplayRepeat')}
+        />
+      </div>
       <p className="sr-only" aria-live="polite">{announce}</p>
       <ol ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-1" aria-label={t('queue.listLabel')} onPointerMove={onPointerMove} onPointerUp={(e) => endDrag(e)} onPointerCancel={(e) => endDrag(e, true)}>
         {queue.items.map((item, i) => {
@@ -95,9 +105,17 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
           const showMarkerAfter = !noop && drag!.over === queue.items.length && i === queue.items.length - 1
           const title = Q.itemTitle(item)
           const thumb = item.kind === 'remote' ? item.song.thumbnail : item.track.hasCover ? getLocalCoverUrl(item.playlist, item.track.filename) : null
+          const prev = queue.items[i - 1]
+          const firstAuto = item.kind === 'remote' && !!item.auto && !(prev?.kind === 'remote' && prev.auto)
           return (
+            <Fragment key={item.uid}>
+            {firstAuto && (
+              <li className="flex items-center gap-2 px-2 pt-3 pb-1 text-xs font-semibold uppercase tracking-[0.12em] text-muted">
+                <InfinityIcon className="size-3.5 text-accent" aria-hidden /> {t('queue.autoplaySection')}
+              </li>
+            )}
             <li
-              key={item.uid}
+              data-row
               className={`group relative flex items-center gap-2 rounded-xl p-1.5 ${isCurrent ? 'bg-accent/12' : 'hover:bg-surface2/80'} ${isDragged ? 'z-10 scale-[1.02] shadow-lift bg-elevated opacity-90' : ''} ${i < queue.pos ? 'opacity-55' : ''} has-[.handle:focus-visible]:ring-2 has-[.handle:focus-visible]:ring-accent`}
             >
               {showMarkerBefore && <span className="absolute -top-0.5 left-2 right-2 h-0.5 rounded-full bg-accent" aria-hidden />}
@@ -130,6 +148,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
                 <button type="button" className="icon-btn icon-btn-sm" onClick={() => { player.removeAt(i); say(t('queue.removed', { title })) }} aria-label={t('queue.remove', { title })}><X className="size-4" aria-hidden /></button>
               </div>
             </li>
+            </Fragment>
           )
         })}
       </ol>

@@ -52,5 +52,17 @@
   "privacyUnlisted": "Oculta",
   "privacyPublic": "Pública",
   "cancel": "Cancelar",
-  "save": "Guardar"
+  "save": "Guardar",
+  "related": {
+    "title": "Canciones relacionadas",
+    "hint": "Sugerencias a partir de las canciones de esta lista.",
+    "hintAdd": "Sugerencias a partir de las canciones de esta lista. Pulsa + para añadirlas.",
+    "play": "Reproducir",
+    "refresh": "Otras sugerencias",
+    "add": "Añadir {{title}} a esta playlist",
+    "added": "{{title}} añadida a la playlist",
+    "addFailed": "No se pudo añadir a la playlist",
+    "failed": "No se pudieron cargar las sugerencias.",
+    "none": "No hay sugerencias para esta lista."
+  }
 }

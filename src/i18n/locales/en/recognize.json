@@ -42,8 +42,8 @@
     "body": "The server needs fpcalc (Chromaprint) and the ACOUSTID_API_KEY variable to recognize songs."
   },
   "unavailable": {
-    "title": "Your server can't recognize songs",
-    "body": "Update the server to version 1.3.0 or later and set up ACOUSTID_API_KEY and fpcalc."
+    "title": "Your server can't recognize songs yet",
+    "body": "To turn it on, get a free key at acoustid.org/new-application, set it as ACOUSTID_API_KEY on the server (for example in docker-compose) and restart it. The Docker image already includes everything else."
   },
   "errors": {
     "title": "Couldn't recognize it",

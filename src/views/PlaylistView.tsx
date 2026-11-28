@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CloudDownload, GripVertical, Pencil, Play, RefreshCw, Shuffle, Trash2, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  PlaylistDetail, Privacy, Song, deletePlaylist, downloadPlaylistToServer, editPlaylist, getErrorMessage, getLikedSongs,
+  PlaylistDetail, Privacy, Song, addSongToPlaylist, deletePlaylist, downloadPlaylistToServer, editPlaylist, getErrorMessage, getLikedSongs,
   getPlaylistDetail, hiResThumb, isOfflineSupported, movePlaylistItem, removeSongFromPlaylist, saveSongOffline, syncPlaylistToServer, formatTime,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
@@ -14,6 +14,7 @@ import { useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { RemoveFromListItem, SongRow, totalDuration } from '../components/music'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
+import { RelatedSongs } from '../components/RelatedSongs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 const LIKED_ID = 'LM'
@@ -134,6 +135,20 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
     }
   }
 
+  /** Añade una relacionada al final de la lista y recarga (para tener su setVideoId). */
+  const addRelated = async (song: Song): Promise<boolean> => {
+    try {
+      await addSongToPlaylist(playlistId, song.videoId)
+      setData((d) => d && { ...d, tracks: [...d.tracks, song], trackCount: d.trackCount + 1 })
+      toast(t('related.added', { title: song.title }), 'success')
+      load()
+      return true
+    } catch (e) {
+      toast(getErrorMessage(e, t('related.addFailed')), 'error')
+      return false
+    }
+  }
+
   /** Mueve en la UI (optimista) y en YouTube Music. */
   const moveTrack = async (from: number, to: number) => {
     if (!data || to < 0 || to >= tracks.length || from === to) return
@@ -229,6 +244,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
           {tracks.length === 0 && <p className="text-sm text-muted text-center py-10">{t('empty')}</p>}
         </div>
       )}
+      {!reorder && !loadingAll && <RelatedSongs key={playlistId} tracks={tracks} onAdd={canEdit ? addRelated : undefined} />}
 
       {canEdit && <EditPlaylistDialog open={editOpen} onClose={() => setEditOpen(false)} playlist={data} onSaved={(c) => setData({ ...data, ...c })} />}
       <ConfirmDialog

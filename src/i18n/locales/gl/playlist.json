@@ -52,5 +52,17 @@
   "privacyUnlisted": "Oculta",
   "privacyPublic": "Pública",
   "cancel": "Cancelar",
-  "save": "Gardar"
+  "save": "Gardar",
+  "related": {
+    "title": "Cancións relacionadas",
+    "hint": "Suxestións a partir das cancións desta lista.",
+    "hintAdd": "Suxestións a partir das cancións desta lista. Preme + para engadilas.",
+    "play": "Reproducir",
+    "refresh": "Outras suxestións",
+    "add": "Engadir {{title}} a esta lista",
+    "added": "{{title}} engadida á lista",
+    "addFailed": "Non se puido engadir á lista",
+    "failed": "Non se puideron cargar as suxestións.",
+    "none": "Non hai suxestións para esta lista."
+  }
 }

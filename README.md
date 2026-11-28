@@ -55,6 +55,8 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
 - **Mini reproductor flotante** (Document Picture-in-Picture, en Chrome/Edge de escritorio)
 - **Velocidad de reproducción** 0,5–3× (recordada por podcast/episodio) y **saltar silencios**
 - **Escuchar más tarde**: lista sincronizada entre dispositivos
+- **Reproducción automática**: al acabar la cola (sin «repetir») sigue con canciones relacionadas con la
+  última, como YouTube Music. Se activa o desactiva en la propia cola; no actúa en podcasts ni con la fiesta
 - **Letras traducidas** en el propio navegador (Translator API y Language Detector, Chrome 138+) y
   **modo karaoke** a pantalla completa con resaltado progresivo y reducción de voz opcional
 - **Despertador**: hora, días, playlist o mix y subida gradual del volumen. Funciona mientras la app esté
@@ -76,7 +78,9 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
 - **Tus mixes** *(servidor 1.3)*: En repetición, Redescubre, Descubre y "a esta hora", también en Inicio
 - **Tu resumen anual** *(servidor 1.3)*: historias a pantalla completa con tus canciones, artistas, minutos y
   gráficos por meses y horas; se comparte como imagen
-- **Reconocer canción** *(servidor 1.3)*: graba ~10 s con el micrófono y la busca en YouTube Music
+- **Reconocer canción** *(servidor 1.3)*: graba ~10 s con el micrófono y la busca en YouTube Music para
+  reproducirla o añadirla a una playlist (nueva o existente). Requiere `ACOUSTID_API_KEY` en el servidor
+- **Canciones relacionadas** al final de cada playlist, con «+» para añadirlas si la lista es tuya
 - **Modo fiesta** *(servidor 1.3)*: crea una fiesta, comparte el QR y los invitados proponen y votan
   canciones desde el móvil sin cuenta (`#/party/CÓDIGO?server=…`); la cola se reproduce sola por votos
 
