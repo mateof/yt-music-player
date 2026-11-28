@@ -1,0 +1,41 @@
+/* Anillo de progreso: <progress> nativo (semántica y lector de pantalla) dibujado con conic-gradient. */
+.rec-ring-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+progress.rec-ring {
+  --size: min(15rem, 62vw);
+  --thickness: 10px;
+  --value: 0;
+  appearance: none;
+  inline-size: var(--size);
+  block-size: var(--size);
+  border: 0;
+  border-radius: 50%;
+  background: conic-gradient(var(--c-accent) calc(var(--value) * 1%), color-mix(in oklab, var(--c-fg) 12%, transparent) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - var(--thickness)), #000 calc(100% - var(--thickness) + 1px));
+}
+progress.rec-ring::-webkit-progress-bar,
+progress.rec-ring::-webkit-progress-value { background: none; display: none; }
+progress.rec-ring::-moz-progress-bar { background: none; display: none; }
+@media (forced-colors: active) {
+  progress.rec-ring {
+    forced-color-adjust: none;
+    background: conic-gradient(CanvasText calc(var(--value) * 1%), Canvas 0);
+  }
+}
+.rec-ring-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.rec-pulse {
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--c-accent) 22%, transparent);
+  transition: scale 90ms linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-pulse { transition: none; }
+}

@@ -1,1 +1,45 @@
-{}
+{
+  "title": "Your mixes",
+  "subtitle": "Playlists made from what you listen to. They're refreshed every hour.",
+  "wrappedLink": "Your year in review",
+  "play": "Play {{title}}",
+  "shuffleLabel": "Shuffle {{title}}",
+  "meta_one": "{{count}} song · {{duration}}",
+  "meta_other": "{{count}} songs · {{duration}}",
+  "actions": {
+    "play": "Play",
+    "shuffle": "Shuffle",
+    "show": "Show songs",
+    "hide": "Hide songs"
+  },
+  "shelf": {
+    "title": "Your mixes",
+    "seeAll": "See all"
+  },
+  "kinds": {
+    "on-repeat": {
+      "title": "On repeat",
+      "description": "What you've listened to most in the last 30 days"
+    },
+    "rediscover": {
+      "title": "Rediscover",
+      "description": "Songs you used to play a lot and haven't heard in a while"
+    },
+    "discover": {
+      "title": "Discover",
+      "description": "New picks based on your favourite artists"
+    },
+    "time-of-day": {
+      "title": "For {{hour}}",
+      "description": "What you usually listen to at this time"
+    }
+  },
+  "empty": {
+    "title": "No mixes yet",
+    "body": "Listen to music for a while with server sync turned on and they'll show up here."
+  },
+  "unavailable": {
+    "title": "Your server doesn't have mixes",
+    "body": "Update the server to version 1.3.0 or later to see mixes and stats."
+  }
+}

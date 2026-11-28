@@ -9,6 +9,7 @@ import { Cover, ErrorBox, Section, SkeletonCards, SkeletonRows } from '../ui/pri
 import { TLink } from '../ui/navigation'
 import { CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { MixesShelf } from '../features/stats/MixesShelf'
 
 function greeting(t: TFunction<'home'>): string {
   const h = new Date().getHours()
@@ -63,6 +64,8 @@ export function HomeView() {
           </div>
         </section>
       ) : null}
+
+      <MixesShelf />
 
       {recentSongs.length > 0 && (
         <Section title={<span className="inline-flex items-center gap-2"><History className="size-5 text-accent" aria-hidden /> {t('continueListening')}</span>} action={<TLink to="/recent" className="btn btn-ghost btn-sm">{t('seeAll')}</TLink>}>

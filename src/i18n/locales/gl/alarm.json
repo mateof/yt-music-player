@@ -1,1 +1,95 @@
-{}
+{
+  "title": "Espertador",
+  "subtitle": "Esperta coa túa música: escolle a hora, os días e o que queres escoitar.",
+  "new": "Nova alarma",
+  "listLabel": "Alarmas",
+  "ringsIn": "Soará dentro de {{time}}",
+  "snoozedIn": "Aprazada: soará dentro de {{time}}",
+  "off": "Desactivada",
+  "test": "Probar a alarma das {{time}}",
+  "testShort": "Probar agora",
+  "edit": "Editar a alarma das {{time}}",
+  "editShort": "Editar",
+  "delete": "Eliminar a alarma das {{time}}",
+  "deleteShort": "Eliminar",
+  "enabled": "Alarma das {{time}} activada",
+  "limits": {
+    "title": "Só funciona coa aplicación aberta",
+    "body": "O navegador non deixa que unha web soe coa aplicación pechada. Déixaa aberta (mellor instalada e en primeiro plano) e o dispositivo cargando: se o sistema suspende a lapela ou se apaga a pantalla, a alarma pode atrasarse ou non soar.",
+    "autoplay": "Algúns navegadores bloquean o son se non tocaches a páxina: se pasa, verás un botón grande para comezar a reproducir."
+  },
+  "empty": {
+    "title": "Non tes alarmas",
+    "body": "Crea unha alarma para espertar cunha lista, os teus «Gústame», unha mestura ou as túas descargas."
+  },
+  "days": {
+    "once": "Unha vez",
+    "everyDay": "Todos os días",
+    "weekdays": "Entre semana",
+    "weekend": "Fin de semana"
+  },
+  "source": {
+    "liked": "Cancións que me gustan",
+    "groupLibrary": "A túa biblioteca",
+    "groupMixes": "As túas mesturas",
+    "groupLocal": "Descargas do servidor"
+  },
+  "options": {
+    "title": "Opcións",
+    "notifications": "Notificacións",
+    "notificationsHint": "Avisámoste cunha notificación cando soe a alarma.",
+    "notificationsOn": "Activadas: recibirás unha notificación cando soe.",
+    "notificationsDenied": "Bloqueadas neste navegador. Podes permitilas na configuración do sitio.",
+    "notificationsUnsupported": "Este navegador non admite notificacións.",
+    "allow": "Permitir",
+    "wakeLock": "Manter a pantalla acesa",
+    "wakeLockHint": "Mentres haxa alarmas activas e esta aplicación estea visible, a pantalla non se apagará (gasta máis batería).",
+    "wakeLockUnsupported": "Este navegador non permite manter a pantalla acesa."
+  },
+  "editor": {
+    "newTitle": "Nova alarma",
+    "editTitle": "Editar alarma",
+    "time": "Hora",
+    "days": "Repetir",
+    "source": "Que soará",
+    "loadingSources": "Cargando listas",
+    "loginHint": "Conecta YouTube Music para escoller as túas listas e os teus «Gústame».",
+    "noSources": "Non hai ningunha música dispoñible para a alarma",
+    "shuffle": "Orde aleatoria",
+    "volume": "Volume final: {{value}}",
+    "volumeLabel": "Volume final",
+    "fade": "Subida progresiva: {{value}}",
+    "fadeLabel": "Duración da subida progresiva do volume",
+    "fadeOff": "sen subida",
+    "label": "Nome (opcional)",
+    "labelPlaceholder": "Traballo, ximnasio…",
+    "cancel": "Cancelar",
+    "save": "Gardar"
+  },
+  "toast": {
+    "created": "Alarma creada",
+    "saved": "Alarma gardada"
+  },
+  "confirmDelete": {
+    "title": "Queres eliminar a alarma?",
+    "body": "Eliminarase a alarma das {{time}}.",
+    "confirm": "Eliminar"
+  },
+  "notification": {
+    "title": "Espertador · {{time}}",
+    "body": "Xa é a hora. Abre a aplicación para parala ou aprazala."
+  },
+  "ringing": {
+    "title": "Xa é a hora!",
+    "loading": "Preparando a música…",
+    "emptySource": "A lista escollida está baleira.",
+    "loadFailed": "Non se puido cargar a música.",
+    "beeping": "Soa un aviso no seu lugar.",
+    "blocked": "O navegador non deixou comezar o son só.",
+    "play": "Reproducir",
+    "stop": "Parar",
+    "snooze_one": "Aprazar {{count}} minuto",
+    "snooze_other": "Aprazar {{count}} min",
+    "keepListening": "Seguir escoitando"
+  }
+}
