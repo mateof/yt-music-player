@@ -6,6 +6,7 @@ import { ConnectState } from '../../services/connect'
 import { Cover, Slider } from '../../ui/primitives'
 import { estimatePosition, useConnect } from './ConnectProvider'
 import { DevicePicker } from './DevicePicker'
+import { useSwipe } from '../../ui/useSwipe'
 
 /** Reloj que avanza solo mientras haga falta y la pestaña esté visible. */
 function useTicker(active: boolean, ms = 500): number {
@@ -50,6 +51,13 @@ export function RemoteBar() {
   const now = useTicker(!!device && !paused)
   const [drag, setDrag] = useState<number | null>(null)
   const [volDrag, setVolDrag] = useState<number | null>(null)
+  // Deslizar izquierda/derecha = siguiente/anterior en el dispositivo controlado
+  const swipe = useSwipe<HTMLDivElement>({
+    onSwipeLeft: () => device && st.track && c.sendCommand(device.id, 'next'),
+    onSwipeRight: () => device && st.track && c.sendCommand(device.id, 'prev'),
+    feedback: 'x',
+    enabled: !!device,
+  })
   if (!device) return null
 
   const send = (command: Parameters<typeof c.sendCommand>[1], args?: Parameters<typeof c.sendCommand>[2]) => c.sendCommand(device.id, command, args)
@@ -77,7 +85,7 @@ export function RemoteBar() {
       role="region"
       aria-label={t('remote.region', { name: device.name })}
     >
-      <div className="glass-strong relative overflow-hidden rounded-2xl md:rounded-3xl border border-accent/50 shadow-lift">
+      <div ref={swipe} className="glass-strong relative overflow-hidden rounded-2xl md:rounded-3xl border border-accent/50 shadow-lift">
         <div className="flex items-center gap-2 px-3 py-1 text-xs font-semibold bg-accent/15 text-accent">
           <MonitorSpeaker className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate flex-1">{t('remote.controlling', { name: device.name })}</span>

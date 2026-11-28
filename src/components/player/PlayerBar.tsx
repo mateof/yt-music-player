@@ -14,6 +14,7 @@ import { RemoteBar } from '../../features/connect/RemoteBar'
 import { DevicePicker } from '../../features/connect/DevicePicker'
 import { SpeedMenu } from '../../features/playback/SpeedMenu'
 import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
+import { useSwipe } from '../../ui/useSwipe'
 
 export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
   const cur = p.current
@@ -29,6 +30,14 @@ export function PlayerBar() {
   const app = useApp()
   const connect = useConnect()
   const cur = p.current
+  // Deslizar: arriba abre "Ahora suena"; izquierda/derecha = siguiente/anterior
+  const swipe = useSwipe<HTMLDivElement>({
+    onSwipeUp: () => withViewTransition(() => app.setNowPlayingOpen(true)),
+    onSwipeLeft: () => p.next(),
+    onSwipeRight: () => p.previous(),
+    feedback: 'x',
+    enabled: !!cur && !connect.remote,
+  })
   // Connect: controlando otro dispositivo → la barra muestra y controla su estado
   if (connect.remote) return <RemoteBar />
   if (!cur) return null
@@ -43,7 +52,7 @@ export function PlayerBar() {
       className="fixed z-40 inset-x-2 md:left-[calc(var(--sidebar-w)+0.75rem)] md:right-3 bottom-[calc(var(--tabbar-h)+0.5rem+env(safe-area-inset-bottom))] md:bottom-3"
       style={{ viewTransitionName: app.nowPlayingOpen ? 'none' : 'player-bar' }}
     >
-      <div className="glass-strong relative overflow-hidden rounded-2xl md:rounded-3xl border border-line/60 shadow-lift">
+      <div ref={swipe} className="glass-strong relative overflow-hidden rounded-2xl md:rounded-3xl border border-line/60 shadow-lift">
         {/* Progreso fino en móvil */}
         <div className="md:hidden absolute top-0 inset-x-0 h-0.5 bg-fg/10" aria-hidden>
           <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${progress}%` }} />
