@@ -1,0 +1,118 @@
+name: Android
+
+# Compila la app Android (Capacitor). Se ejecuta en PRs y en pushes a ramas de trabajo que tocan la
+# app nativa; deploy.yml la reutiliza (workflow_call) para adjuntar el APK a la GitHub Release.
+on:
+  pull_request:
+  push:
+    branches-ignore: ['main']
+    paths:
+      - 'android/**'
+      - 'src/native/**'
+      - 'capacitor.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release:
+        description: 'Compilar APK de release firmado si existen los secretos de firma'
+        type: boolean
+        default: false
+    outputs:
+      apk-name:
+        description: 'Nombre del fichero APK subido como artefacto'
+        value: ${{ jobs.apk.outputs.apk-name }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: false
+      ANDROID_KEYSTORE_PASSWORD:
+        required: false
+      ANDROID_KEY_ALIAS:
+        required: false
+      ANDROID_KEY_PASSWORD:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    outputs:
+      apk-name: ${{ steps.apk.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'gradle'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web (modo capacitor) y cap sync
+        run: npm run build:android
+
+      - name: Preparar firma
+        id: signing
+        if: ${{ inputs.release }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sin secretos ANDROID_KEYSTORE_* / ANDROID_KEY_*: se publica un APK debug."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gradle assemble
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            ./gradlew --no-daemon assembleRelease
+          else
+            ./gradlew --no-daemon assembleDebug
+          fi
+
+      - name: Renombrar APK
+        id: apk
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            SRC=android/app/build/outputs/apk/release/app-release.apk
+            NAME="yt-music-player-${VERSION}.apk"
+          else
+            SRC=android/app/build/outputs/apk/debug/app-debug.apk
+            NAME="yt-music-player-${VERSION}-debug.apk"
+          fi
+          mkdir -p dist-apk
+          cp "$SRC" "dist-apk/$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -l dist-apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yt-music-player-android
+          path: dist-apk/*.apk
+          if-no-files-found: error

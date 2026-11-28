@@ -78,6 +78,7 @@ jobs:
           node-version: '20'
 
       - name: Create tag and release
+        id: release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
@@ -108,3 +109,28 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
         run: gh release upload "v${VERSION}" dist-ext/*.zip $(ls dist-ext/*.xpi 2>/dev/null) --clobber
+
+  android:
+    # APK de la app Android (firmado si hay secretos ANDROID_KEYSTORE_* / ANDROID_KEY_*, si no debug)
+    needs: build
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/android.yml
+    with:
+      release: true
+    secrets: inherit
+
+  android-release:
+    # Adjunta el APK a la Release de la versión actual (como la extensión, con --clobber)
+    runs-on: ubuntu-latest
+    needs: [build, release, android]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: yt-music-player-android
+          path: dist-apk
+
+      - name: Adjuntar APK a la Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: gh release upload "v${VERSION}" dist-apk/*.apk --clobber --repo "${GITHUB_REPOSITORY}"
