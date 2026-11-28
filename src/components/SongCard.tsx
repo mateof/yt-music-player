@@ -1,20 +1,42 @@
-import { useState } from 'react'
-import { Song, getBackendUrl } from '../services/api'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Song, getDownloadUrl, triggerDownload } from '../services/api'
+import { usePlayer } from '../player/PlayerContext'
+import { useUi } from '../context/UiContext'
+import { getProgress } from '../player/positions'
 
 interface SongCardProps {
   song: Song
-  isPlaying: boolean
-  isCurrentSong: boolean
+  /** Reproduce la canción dentro de su lista (para que la cola sea la lista). */
   onPlay: (song: Song) => void
   onPodcastClick?: (podcastId: string) => void
-  onAddToPlaylist?: (song: Song) => void
-  showAddToPlaylist?: boolean
+  /** Si se indica, muestra "Quitar de la playlist" en el menú. */
+  onRemove?: (song: Song) => void
+  /** Texto secundario a la derecha (p.ej. fecha de un episodio). */
+  extra?: string | null
 }
 
-export function SongCard({ song, isPlaying, isCurrentSong, onPlay, onPodcastClick, onAddToPlaylist, showAddToPlaylist = false }: SongCardProps) {
-  const [downloading, setDownloading] = useState(false)
+export function SongCard({ song, onPlay, onPodcastClick, onRemove, extra }: SongCardProps) {
+  const navigate = useNavigate()
+  const player = usePlayer()
+  const ui = useUi()
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const menuRef = useRef<HTMLDivElement>(null)
 
-  const isPodcast = song.type === 'podcast' && song.podcastId
+  const isPodcast = song.type === 'podcast' && !!song.podcastId
+  const isCurrentSong = !isPodcast && player.isCurrentSong(song)
+  const isPlaying = isCurrentSong && player.playback.isPlaying
+  const progress = !isPodcast && song.videoId && song.type === 'episode' ? getProgress(song.videoId) : null
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const close = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [menuOpen])
 
   const handleClick = () => {
     if (isPodcast && onPodcastClick && song.podcastId) {
@@ -24,28 +46,57 @@ export function SongCard({ song, isPlaying, isCurrentSong, onPlay, onPodcastClic
     }
   }
 
-  const handleDownload = (e: React.MouseEvent) => {
+  const stop = (e: React.MouseEvent) => e.stopPropagation()
+
+  const runMenu = (fn: () => void | Promise<void>) => async (e: React.MouseEvent) => {
     e.stopPropagation()
-    if (!song.videoId) return
+    setMenuOpen(false)
+    try {
+      setBusy(true)
+      await fn()
+    } catch {
+      ui.notify('No se pudo completar la accion', 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
 
-    setDownloading(true)
+  const artists = song.artists?.filter((a) => a.name) ?? []
+  const albumId = song.album?.id ?? song.albumId ?? null
 
-    // Crear un link temporal para descargar
-    const link = document.createElement('a')
-    link.href = `${getBackendUrl()}/api/download/${song.videoId}`
-    link.download = '' // El servidor enviará el nombre del archivo
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-
-    // Mostrar el spinner por unos segundos
-    setTimeout(() => setDownloading(false), 3000)
+  const renderArtists = () => {
+    if (artists.length > 0 && artists.some((a) => a.id)) {
+      return artists.map((a, i) => (
+        <span key={`${a.name}-${i}`}>
+          {i > 0 && ', '}
+          {a.id ? (
+            <button
+              onClick={(e) => { e.stopPropagation(); navigate(`/artist/${encodeURIComponent(a.id!)}`) }}
+              className="hover:underline hover:text-white"
+            >
+              {a.name}
+            </button>
+          ) : a.name}
+        </span>
+      ))
+    }
+    if (song.artistId) {
+      return (
+        <button
+          onClick={(e) => { e.stopPropagation(); navigate(`/artist/${encodeURIComponent(song.artistId!)}`) }}
+          className="hover:underline hover:text-white"
+        >
+          {song.artist}
+        </button>
+      )
+    }
+    return song.artist
   }
 
   return (
     <div
       onClick={handleClick}
-      className={`flex items-center gap-4 p-3 rounded-lg cursor-pointer transition-all hover:bg-gray-800 ${
+      className={`group flex items-center gap-3 sm:gap-4 p-3 rounded-lg cursor-pointer transition-all hover:bg-gray-800 ${
         isCurrentSong ? 'bg-gray-800 border border-red-500' : ''
       }`}
     >
@@ -54,6 +105,7 @@ export function SongCard({ song, isPlaying, isCurrentSong, onPlay, onPodcastClic
           <img
             src={song.thumbnail}
             alt={song.title}
+            loading="lazy"
             className={`w-full h-full object-cover ${isPodcast ? 'rounded-lg' : 'rounded'}`}
           />
         ) : (
@@ -63,7 +115,7 @@ export function SongCard({ song, isPlaying, isCurrentSong, onPlay, onPodcastClic
             </svg>
           </div>
         )}
-        {isCurrentSong && isPlaying && (
+        {isPlaying && (
           <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center rounded">
             <div className="flex gap-0.5">
               <span className="w-1 h-4 bg-red-500 animate-pulse" style={{ animationDelay: '0ms' }} />
@@ -77,62 +129,98 @@ export function SongCard({ song, isPlaying, isCurrentSong, onPlay, onPodcastClic
             Podcast
           </div>
         )}
+        {progress !== null && (
+          <div className="absolute bottom-0 left-0 right-0 h-1 bg-black/60 rounded-b overflow-hidden">
+            <div className="h-full bg-red-500" style={{ width: `${Math.round(progress * 100)}%` }} />
+          </div>
+        )}
       </div>
 
       <div className="flex-1 min-w-0">
         <h3 className={`font-medium truncate ${isCurrentSong ? 'text-red-500' : 'text-white'}`}>
           {song.title}
         </h3>
-        <p className="text-sm text-gray-400 truncate">{song.artist}</p>
+        <p className="text-sm text-gray-400 truncate">
+          {renderArtists()}
+          {song.album?.name && (
+            <>
+              {' · '}
+              {albumId ? (
+                <button
+                  onClick={(e) => { e.stopPropagation(); navigate(`/album/${encodeURIComponent(albumId)}`) }}
+                  className="hover:underline hover:text-white"
+                >
+                  {song.album.name}
+                </button>
+              ) : song.album.name}
+            </>
+          )}
+        </p>
       </div>
 
-      {/* Boton añadir a playlist */}
-      {song.videoId && showAddToPlaylist && onAddToPlaylist && (
-        <button
-          onClick={(e) => {
-            e.stopPropagation()
-            onAddToPlaylist(song)
-          }}
-          className="p-2 text-gray-400 hover:text-red-400 hover:bg-gray-700 rounded-full transition-colors"
-          title="Añadir a playlist"
-        >
-          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-          </svg>
-        </button>
-      )}
+      {extra && <span className="hidden sm:inline text-xs text-gray-500 flex-shrink-0">{extra}</span>}
 
-      {/* Boton de descarga solo si tiene videoId */}
-      {song.videoId && (
-        <button
-          onClick={handleDownload}
-          disabled={downloading}
-          className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-full transition-colors disabled:opacity-50"
-          title="Descargar"
-        >
-          {downloading ? (
-            <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-          ) : (
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-          )}
-        </button>
-      )}
-
-      {/* Flecha para podcasts */}
-      {isPodcast && (
+      {isPodcast ? (
         <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
         </svg>
+      ) : (
+        <span className="text-sm text-gray-500 flex-shrink-0">{song.duration || '--:--'}</span>
       )}
 
-      <span className="text-sm text-gray-500 flex-shrink-0">
-        {song.duration || (isPodcast ? '' : '--:--')}
-      </span>
+      {song.videoId && !isPodcast && (
+        <div className="relative flex-shrink-0" ref={menuRef} onClick={stop}>
+          <button
+            onClick={() => setMenuOpen((o) => !o)}
+            disabled={busy}
+            className="p-2 text-gray-400 hover:text-white hover:bg-gray-700 rounded-full transition-colors disabled:opacity-50"
+            title="Mas opciones"
+            aria-label="Mas opciones"
+          >
+            {busy ? (
+              <svg className="w-5 h-5 animate-spin" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+              </svg>
+            ) : (
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 8a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4zm0 6a2 2 0 110-4 2 2 0 010 4z" />
+              </svg>
+            )}
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-full mt-1 w-56 bg-gray-800 border border-gray-700 rounded-lg shadow-xl z-30 py-1 text-sm">
+              <MenuItem onClick={runMenu(() => player.playNextSongs([song]))}>Reproducir a continuacion</MenuItem>
+              <MenuItem onClick={runMenu(() => player.addSongsToQueue([song]))}>Añadir a la cola</MenuItem>
+              <MenuItem onClick={runMenu(() => player.startRadio(song))}>Iniciar radio</MenuItem>
+              {ui.isAuthenticated && (
+                <MenuItem onClick={runMenu(() => ui.openAddToPlaylist(song))}>Añadir a playlist...</MenuItem>
+              )}
+              {onRemove && (
+                <MenuItem onClick={runMenu(() => onRemove(song))} danger>Quitar de esta playlist</MenuItem>
+              )}
+              {artists.find((a) => a.id) && (
+                <MenuItem onClick={runMenu(() => navigate(`/artist/${encodeURIComponent(artists.find((a) => a.id)!.id!)}`))}>Ir al artista</MenuItem>
+              )}
+              {albumId && (
+                <MenuItem onClick={runMenu(() => navigate(`/album/${encodeURIComponent(albumId)}`))}>Ir al album</MenuItem>
+              )}
+              <MenuItem onClick={runMenu(() => triggerDownload(getDownloadUrl(song.videoId)))}>Descargar MP3</MenuItem>
+            </div>
+          )}
+        </div>
+      )}
     </div>
+  )
+}
+
+function MenuItem({ children, onClick, danger = false }: { children: React.ReactNode; onClick: (e: React.MouseEvent) => void; danger?: boolean }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`w-full text-left px-4 py-2 hover:bg-gray-700 ${danger ? 'text-red-400' : 'text-gray-200'}`}
+    >
+      {children}
+    </button>
   )
 }

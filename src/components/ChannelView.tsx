@@ -1,23 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { Song, ChannelInfo, getChannelInfo, getChannelEpisodes } from '../services/api'
-import { SongCard } from './SongCard'
+import { SongList } from './SongList'
 
-interface ChannelViewProps {
-  onPlay: (song: Song) => void
-  onAddToPlaylist?: (song: Song) => void
-  currentSong: Song | null
-  isPlaying: boolean
-  showAddToPlaylist?: boolean
-}
-
-export function ChannelView({
-  onPlay,
-  onAddToPlaylist,
-  currentSong,
-  isPlaying,
-  showAddToPlaylist = false,
-}: ChannelViewProps) {
+export function ChannelView() {
   const { channelId } = useParams<{ channelId: string }>()
   const navigate = useNavigate()
 
@@ -172,19 +158,7 @@ export function ChannelView({
         </h2>
       </div>
 
-      <div className="space-y-1">
-        {episodes.map((episode, index) => (
-          <SongCard
-            key={`${episode.videoId}-${index}`}
-            song={episode}
-            isPlaying={isPlaying}
-            isCurrentSong={currentSong?.videoId === episode.videoId}
-            onPlay={onPlay}
-            onAddToPlaylist={onAddToPlaylist}
-            showAddToPlaylist={showAddToPlaylist}
-          />
-        ))}
-      </div>
+      <SongList songs={episodes} extra={(ep) => ep.date} />
 
       {episodes.length === 0 && (
         <div className="text-center py-8 text-gray-500">

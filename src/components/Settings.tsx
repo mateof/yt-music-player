@@ -2,6 +2,11 @@ import { useState, useEffect } from 'react'
 import {
   getBackendUrl,
   setBackendUrl,
+  getApiToken,
+  setApiToken,
+  getHealth,
+  HealthInfo,
+  isMixedContent,
   testConnection,
   getCacheStats,
   saveCacheSettings,
@@ -18,13 +23,18 @@ interface SettingsProps {
 
 export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
   const [url, setUrl] = useState(getBackendUrl())
+  const [token, setToken] = useState(getApiToken())
+  const [showToken, setShowToken] = useState(false)
   const [testing, setTesting] = useState(false)
-  const [testResult, setTestResult] = useState<'success' | 'error' | null>(null)
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const [health, setHealth] = useState<HealthInfo | null>(null)
+  const mixedContent = isMixedContent(url)
 
   // Cache settings
   const [cacheStats, setCacheStats] = useState<CacheStats | null>(null)
   const [cacheEnabled, setCacheEnabled] = useState(true)
   const [retentionDays, setRetentionDays] = useState(10)
+  const [maxSizeMb, setMaxSizeMb] = useState(2048)
   const [loadingCache, setLoadingCache] = useState(false)
   const [cacheSaving, setCacheSaving] = useState(false)
   const [cacheClearing, setCacheClearing] = useState(false)
@@ -32,7 +42,11 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
 
   useEffect(() => {
     if (isOpen) {
+      setUrl(getBackendUrl())
+      setToken(getApiToken())
+      setTestResult(null)
       loadCacheStats()
+      getHealth().then(setHealth).catch(() => setHealth(null))
     }
   }, [isOpen])
 
@@ -43,6 +57,7 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
       setCacheStats(stats)
       setCacheEnabled(stats.settings.enabled)
       setRetentionDays(stats.settings.retention_days)
+      if (typeof stats.settings.max_size_mb === 'number') setMaxSizeMb(stats.settings.max_size_mb)
     } catch {
       // Error loading cache stats
     } finally {
@@ -55,13 +70,13 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
   const handleTest = async () => {
     setTesting(true)
     setTestResult(null)
-    const success = await testConnection(url)
-    setTestResult(success ? 'success' : 'error')
+    setTestResult(await testConnection(url, token.trim()))
     setTesting(false)
   }
 
   const handleSave = () => {
     setBackendUrl(url)
+    setApiToken(token)
     onSave()
     onClose()
   }
@@ -73,6 +88,7 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
       await saveCacheSettings({
         enabled: cacheEnabled,
         retention_days: retentionDays,
+        max_size_mb: maxSizeMb,
       })
       setCacheMessage('Configuracion guardada')
       loadCacheStats()
@@ -139,17 +155,51 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
             <p className="text-xs text-gray-500 mt-1">
               Ejemplo: http://192.168.1.100:8000
             </p>
+            {mixedContent && (
+              <div className="mt-2 p-3 rounded-lg bg-yellow-900/40 border border-yellow-600 text-yellow-200 text-xs">
+                Esta pagina se sirve por HTTPS y el backend es HTTP: el navegador bloqueara las peticiones
+                (contenido mixto). Publica el backend con HTTPS (p.ej. detras de un proxy inverso con certificado)
+                o abre el frontend por HTTP.
+              </div>
+            )}
+          </div>
+
+          <div className="mb-4">
+            <label className="block text-sm text-gray-400 mb-2">
+              Token de acceso (opcional)
+            </label>
+            <div className="flex gap-2">
+              <input
+                type={showToken ? 'text' : 'password'}
+                value={token}
+                onChange={(e) => {
+                  setToken(e.target.value)
+                  setTestResult(null)
+                }}
+                placeholder="API_TOKEN del servidor"
+                autoComplete="off"
+                className="flex-1 px-4 py-3 bg-gray-700 border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-red-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowToken((s) => !s)}
+                className="px-3 text-sm text-gray-400 hover:text-white"
+              >
+                {showToken ? 'Ocultar' : 'Ver'}
+              </button>
+            </div>
+            <p className="text-xs text-gray-500 mt-1">
+              Necesario si el servidor tiene configurada la variable API_TOKEN.
+            </p>
           </div>
 
           {testResult && (
             <div className={`mb-4 p-3 rounded-lg ${
-              testResult === 'success'
+              testResult.ok
                 ? 'bg-green-900/50 text-green-300 border border-green-500'
                 : 'bg-red-900/50 text-red-300 border border-red-500'
             }`}>
-              {testResult === 'success'
-                ? 'Conexion exitosa!'
-                : 'No se pudo conectar al servidor'}
+              {testResult.message}
             </div>
           )}
 
@@ -231,6 +281,23 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
                 </div>
               </div>
 
+              {/* Tamano maximo */}
+              <div className="mb-4">
+                <label className="block text-sm text-gray-400 mb-2">
+                  Tamano maximo: {maxSizeMb === 0 ? 'sin limite' : maxSizeMb >= 1024 ? `${(maxSizeMb / 1024).toFixed(1)} GB` : `${maxSizeMb} MB`}
+                </label>
+                <select
+                  value={maxSizeMb}
+                  onChange={(e) => setMaxSizeMb(parseInt(e.target.value))}
+                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white"
+                >
+                  {[512, 1024, 2048, 5120, 10240, 0].map((v) => (
+                    <option key={v} value={v}>{v === 0 ? 'Sin limite' : v >= 1024 ? `${v / 1024} GB` : `${v} MB`}</option>
+                  ))}
+                  {![512, 1024, 2048, 5120, 10240, 0].includes(maxSizeMb) && <option value={maxSizeMb}>{maxSizeMb} MB</option>}
+                </select>
+              </div>
+
               {/* Mensaje */}
               {cacheMessage && (
                 <div className="mb-4 p-2 bg-gray-700/50 rounded text-sm text-gray-300">
@@ -264,6 +331,20 @@ export function Settings({ isOpen, onClose, onSave }: SettingsProps) {
               </div>
             </>
           )}
+        </div>
+
+        {/* Acerca de */}
+        <div className="mb-6 border-t border-gray-700 pt-6 text-xs text-gray-500 space-y-1">
+          <h3 className="text-sm font-semibold text-gray-300 mb-2 uppercase tracking-wider">Acerca de</h3>
+          <p>Frontend: v{__APP_VERSION__}</p>
+          <p>
+            Backend: {health ? `v${health.version}` : 'no disponible'}
+            {health?.ytdlp_version && ` · yt-dlp ${health.ytdlp_version}`}
+            {health?.auth_required && ' · requiere token'}
+          </p>
+          <p className="pt-2">
+            Atajos: espacio (reproducir/pausa), ←/→ (±10 s), Shift+←/→ (anterior/siguiente), ↑/↓ (volumen), M (silenciar)
+          </p>
         </div>
 
         <button

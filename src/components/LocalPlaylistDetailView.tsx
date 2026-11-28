@@ -1,36 +1,76 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import {
   LocalPlaylistDetail,
-  LocalTrack,
   getLocalPlaylistDetail,
   getLocalDownloadUrl,
   getLocalZipUrl,
   deleteLocalFile,
+  isOfflineSupported,
+  getOfflineTracks,
+  saveLocalTrackOffline,
+  removeLocalTrackOffline,
 } from '../services/api'
+import { usePlayer } from '../player/PlayerContext'
+import { useUi } from '../context/UiContext'
 
 interface LocalPlaylistDetailViewProps {
   playlistName: string
   onBack: () => void
-  onPlayLocal: (playlistName: string, track: LocalTrack, tracks?: LocalTrack[], index?: number) => void
-  currentLocalTrack: LocalTrack | null
-  isPlaying: boolean
 }
 
 export function LocalPlaylistDetailView({
   playlistName,
   onBack,
-  onPlayLocal,
-  currentLocalTrack,
-  isPlaying,
 }: LocalPlaylistDetailViewProps) {
+  const player = usePlayer()
+  const ui = useUi()
   const [playlist, setPlaylist] = useState<LocalPlaylistDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [deletingFile, setDeletingFile] = useState<string | null>(null)
+  const [offline, setOffline] = useState<Set<string>>(new Set())
+  const [savingOffline, setSavingOffline] = useState<{ done: number; total: number } | null>(null)
+  const offlineSupported = isOfflineSupported()
+
+  const refreshOffline = useCallback(async () => {
+    if (!offlineSupported) return
+    try {
+      setOffline(await getOfflineTracks(playlistName))
+    } catch {
+      // ignorar
+    }
+  }, [offlineSupported, playlistName])
 
   useEffect(() => {
     loadPlaylist()
-  }, [playlistName])
+    refreshOffline()
+  }, [playlistName, refreshOffline])
+
+  const saveOffline = async (filenames: string[]) => {
+    const pending = filenames.filter((f) => !offline.has(f))
+    if (pending.length === 0) return
+    setSavingOffline({ done: 0, total: pending.length })
+    let failed = 0
+    for (let i = 0; i < pending.length; i++) {
+      try {
+        await saveLocalTrackOffline(playlistName, pending[i])
+      } catch {
+        failed++
+      }
+      setSavingOffline({ done: i + 1, total: pending.length })
+    }
+    setSavingOffline(null)
+    await refreshOffline()
+    ui.notify(
+      failed ? `Guardadas ${pending.length - failed} de ${pending.length} (${failed} con error)` : `${pending.length} pistas disponibles sin conexion`,
+      failed ? 'error' : 'success'
+    )
+  }
+
+  const removeOffline = async (filename: string) => {
+    await removeLocalTrackOffline(playlistName, filename)
+    await refreshOffline()
+  }
 
   const loadPlaylist = async () => {
     setLoading(true)
@@ -60,7 +100,7 @@ export function LocalPlaylistDetailView({
         })
       }
     } catch {
-      alert('Error al eliminar el archivo')
+      ui.notify('Error al eliminar el archivo', 'error')
     } finally {
       setDeletingFile(null)
     }
@@ -146,11 +186,24 @@ export function LocalPlaylistDetailView({
               </svg>
               Descargar ZIP
             </a>
+            {offlineSupported && playlist.tracks.length > 0 && (
+              <button
+                onClick={() => saveOffline(playlist.tracks.map((t) => t.filename))}
+                disabled={savingOffline !== null || offline.size >= playlist.tracks.length}
+                className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-sm disabled:opacity-50"
+              >
+                {savingOffline
+                  ? `Guardando ${savingOffline.done}/${savingOffline.total}...`
+                  : offline.size >= playlist.tracks.length
+                    ? 'Disponible sin conexion'
+                    : 'Guardar sin conexion'}
+              </button>
+            )}
           </div>
         </div>
 
         {/* Boton ZIP - mobile (full width) */}
-        <div className="w-full sm:hidden">
+        <div className="w-full sm:hidden flex flex-col gap-2">
           <a
             href={getLocalZipUrl(playlistName)}
             className="w-full px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm flex items-center justify-center gap-2"
@@ -160,6 +213,19 @@ export function LocalPlaylistDetailView({
             </svg>
             Descargar ZIP
           </a>
+          {offlineSupported && playlist.tracks.length > 0 && (
+            <button
+              onClick={() => saveOffline(playlist.tracks.map((t) => t.filename))}
+              disabled={savingOffline !== null || offline.size >= playlist.tracks.length}
+              className="px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg text-sm disabled:opacity-50"
+            >
+              {savingOffline
+                ? `Guardando ${savingOffline.done}/${savingOffline.total}...`
+                : offline.size >= playlist.tracks.length
+                  ? 'Disponible sin conexion'
+                  : 'Guardar sin conexion'}
+            </button>
+          )}
         </div>
       </div>
 
@@ -170,7 +236,9 @@ export function LocalPlaylistDetailView({
 
       <div className="space-y-1">
         {playlist.tracks.map((track, index) => {
-          const isCurrentTrack = currentLocalTrack?.filename === track.filename
+          const isCurrentTrack = player.isCurrentLocal(playlistName, track.filename)
+          const isPlaying = isCurrentTrack && player.playback.isPlaying
+          const isOffline = offline.has(track.filename)
           return (
             <div
               key={track.filename}
@@ -179,11 +247,11 @@ export function LocalPlaylistDetailView({
                   ? 'bg-green-900/30 border border-green-700'
                   : 'hover:bg-gray-800'
               }`}
-              onClick={() => onPlayLocal(playlistName, track, playlist.tracks, index)}
+              onClick={() => player.playLocalTracks(playlistName, playlist.tracks, index)}
             >
               {/* Icono de reproduccion */}
               <div className="w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center flex-shrink-0">
-                {isCurrentTrack && isPlaying ? (
+                {isPlaying ? (
                   <div className="flex items-center gap-0.5">
                     <span className="w-1 h-3 sm:h-4 bg-green-500 animate-pulse" />
                     <span className="w-1 h-4 sm:h-6 bg-green-500 animate-pulse" style={{ animationDelay: '0.2s' }} />
@@ -203,11 +271,30 @@ export function LocalPlaylistDetailView({
                 </p>
                 <p className="text-xs text-gray-500 truncate">
                   {track.sizeFormatted} - {track.extension.toUpperCase().slice(1)}
+                  {isOffline && <span className="ml-2 text-green-500">· Sin conexion</span>}
                 </p>
               </div>
 
               {/* Botones de accion - always visible on mobile */}
               <div className="flex items-center gap-0 sm:gap-1 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex-shrink-0">
+                {/* Guardar sin conexion */}
+                {offlineSupported && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      if (isOffline) removeOffline(track.filename)
+                      else saveOffline([track.filename])
+                    }}
+                    disabled={savingOffline !== null}
+                    className={`p-1.5 sm:p-2 transition-colors disabled:opacity-50 ${isOffline ? 'text-green-500 hover:text-red-400' : 'text-gray-400 hover:text-green-500'}`}
+                    title={isOffline ? 'Quitar de sin conexion' : 'Guardar sin conexion'}
+                  >
+                    <svg className="w-4 h-4 sm:w-5 sm:h-5" fill={isOffline ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                    </svg>
+                  </button>
+                )}
+
                 {/* Descargar */}
                 <a
                   href={getLocalDownloadUrl(playlistName, track.filename)}
