@@ -1,1 +1,21 @@
-{}
+{
+  "title": "Explore",
+  "eyebrow": "Discover",
+  "charts": "Charts",
+  "country": "Country",
+  "topSongs": "Top songs",
+  "topVideos": "Top videos",
+  "playlists": "Playlists",
+  "topArtists": "Top artists",
+  "subscribers": "{{value}} subscribers",
+  "trendUp": "Going up",
+  "trendDown": "Going down",
+  "newReleases": "New releases",
+  "trending": "Trending",
+  "seePlaylist": "See playlist",
+  "moodsTitle": "Moods and moments",
+  "moods": "Moods",
+  "genres": "Genres",
+  "newVideos": "New videos",
+  "noPlaylists": "No playlists"
+}

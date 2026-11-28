@@ -1,1 +1,33 @@
-{}
+{
+  "title": "Buscar",
+  "resultsFor": "Resultados para «{{q}}»",
+  "resultsForPrefix": "Resultados para",
+  "filterResults": "Filtrar resultados",
+  "filter": {
+    "all": "Todo",
+    "songs": "Canciones",
+    "videos": "Vídeos",
+    "albums": "Álbumes",
+    "artists": "Artistas",
+    "playlists": "Playlists",
+    "podcasts": "Podcasts",
+    "episodes": "Episodios"
+  },
+  "type": {
+    "artist": "Artista",
+    "album": "Álbum",
+    "playlist": "Playlist",
+    "podcast": "Podcast"
+  },
+  "noResults": "Sin resultados para «{{q}}»",
+  "tryOther": "Prueba con otras palabras.",
+  "subscribers": "{{value}} suscriptores",
+  "songsCount": "{{value}} canciones",
+  "results": "Resultados",
+  "topResult": "Mejor resultado",
+  "nothingInCategory": "Nada en esta categoría",
+  "noSongs": "No hay canciones",
+  "recentSearches": "Búsquedas recientes",
+  "clear": "Borrar",
+  "browseMoods": "Explorar por estado de ánimo y género"
+}

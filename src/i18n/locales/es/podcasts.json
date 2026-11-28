@@ -1,1 +1,16 @@
-{}
+{
+  "title": "Podcasts y canales",
+  "subscriptions": "Tus suscripciones",
+  "myShows": "Mis programas",
+  "noPodcasts": "Sin podcasts",
+  "noPodcastsHint": "Suscríbete a podcasts en YouTube Music y aparecerán aquí.",
+  "myChannels": "Mis canales",
+  "noChannels": "Sin canales",
+  "channel": "Canal",
+  "podcast": "Podcast",
+  "latestEpisode": "Último episodio",
+  "scheduleDownloads": "Programar descargas",
+  "episodes": "Episodios",
+  "noEpisodes": "Sin episodios",
+  "loadMore": "Cargar más"
+}

@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { CalendarClock, Copy, KeyRound, Play, Plus, Shield, Trash2, UserPlus, Users } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import type { TFunction } from 'i18next'
 import {
   AppUser, Schedule, createUser, deleteSchedule, deleteUser, getErrorMessage, getSchedules, getUsers, regenerateUserToken, runSchedule, updateSchedule, timeAgo,
 } from '../services/api'
@@ -10,9 +12,13 @@ import { Dialog, EmptyState, ErrorBox, PageTitle, SkeletonRows, Spinner, Switch,
 import { TLink } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { ConfirmDialog, INTERVALS } from '../components/dialogs/dialogs'
+import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { formatDateTime } from '../i18n/format'
 
-function intervalLabel(h: number): string {
-  return INTERVALS.find((i) => i.hours === h)?.label ?? `Cada ${h} h`
+function intervalLabel(h: number, t: TFunction<'admin'>): string {
+  if (h === 168) return t('interval.weekly')
+  if (h >= 24 && h % 24 === 0) return t('interval.days', { count: h / 24 })
+  return t('interval.hours', { count: h })
 }
 
 // ================= Programaciones =================
@@ -23,13 +29,15 @@ export function SchedulesView() {
   const res = useAsync(getSchedules, [])
   const [toDelete, setToDelete] = useState<Schedule | null>(null)
   const [editing, setEditing] = useState<Schedule | null>(null)
+  const { t } = useTranslation('admin')
+  useDocumentTitle(t('schedules.title'))
 
   const patch = async (s: Schedule, changes: Partial<Schedule>) => {
     try {
       const updated = await updateSchedule(s.id, changes)
       res.setData((list) => list?.map((x) => (x.id === s.id ? updated : x)) ?? null)
     } catch (e) {
-      toast(getErrorMessage(e, 'No se pudo actualizar'), 'error')
+      toast(getErrorMessage(e, t('schedules.updateFailed')), 'error')
     }
   }
 
@@ -37,21 +45,21 @@ export function SchedulesView() {
     try {
       const r = await runSchedule(s.id)
       jobs.trackJob(r.job_id)
-      toast(`"${s.name}" en marcha`, 'success')
+      toast(t('schedules.running', { name: s.name }), 'success')
     } catch (e) {
-      toast(getErrorMessage(e, 'No se pudo ejecutar'), 'error')
+      toast(getErrorMessage(e, t('schedules.runFailed')), 'error')
     }
   }
 
-  if (!app.isAdmin) return <EmptyState icon={<Shield />} title="Solo para administradores" />
+  if (!app.isAdmin) return <EmptyState icon={<Shield />} title={t('adminOnly')} />
 
   return (
     <div>
-      <PageTitle eyebrow="Automatización" subtitle="Descargas periódicas de playlists y podcasts al servidor. Crea nuevas con el botón &quot;Programar&quot; de una playlist o podcast.">Programaciones</PageTitle>
+      <PageTitle eyebrow={t('schedules.eyebrow')} subtitle={t('schedules.subtitle')}>{t('schedules.title')}</PageTitle>
       {res.error && <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>}
       {res.loading ? <SkeletonRows count={4} /> : (res.data?.length ?? 0) === 0 ? (
-        <EmptyState icon={<CalendarClock />} title="Sin programaciones" action={<TLink to="/library" className="btn btn-primary"><Plus className="size-4" aria-hidden /> Elegir una playlist</TLink>}>
-          Abre una playlist o un podcast y pulsa "Programar" para descargar lo nuevo automáticamente.
+        <EmptyState icon={<CalendarClock />} title={t('schedules.empty')} action={<TLink to="/library" className="btn btn-primary"><Plus className="size-4" aria-hidden /> {t('schedules.choosePlaylist')}</TLink>}>
+          {t('schedules.emptyHint')}
         </EmptyState>
       ) : (
         <ul className="grid lg:grid-cols-2 gap-3">
@@ -61,30 +69,30 @@ export function SchedulesView() {
                 <span className={`grid place-items-center size-10 rounded-xl ${s.enabled ? 'bg-accent/15 text-accent' : 'bg-surface2 text-subtle'}`} aria-hidden><CalendarClock className="size-5" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold truncate">{s.name}</p>
-                  <p className="text-xs text-muted">{s.type === 'podcast' ? `Podcast · ${s.max_episodes} últimos episodios` : 'Playlist'} · {intervalLabel(s.interval_hours)}</p>
-                  <p className="text-xs text-subtle mt-1">Última: {s.last_run ? timeAgo(s.last_run) : 'nunca'}{s.last_result && ` · ${s.last_result}`}{s.enabled && s.next_run && ` · Próxima: ${new Date(s.next_run).toLocaleString('es')}`}</p>
+                  <p className="text-xs text-muted">{s.type === 'podcast' ? t('schedules.podcastEpisodes', { count: s.max_episodes }) : t('schedules.playlist')} · {intervalLabel(s.interval_hours, t)}</p>
+                  <p className="text-xs text-subtle mt-1">{t('schedules.last', { when: s.last_run ? timeAgo(s.last_run) : t('never') })}{s.last_result && ` · ${s.last_result}`}{s.enabled && s.next_run && ` · ${t('schedules.next', { when: formatDateTime(s.next_run) })}`}</p>
                 </div>
                 <div className="shrink-0 -mt-3">
-                  <Switch checked={s.enabled} onChange={(v) => patch(s, { enabled: v })} label={<span className="sr-only">Activa</span>} />
+                  <Switch checked={s.enabled} onChange={(v) => patch(s, { enabled: v })} label={<span className="sr-only">{t('schedules.enabled')}</span>} />
                 </div>
               </div>
               <div className="flex flex-wrap gap-2 mt-3">
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => run(s)}><Play className="size-3.5" aria-hidden /> Ejecutar ahora</button>
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(s)}>Editar</button>
-                <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToDelete(s)}><Trash2 className="size-3.5" aria-hidden /> Borrar</button>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={() => run(s)}><Play className="size-3.5" aria-hidden /> {t('schedules.runNow')}</button>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditing(s)}>{t('edit')}</button>
+                <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToDelete(s)}><Trash2 className="size-3.5" aria-hidden /> {t('delete')}</button>
               </div>
             </li>
           ))}
         </ul>
       )}
       <EditScheduleDialog schedule={editing} onClose={() => setEditing(null)} onSave={(s, c) => patch(s, c)} />
-      <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} danger title={`¿Borrar "${toDelete?.name}"?`} confirmLabel="Borrar" onConfirm={async () => {
+      <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} danger title={t('schedules.deleteConfirm', { name: toDelete?.name })} confirmLabel={t('delete')} onConfirm={async () => {
         if (!toDelete) return
         await deleteSchedule(toDelete.id)
         res.setData((l) => l?.filter((x) => x.id !== toDelete.id) ?? null)
-        toast('Programación borrada', 'success')
+        toast(t('schedules.deleted'), 'success')
       }}>
-        Dejará de ejecutarse. Los archivos ya descargados se mantienen en el servidor.
+        {t('schedules.deleteBody')}
       </ConfirmDialog>
     </div>
   )
@@ -96,6 +104,7 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
   const [maxEp, setMaxEp] = useState(5)
   const [busy, setBusy] = useState(false)
   const [lastId, setLastId] = useState<string | null>(null)
+  const { t } = useTranslation('admin')
   if (schedule && schedule.id !== lastId) {
     setLastId(schedule.id)
     setName(schedule.name)
@@ -103,7 +112,7 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
     setMaxEp(schedule.max_episodes)
   }
   return (
-    <Dialog open={!!schedule} onClose={() => { setLastId(null); onClose() }} title="Editar programación">
+    <Dialog open={!!schedule} onClose={() => { setLastId(null); onClose() }} title={t('schedules.editTitle')}>
       <form className="space-y-4" onSubmit={async (e) => {
         e.preventDefault()
         if (!schedule) return
@@ -113,17 +122,17 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
         setLastId(null)
         onClose()
       }}>
-        <div><label htmlFor="es-name" className="label">Carpeta</label><input id="es-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required /></div>
+        <div><label htmlFor="es-name" className="label">{t('schedules.folder')}</label><input id="es-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required /></div>
         <div>
-          <label htmlFor="es-int" className="label">Frecuencia</label>
+          <label htmlFor="es-int" className="label">{t('schedules.frequency')}</label>
           <select id="es-int" className="input" value={hours} onChange={(e) => setHours(Number(e.target.value))}>
-            {INTERVALS.map((i) => <option key={i.hours} value={i.hours}>{i.label}</option>)}
+            {INTERVALS.map((i) => <option key={i.hours} value={i.hours}>{intervalLabel(i.hours, t)}</option>)}
           </select>
         </div>
-        {schedule?.type === 'podcast' && <div><label htmlFor="es-max" className="label">Episodios a mantener</label><input id="es-max" type="number" min={1} max={50} className="input" value={maxEp} onChange={(e) => setMaxEp(Number(e.target.value))} /></div>}
+        {schedule?.type === 'podcast' && <div><label htmlFor="es-max" className="label">{t('schedules.keepEpisodes')}</label><input id="es-max" type="number" min={1} max={50} className="input" value={maxEp} onChange={(e) => setMaxEp(Number(e.target.value))} /></div>}
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn btn-primary" disabled={busy}>{busy && <Spinner className="size-4 !text-on-accent" />} Guardar</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('save')}</button>
         </div>
       </form>
     </Dialog>
@@ -133,13 +142,14 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
 // ================= Usuarios =================
 
 function TokenReveal({ token, user }: { token: string; user: string }) {
+  const { t } = useTranslation('admin')
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted">Copia este token ahora: <strong className="text-fg">no se volverá a mostrar</strong>. {user} debe introducirlo en Ajustes → Conexión → Token de acceso.</p>
+      <p className="text-sm text-muted">{t('users.copyNow')} <strong className="text-fg">{t('users.notShownAgain')}</strong>. {t('users.enterIn', { user })}</p>
       <div className="flex gap-2">
-        <label htmlFor="new-token" className="sr-only">Token</label>
+        <label htmlFor="new-token" className="sr-only">{t('users.token')}</label>
         <input id="new-token" readOnly value={token} className="input font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="btn btn-primary shrink-0" onClick={async () => toast((await copyText(token)) ? 'Token copiado' : 'No se pudo copiar', 'info')}><Copy className="size-4" aria-hidden /> Copiar</button>
+        <button type="button" className="btn btn-primary shrink-0" onClick={async () => toast((await copyText(token)) ? t('users.tokenCopied') : t('users.copyFailed'), 'info')}><Copy className="size-4" aria-hidden /> {t('users.copy')}</button>
       </div>
     </div>
   )
@@ -155,8 +165,10 @@ export function UsersView() {
   const [revealed, setRevealed] = useState<{ token: string; user: string } | null>(null)
   const [toDelete, setToDelete] = useState<AppUser | null>(null)
   const [createError, setCreateError] = useState<string | null>(null)
+  const { t } = useTranslation('admin')
+  useDocumentTitle(t('users.title'))
 
-  if (!app.isAdmin) return <EmptyState icon={<Shield />} title="Solo para administradores" />
+  if (!app.isAdmin) return <EmptyState icon={<Shield />} title={t('adminOnly')} />
 
   const create = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -170,7 +182,7 @@ export function UsersView() {
       setIsAdmin(false)
       res.reload()
     } catch (err) {
-      setCreateError(getErrorMessage(err, 'No se pudo crear el usuario'))
+      setCreateError(getErrorMessage(err, t('users.createFailed')))
     } finally {
       setBusy(false)
     }
@@ -178,23 +190,23 @@ export function UsersView() {
 
   return (
     <div>
-      <PageTitle eyebrow="Administración" subtitle="Cada usuario tiene su token, su sesión de YouTube Music, su historial y su scrobbling. Las descargas del servidor son compartidas." actions={<button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}><UserPlus className="size-4" aria-hidden /> Nuevo usuario</button>}>
-        Usuarios
+      <PageTitle eyebrow={t('users.eyebrow')} subtitle={t('users.subtitle')} actions={<button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}><UserPlus className="size-4" aria-hidden /> {t('users.new')}</button>}>
+        {t('users.title')}
       </PageTitle>
       {app.me?.auth_mode === 'open' && (
-        <div className="rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm mb-6">La API está abierta (sin API_TOKEN). Para crear usuarios define <code>API_TOKEN</code> en el servidor; ese token será el del administrador.</div>
+        <div className="rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm mb-6">{t('users.openApiBefore')} <code>API_TOKEN</code> {t('users.openApiAfter')}</div>
       )}
       {res.error && <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>}
       {res.loading ? <SkeletonRows count={3} /> : (res.data?.length ?? 0) === 0 ? (
-        <EmptyState icon={<Users />} title="Solo estás tú" />
+        <EmptyState icon={<Users />} title={t('users.onlyYou')} />
       ) : (
         <ul className="divide-y divide-line/50 card">
           {res.data!.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-3 p-4">
               <span className="grid place-items-center size-10 rounded-full bg-accent/15 text-accent font-bold uppercase" aria-hidden>{u.name.slice(0, 1)}</span>
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{u.name} {u.is_admin && <span className="badge bg-accent/15 text-accent ml-1">Admin</span>} {app.me?.id === u.id && <span className="badge bg-surface2 ml-1">Tú</span>}</p>
-                <p className="text-xs text-muted">Creado {timeAgo(u.created_at)} · Última actividad {u.last_seen ? timeAgo(u.last_seen) : 'nunca'}</p>
+                <p className="font-semibold">{u.name} {u.is_admin && <span className="badge bg-accent/15 text-accent ml-1">{t('users.admin')}</span>} {app.me?.id === u.id && <span className="badge bg-surface2 ml-1">{t('users.you')}</span>}</p>
+                <p className="text-xs text-muted">{t('users.created', { when: timeAgo(u.created_at) })} · {t('users.lastSeen', { when: u.last_seen ? timeAgo(u.last_seen) : t('never') })}</p>
               </div>
               <button type="button" className="btn btn-secondary btn-sm" onClick={async () => {
                 try {
@@ -203,34 +215,34 @@ export function UsersView() {
                 } catch (e) {
                   toast(getErrorMessage(e), 'error')
                 }
-              }}><KeyRound className="size-3.5" aria-hidden /> Nuevo token</button>
-              {app.me?.id !== u.id && <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToDelete(u)}><Trash2 className="size-3.5" aria-hidden /> Borrar</button>}
+              }}><KeyRound className="size-3.5" aria-hidden /> {t('users.newToken')}</button>
+              {app.me?.id !== u.id && <button type="button" className="btn btn-ghost btn-sm text-danger" onClick={() => setToDelete(u)}><Trash2 className="size-3.5" aria-hidden /> {t('delete')}</button>}
             </li>
           ))}
         </ul>
       )}
 
-      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title="Nuevo usuario">
+      <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('users.new')}>
         <form onSubmit={create} className="space-y-3">
-          <div><label htmlFor="nu-name" className="label">Nombre</label><input id="nu-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoFocus /></div>
-          <Switch checked={isAdmin} onChange={setIsAdmin} label="Administrador" description="Puede gestionar usuarios, programaciones y ajustes del servidor." />
+          <div><label htmlFor="nu-name" className="label">{t('users.name')}</label><input id="nu-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required maxLength={60} autoFocus /></div>
+          <Switch checked={isAdmin} onChange={setIsAdmin} label={t('users.administrator')} description={t('users.administratorHint')} />
           {createError && <p role="alert" className="text-sm text-danger">{createError}</p>}
           <div className="flex justify-end gap-2">
-            <button type="button" className="btn btn-secondary" onClick={() => setCreateOpen(false)}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} Crear</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setCreateOpen(false)}>{t('cancel')}</button>
+            <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('create')}</button>
           </div>
         </form>
       </Dialog>
-      <Dialog open={!!revealed} onClose={() => setRevealed(null)} title="Token de acceso">
+      <Dialog open={!!revealed} onClose={() => setRevealed(null)} title={t('users.accessToken')}>
         {revealed && <TokenReveal token={revealed.token} user={revealed.user} />}
       </Dialog>
-      <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} danger title={`¿Borrar a ${toDelete?.name}?`} confirmLabel="Borrar usuario" onConfirm={async () => {
+      <ConfirmDialog open={!!toDelete} onClose={() => setToDelete(null)} danger title={t('users.deleteConfirm', { name: toDelete?.name })} confirmLabel={t('users.deleteUser')} onConfirm={async () => {
         if (!toDelete) return
         await deleteUser(toDelete.id)
         res.reload()
-        toast('Usuario borrado', 'success')
+        toast(t('users.deleted'), 'success')
       }}>
-        Su token dejará de funcionar y se borrarán su historial y su sesión de YouTube Music.
+        {t('users.deleteBody')}
       </ConfirmDialog>
     </div>
   )

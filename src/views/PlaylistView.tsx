@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CloudDownload, GripVertical, Pencil, Play, RefreshCw, Shuffle, Trash2, WifiOff } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   PlaylistDetail, Privacy, Song, deletePlaylist, downloadPlaylistToServer, editPlaylist, getErrorMessage, getLikedSongs,
   getPlaylistDetail, hiResThumb, isOfflineSupported, movePlaylistItem, removeSongFromPlaylist, saveSongOffline, syncPlaylistToServer, formatTime,
@@ -13,6 +14,7 @@ import { useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { RemoveFromListItem, SongRow, totalDuration } from '../components/music'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
+import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 const LIKED_ID = 'LM'
 
@@ -38,6 +40,8 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
   const [savingOffline, setSavingOffline] = useState<{ done: number; total: number } | null>(null)
   const [announce, setAnnounce] = useState('')
   const loadSeq = useRef(0)
+  const { t } = useTranslation('playlist')
+  useDocumentTitle(data?.title)
 
   const load = async () => {
     const seq = ++loadSeq.current
@@ -61,7 +65,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
         setData(d)
       }
     } catch (e) {
-      if (seq === loadSeq.current) setError(getErrorMessage(e, 'No se pudo cargar la playlist'))
+      if (seq === loadSeq.current) setError(getErrorMessage(e, t('loadFailed')))
       setLoadingAll(false)
     }
   }
@@ -84,9 +88,9 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
     try {
       const r = await downloadPlaylistToServer(data.title, tracks.filter((t) => t.videoId).map((t) => ({ videoId: t.videoId, title: t.title, artist: t.artist })))
       jobs.trackJob(r.job_id)
-      toast(`Descarga de "${data.title}" en cola en el servidor`, 'success', { action: { label: 'Ver', onClick: () => go('/downloads') } })
+      toast(t('downloadQueued', { title: data.title }), 'success', { action: { label: t('view'), onClick: () => go('/downloads') } })
     } catch (e) {
-      toast(getErrorMessage(e, 'No se pudo iniciar la descarga'), 'error')
+      toast(getErrorMessage(e, t('downloadFailed')), 'error')
     }
   }
 
@@ -95,9 +99,9 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
     try {
       const r = await syncPlaylistToServer(playlistId, data.title)
       jobs.trackJob(r.job_id)
-      toast(`Sincronizando "${data.title}": solo se descargará lo nuevo`, 'success')
+      toast(t('syncing', { title: data.title }), 'success')
     } catch (e) {
-      toast(getErrorMessage(e, 'No se pudo sincronizar'), 'error')
+      toast(getErrorMessage(e, t('syncFailed')), 'error')
     }
   }
 
@@ -114,7 +118,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
       setSavingOffline({ done: i + 1, total: list.length })
     }
     setSavingOffline(null)
-    toast(failed ? `Guardadas ${list.length - failed} de ${list.length} canciones (${failed} fallaron)` : `${list.length} canciones disponibles sin conexión`, failed ? 'error' : 'success')
+    toast(failed ? t('offlinePartial', { saved: list.length - failed, total: list.length, failed }) : t('offlineDone', { count: list.length }), failed ? 'error' : 'success')
   }
 
   const remove = async (song: Song, index: number) => {
@@ -123,10 +127,10 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
     setData({ ...data, tracks: before.filter((_, i) => i !== index), trackCount: data.trackCount - 1 })
     try {
       await removeSongFromPlaylist(playlistId, song.videoId, song.setVideoId)
-      toast(`"${song.title}" quitada de la playlist`, 'success')
+      toast(t('removed', { title: song.title }), 'success')
     } catch (e) {
       setData({ ...data, tracks: before })
-      toast(getErrorMessage(e, 'No se pudo quitar la canción'), 'error')
+      toast(getErrorMessage(e, t('removeFailed')), 'error')
     }
   }
 
@@ -139,13 +143,13 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
     next.splice(to, 0, item)
     setData({ ...data, tracks: next })
     setAnnounce('')
-    window.setTimeout(() => setAnnounce(`${item.title} movida a la posición ${to + 1}`), 120)
+    window.setTimeout(() => setAnnounce(t('movedTo', { title: item.title, position: to + 1 })), 120)
     const beforeItem = next[to + 1]
     try {
       await movePlaylistItem(playlistId, item.setVideoId!, beforeItem?.setVideoId ?? null)
     } catch (e) {
       setData({ ...data, tracks: before })
-      toast(getErrorMessage(e, 'No se pudo reordenar'), 'error')
+      toast(getErrorMessage(e, t('reorderFailed')), 'error')
     }
   }
 
@@ -166,40 +170,40 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{liked ? 'Tu colección' : owned ? 'Tu playlist' : 'Playlist'}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{liked ? t('yourCollection') : owned ? t('yourPlaylist') : t('playlist')}</p>
             <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold mt-1 outline-none line-clamp-2">{data.title}</h1>
             {data.description && <p className="text-sm text-muted mt-2 line-clamp-2">{data.description}</p>}
             <p className="text-sm text-muted mt-2">
-              {data.trackCount} canciones{duration > 0 && ` · ${formatTime(duration)}`}
-              {loadingAll && <span className="inline-flex items-center gap-1 ml-2"><Spinner className="size-3.5" /> cargando el resto…</span>}
+              {t('songs', { count: data.trackCount })}{duration > 0 && ` · ${formatTime(duration)}`}
+              {loadingAll && <span className="inline-flex items-center gap-1 ml-2"><Spinner className="size-3.5" /> {t('loadingRest')}</span>}
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mt-6">
-          <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(tracks, 0)} disabled={!tracks.length}><Play className="size-5 fill-current" aria-hidden /> Reproducir</button>
+          <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(tracks, 0)} disabled={!tracks.length}><Play className="size-5 fill-current" aria-hidden /> {t('play')}</button>
           <button type="button" className="btn btn-secondary h-12" onClick={() => {
             if (!player.queue.shuffle) player.toggleShuffle()
             player.playSongs(tracks, Math.floor(Math.random() * tracks.length))
-          }} disabled={!tracks.length}><Shuffle className="size-4" aria-hidden /> Aleatorio</button>
-          <button type="button" className="btn btn-secondary" onClick={downloadAll} disabled={!!runningJob || !tracks.length} title="Descargar todas al servidor">
-            {runningJob ? <Spinner className="size-4" /> : <CloudDownload className="size-4" aria-hidden />} {runningJob ? `Descargando ${runningJob.done}/${runningJob.total}` : 'Descargar al servidor'}
+          }} disabled={!tracks.length}><Shuffle className="size-4" aria-hidden /> {t('shuffle')}</button>
+          <button type="button" className="btn btn-secondary" onClick={downloadAll} disabled={!!runningJob || !tracks.length} title={t('downloadAllTitle')}>
+            {runningJob ? <Spinner className="size-4" /> : <CloudDownload className="size-4" aria-hidden />} {runningJob ? t('downloading', { done: runningJob.done, total: runningJob.total }) : t('downloadToServer')}
           </button>
           {app.isAuthenticated && (
-            <button type="button" className="btn btn-secondary" onClick={sync} disabled={!!runningJob}><RefreshCw className="size-4" aria-hidden /> Sincronizar</button>
+            <button type="button" className="btn btn-secondary" onClick={sync} disabled={!!runningJob}><RefreshCw className="size-4" aria-hidden /> {t('sync')}</button>
           )}
           {app.isAdmin && (
-            <button type="button" className="btn btn-secondary" onClick={() => app.openScheduleDraft({ type: 'playlist', source_id: playlistId, name: data.title })}><CalendarClock className="size-4" aria-hidden /> Programar</button>
+            <button type="button" className="btn btn-secondary" onClick={() => app.openScheduleDraft({ type: 'playlist', source_id: playlistId, name: data.title })}><CalendarClock className="size-4" aria-hidden /> {t('schedule')}</button>
           )}
           {isOfflineSupported() && (
             <button type="button" className="btn btn-ghost" onClick={saveAllOffline} disabled={!!savingOffline || !tracks.length}>
-              {savingOffline ? <><Spinner className="size-4" /> {savingOffline.done}/{savingOffline.total}</> : <><WifiOff className="size-4" aria-hidden /> Guardar sin conexión</>}
+              {savingOffline ? <><Spinner className="size-4" /> {savingOffline.done}/{savingOffline.total}</> : <><WifiOff className="size-4" aria-hidden /> {t('saveOffline')}</>}
             </button>
           )}
           {canEdit && (
             <>
-              <button type="button" className="btn btn-ghost" onClick={() => setEditOpen(true)}><Pencil className="size-4" aria-hidden /> Editar</button>
-              {canReorder && <button type="button" className="btn btn-ghost" aria-pressed={reorder} onClick={() => setReorder(!reorder)}><ArrowUpDown className="size-4" aria-hidden /> {reorder ? 'Terminar' : 'Reordenar'}</button>}
-              <button type="button" className="btn btn-danger" onClick={() => setDeleteOpen(true)}><Trash2 className="size-4" aria-hidden /> Eliminar</button>
+              <button type="button" className="btn btn-ghost" onClick={() => setEditOpen(true)}><Pencil className="size-4" aria-hidden /> {t('edit')}</button>
+              {canReorder && <button type="button" className="btn btn-ghost" aria-pressed={reorder} onClick={() => setReorder(!reorder)}><ArrowUpDown className="size-4" aria-hidden /> {reorder ? t('done') : t('reorder')}</button>}
+              <button type="button" className="btn btn-danger" onClick={() => setDeleteOpen(true)}><Trash2 className="size-4" aria-hidden /> {t('delete')}</button>
             </>
           )}
         </div>
@@ -209,7 +213,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
       {reorder ? (
         <ReorderList tracks={tracks} onMove={moveTrack} />
       ) : (
-        <div role="list" aria-label={`Canciones de ${data.title}`} className="stagger">
+        <div role="list" aria-label={t('songsOf', { title: data.title })} className="stagger">
           {tracks.map((s, i) => (
             <div key={`${s.setVideoId ?? s.videoId}-${i}`} style={{ ['--i' as string]: i }}>
               <SongRow
@@ -222,7 +226,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
               />
             </div>
           ))}
-          {tracks.length === 0 && <p className="text-sm text-muted text-center py-10">Esta playlist está vacía.</p>}
+          {tracks.length === 0 && <p className="text-sm text-muted text-center py-10">{t('empty')}</p>}
         </div>
       )}
 
@@ -230,20 +234,20 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
       <ConfirmDialog
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        title={`¿Eliminar "${data.title}"?`}
-        confirmLabel="Eliminar playlist"
+        title={t('deleteConfirm', { title: data.title })}
+        confirmLabel={t('deletePlaylist')}
         danger
         onConfirm={async () => {
           try {
             await deletePlaylist(playlistId)
-            toast('Playlist eliminada', 'success')
+            toast(t('deleted'), 'success')
             go('/library')
           } catch (e) {
-            toast(getErrorMessage(e, 'No se pudo eliminar'), 'error')
+            toast(getErrorMessage(e, t('deleteFailed')), 'error')
           }
         }}
       >
-        Se eliminará de tu cuenta de YouTube Music. Esta acción no se puede deshacer.
+        {t('deleteBody')}
       </ConfirmDialog>
     </div>
   )
@@ -252,6 +256,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
 /** Modo reordenar: asa arrastrable + botones subir/bajar (accesible con teclado y lector). */
 function ReorderList({ tracks, onMove }: { tracks: Song[]; onMove: (from: number, to: number) => void }) {
   const listRef = useRef<HTMLOListElement>(null)
+  const { t } = useTranslation('playlist')
   const [drag, setDrag] = useState<{ from: number; over: number; pointerId: number } | null>(null)
 
   const findDrop = (y: number) => {
@@ -267,7 +272,7 @@ function ReorderList({ tracks, onMove }: { tracks: Song[]; onMove: (from: number
     <ol
       ref={listRef}
       className="space-y-1"
-      aria-label="Reordenar canciones"
+      aria-label={t('reorderSongs')}
       onPointerMove={(e) => { if (drag && e.pointerId === drag.pointerId) setDrag({ ...drag, over: findDrop(e.clientY) }) }}
       onPointerUp={(e) => {
         if (!drag || e.pointerId !== drag.pointerId) return
@@ -283,7 +288,7 @@ function ReorderList({ tracks, onMove }: { tracks: Song[]; onMove: (from: number
           <button
             type="button"
             className="handle icon-btn icon-btn-sm cursor-grab touch-none select-none"
-            aria-label={`Arrastrar ${s.title} (Alt+↑/↓ para mover)`}
+            aria-label={t('dragHandle', { title: s.title })}
             onPointerDown={(e) => {
               if (e.button !== 0) return
               e.currentTarget.setPointerCapture(e.pointerId)
@@ -303,8 +308,8 @@ function ReorderList({ tracks, onMove }: { tracks: Song[]; onMove: (from: number
             <span className="block truncate text-sm font-semibold">{s.title}</span>
             <span className="block truncate text-xs text-muted">{s.artist}</span>
           </span>
-          <button type="button" className="icon-btn icon-btn-sm" onClick={() => onMove(i, i - 1)} disabled={i === 0} aria-label={`Subir ${s.title}`}><ArrowUp className="size-4" aria-hidden /></button>
-          <button type="button" className="icon-btn icon-btn-sm" onClick={() => onMove(i, i + 1)} disabled={i === tracks.length - 1} aria-label={`Bajar ${s.title}`}><ArrowDown className="size-4" aria-hidden /></button>
+          <button type="button" className="icon-btn icon-btn-sm" onClick={() => onMove(i, i - 1)} disabled={i === 0} aria-label={t('moveUp', { title: s.title })}><ArrowUp className="size-4" aria-hidden /></button>
+          <button type="button" className="icon-btn icon-btn-sm" onClick={() => onMove(i, i + 1)} disabled={i === tracks.length - 1} aria-label={t('moveDown', { title: s.title })}><ArrowDown className="size-4" aria-hidden /></button>
         </li>
       ))}
     </ol>
@@ -316,6 +321,7 @@ function EditPlaylistDialog({ open, onClose, playlist, onSaved }: { open: boolea
   const [description, setDescription] = useState(playlist.description || '')
   const [privacy, setPrivacy] = useState<Privacy | ''>('')
   const [busy, setBusy] = useState(false)
+  const { t } = useTranslation('playlist')
 
   useEffect(() => {
     if (open) {
@@ -331,38 +337,38 @@ function EditPlaylistDialog({ open, onClose, playlist, onSaved }: { open: boolea
     try {
       await editPlaylist(playlist.playlistId, { title: title.trim(), description, ...(privacy ? { privacy } : {}) })
       onSaved({ title: title.trim(), description })
-      toast('Playlist actualizada', 'success')
+      toast(t('updated'), 'success')
       onClose()
     } catch (err) {
-      toast(getErrorMessage(err, 'No se pudo guardar'), 'error')
+      toast(getErrorMessage(err, t('saveFailed')), 'error')
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <Dialog open={open} onClose={onClose} title="Editar playlist">
+    <Dialog open={open} onClose={onClose} title={t('editPlaylist')}>
       <form onSubmit={save} className="space-y-4">
         <div>
-          <label htmlFor="ed-title" className="label">Título</label>
+          <label htmlFor="ed-title" className="label">{t('titleLabel')}</label>
           <input id="ed-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={150} autoFocus />
         </div>
         <div>
-          <label htmlFor="ed-desc" className="label">Descripción</label>
+          <label htmlFor="ed-desc" className="label">{t('description')}</label>
           <textarea id="ed-desc" className="input min-h-24" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={5000} />
         </div>
         <div>
-          <label htmlFor="ed-priv" className="label">Privacidad</label>
+          <label htmlFor="ed-priv" className="label">{t('privacy')}</label>
           <select id="ed-priv" className="input" value={privacy} onChange={(e) => setPrivacy(e.target.value as Privacy | '')}>
-            <option value="">Sin cambios</option>
-            <option value="PRIVATE">Privada</option>
-            <option value="UNLISTED">Oculta</option>
-            <option value="PUBLIC">Pública</option>
+            <option value="">{t('privacyUnchanged')}</option>
+            <option value="PRIVATE">{t('privacyPrivate')}</option>
+            <option value="UNLISTED">{t('privacyUnlisted')}</option>
+            <option value="PUBLIC">{t('privacyPublic')}</option>
           </select>
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} Guardar</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('save')}</button>
         </div>
       </form>
     </Dialog>
