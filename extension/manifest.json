@@ -39,13 +39,13 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "connect@yt-music-player",
-      "strict_min_version": "121.0",
+      "strict_min_version": "128.0",
       "data_collection_permissions": {
         "required": ["authenticationInfo"]
       }
     },
     "gecko_android": {
-      "strict_min_version": "121.0"
+      "strict_min_version": "128.0"
     }
   }
 }
