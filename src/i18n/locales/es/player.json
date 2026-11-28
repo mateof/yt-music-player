@@ -112,7 +112,9 @@
   },
   "errors": {
     "playback": "Error al reproducir el audio",
-    "rate": "No se pudo valorar la canción"
+    "rate": "No se pudo valorar la canción",
+    "playbackReason": "No se pudo reproducir: {{reason}}",
+    "diagnose": "Ver por qué"
   },
   "toast": {
     "skippedSegment": "Saltada una parte no musical ({{seconds}} s)"

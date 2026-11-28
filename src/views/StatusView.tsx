@@ -15,6 +15,7 @@ import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { EmptyState, ErrorBox, PageTitle, SkeletonCards, Spinner } from '../ui/primitives'
 import { toast } from '../ui/toast'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { ActivityPanel } from '../features/activity/ActivityPanel'
 
 const AUTO_REFRESH_MS = 10_000
 const UPDATE_POLL_MS = 1500
@@ -497,6 +498,7 @@ export function StatusView() {
 
           <DiskPanel disk={status.disk} />
           <YtdlpPanel status={status} onRestart={() => setConfirmRestart(true)} />
+          {app.hasFeature('activity') && <ActivityPanel initialVideo={params.get('video')} />}
           <ErrorsPanel errors={status.errors ?? []} />
           {app.hasFeature('backups') && <BackupsPanel status={status} onChanged={() => load(true)} onRestart={() => setConfirmRestart(true)} />}
           {!app.hasFeature('backups') && (

@@ -106,7 +106,9 @@ export function PlayerBar() {
             </button>
             <button type="button" onClick={open} className="min-w-0 text-left md:hidden flex-1">
               <p className="truncate text-sm font-semibold">{title}</p>
-              <p className="truncate text-xs text-muted">{p.playback.isLoading && !p.playback.duration ? t('preparing') : Q.itemSubtitle(cur)}</p>
+              {p.playback.error
+                ? <p className="truncate text-xs text-danger" role="alert">{p.playback.error}</p>
+                : <p className="truncate text-xs text-muted">{p.playback.isLoading && !p.playback.duration ? t('preparing') : Q.itemSubtitle(cur)}</p>}
             </button>
             <div className="min-w-0 hidden md:block">
               <button type="button" onClick={open} className="block max-w-full truncate text-sm font-semibold hover:underline text-left">{title}</button>

@@ -127,7 +127,23 @@ export function NowPlaying() {
                       <DevicePicker className="icon-btn" />
                     </div>
                   </div>
-                  {p.playback.error && <p className="mt-3 text-sm text-danger" role="alert">{p.playback.error}</p>}
+                  {p.playback.error && (
+                    <p className="mt-3 text-sm text-danger" role="alert">
+                      {p.playback.error}
+                      {cur.kind === 'remote' && app.isAdmin && app.hasFeature('activity') && (
+                        <>
+                          {' '}
+                          <TLink
+                            to={`/status?section=activity&video=${encodeURIComponent(cur.song.videoId)}`}
+                            className="underline underline-offset-2 font-semibold"
+                            onClick={() => app.setNowPlayingOpen(false)}
+                          >
+                            {t('errors.diagnose')}
+                          </TLink>
+                        </>
+                      )}
+                    </p>
+                  )}
                   {theme.visualizer && (
                     <div className="mt-5 h-16 hidden sm:block">
                       <Visualizer getAnalyser={p.analyser} playing={p.playback.isPlaying} />

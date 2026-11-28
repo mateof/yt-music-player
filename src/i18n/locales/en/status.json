@@ -104,5 +104,84 @@
     "prepared": "Backup staged: it will be applied when the server restarts",
     "notZip": "Choose a backup .zip file",
     "unsupported": "This server doesn't manage backups."
+  },
+  "activity": {
+    "title": "yt-dlp activity",
+    "intro": "What yt-dlp is doing on the server: finding each song's audio, downloading it to the cache or converting it to MP3. If a song won't play, you'll see why here.",
+    "counters": "Since start-up: {{ok}} succeeded · {{failed}} failed",
+    "active": "In progress ({{count}})",
+    "idle": "yt-dlp isn't doing anything right now.",
+    "recent": "Latest operations",
+    "none": "Nothing to show yet.",
+    "filter": "Filter operations",
+    "filters": {
+      "all": "All",
+      "failed": "Errors only ({{count}})",
+      "downloads": "Downloads only"
+    },
+    "done": "Succeeded",
+    "failed": "Failed",
+    "took": "Took {{value}}",
+    "elapsed": "{{value}}",
+    "speed": "{{value}}/s",
+    "eta": "{{value}} left",
+    "openYoutube": "Open in YouTube Music",
+    "kind": {
+      "extract": "find audio",
+      "download": "cache download",
+      "mp3": "MP3",
+      "stream": "playback"
+    },
+    "phase": {
+      "extracting": "Finding the audio…",
+      "downloading": "Downloading",
+      "processing": "Processing"
+    },
+    "check": {
+      "label": "Test a song",
+      "placeholder": "YouTube link or video id",
+      "button": "Test",
+      "retry": "Test again",
+      "ok": "YouTube serves “{{title}}” fine.",
+      "cached": "It's already in the server cache.",
+      "invalid": "I don't recognise that link: paste a YouTube link or the 11-character id."
+    },
+    "reasons": {
+      "bot": "YouTube asks to confirm you're not a bot",
+      "age": "Age-restricted video",
+      "private": "Private video",
+      "members": "Channel members only",
+      "region": "Not available in the server's country",
+      "removed": "Removed from YouTube",
+      "unavailable": "Video unavailable",
+      "live": "Live stream or premiere not available yet",
+      "format": "No audio format available",
+      "forbidden": "YouTube refused the download (403)",
+      "ratelimit": "Too many requests to YouTube (429)",
+      "challenge": "Couldn't solve YouTube's challenge",
+      "ffmpeg": "FFmpeg conversion error",
+      "network": "Network error",
+      "disk": "No disk space or permission",
+      "other": "Unknown error"
+    },
+    "hints": {
+      "bot": "This usually happens when YouTube throttles the server's IP. Signing in with your YouTube Music cookies or waiting a while usually fixes it.",
+      "age": "You need to sign in to YouTube Music with an adult account.",
+      "private": "The owner made it private: it can't be played.",
+      "members": "It can only be played with an account that is a channel member.",
+      "region": "YouTube blocks this video in the country the server connects from.",
+      "removed": "It no longer exists on YouTube.",
+      "unavailable": "YouTube says it's unavailable; sometimes it's temporary.",
+      "live": "Try again once the live stream or premiere has ended.",
+      "format": "Updating yt-dlp usually fixes it.",
+      "forbidden": "Usually temporary; if it keeps happening, update yt-dlp.",
+      "ratelimit": "Wait a few minutes before trying again.",
+      "challenge": "Check that Deno is installed and update yt-dlp.",
+      "ffmpeg": "Check that FFmpeg is installed on the server.",
+      "network": "The server couldn't reach YouTube. Check its connection.",
+      "disk": "Free up space or check the data folder's permissions.",
+      "other": "Check the yt-dlp message; updating it fixes many errors."
+    },
+    "seeActivity": "See yt-dlp activity"
   }
 }

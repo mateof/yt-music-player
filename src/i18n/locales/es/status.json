@@ -104,5 +104,84 @@
     "prepared": "Copia preparada: se aplicará al reiniciar el servidor",
     "notZip": "Elige un archivo .zip de copia de seguridad",
     "unsupported": "Este servidor no gestiona copias de seguridad."
+  },
+  "activity": {
+    "title": "Actividad de yt-dlp",
+    "intro": "Lo que está haciendo yt-dlp en el servidor: buscar el audio de cada canción, descargarlo a la caché o convertirlo a MP3. Si una canción no suena, aquí verás el motivo.",
+    "counters": "Desde el arranque: {{ok}} correctas · {{failed}} con error",
+    "active": "En curso ({{count}})",
+    "idle": "yt-dlp no está haciendo nada ahora mismo.",
+    "recent": "Últimas operaciones",
+    "none": "Nada que mostrar todavía.",
+    "filter": "Filtrar operaciones",
+    "filters": {
+      "all": "Todas",
+      "failed": "Solo errores ({{count}})",
+      "downloads": "Solo descargas"
+    },
+    "done": "Correcta",
+    "failed": "Con error",
+    "took": "Tardó {{value}}",
+    "elapsed": "{{value}}",
+    "speed": "{{value}}/s",
+    "eta": "quedan {{value}}",
+    "openYoutube": "Abrir en YouTube Music",
+    "kind": {
+      "extract": "buscar audio",
+      "download": "descarga a caché",
+      "mp3": "MP3",
+      "stream": "reproducción"
+    },
+    "phase": {
+      "extracting": "Buscando el audio…",
+      "downloading": "Descargando",
+      "processing": "Procesando"
+    },
+    "check": {
+      "label": "Probar una canción",
+      "placeholder": "Enlace de YouTube o id del vídeo",
+      "button": "Probar",
+      "retry": "Probar de nuevo",
+      "ok": "YouTube sirve «{{title}}» sin problemas.",
+      "cached": "Ya está en la caché del servidor.",
+      "invalid": "No reconozco el enlace: pega un enlace de YouTube o el id de 11 caracteres."
+    },
+    "reasons": {
+      "bot": "YouTube pide confirmar que no eres un bot",
+      "age": "Vídeo con restricción de edad",
+      "private": "Vídeo privado",
+      "members": "Solo para miembros del canal",
+      "region": "No disponible en el país del servidor",
+      "removed": "Eliminado de YouTube",
+      "unavailable": "Vídeo no disponible",
+      "live": "Directo o estreno aún no disponible",
+      "format": "Sin formato de audio disponible",
+      "forbidden": "YouTube rechazó la descarga (403)",
+      "ratelimit": "Demasiadas peticiones a YouTube (429)",
+      "challenge": "No se pudo resolver el reto de YouTube",
+      "ffmpeg": "Error de FFmpeg al convertir",
+      "network": "Error de red",
+      "disk": "Sin espacio o sin permisos en disco",
+      "other": "Error desconocido"
+    },
+    "hints": {
+      "bot": "Suele pasar cuando YouTube limita la IP del servidor. Iniciar sesión con las cookies de YouTube Music o esperar un rato lo suele arreglar.",
+      "age": "Hace falta iniciar sesión en YouTube Music con una cuenta mayor de edad.",
+      "private": "El propietario lo ha hecho privado: no se puede reproducir.",
+      "members": "Solo se puede escuchar con una cuenta que sea miembro del canal.",
+      "region": "YouTube bloquea este vídeo en el país desde el que se conecta el servidor.",
+      "removed": "Ya no existe en YouTube.",
+      "unavailable": "YouTube dice que no está disponible; a veces es temporal.",
+      "live": "Vuelve a intentarlo cuando termine el directo o el estreno.",
+      "format": "Suele arreglarse actualizando yt-dlp.",
+      "forbidden": "Suele ser temporal; si se repite mucho, actualiza yt-dlp.",
+      "ratelimit": "Espera unos minutos antes de volver a intentarlo.",
+      "challenge": "Comprueba que Deno está instalado y actualiza yt-dlp.",
+      "ffmpeg": "Comprueba que FFmpeg está instalado en el servidor.",
+      "network": "El servidor no pudo conectar con YouTube. Revisa su conexión.",
+      "disk": "Libera espacio o revisa los permisos de la carpeta de datos.",
+      "other": "Revisa el mensaje de yt-dlp; actualizarlo arregla muchos errores."
+    },
+    "seeActivity": "Ver la actividad de yt-dlp"
   }
 }
