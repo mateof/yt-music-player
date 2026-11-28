@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import {
-  Clock, CloudOff, Disc3, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, WifiOff,
+  ChevronDown, Clock, CloudOff, Disc3, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, WifiOff,
 } from 'lucide-react'
 import {
   LikeStatus, Song, getDownloadUrl, getErrorMessage, isOfflineSupported, isSongOffline, rateSong,
@@ -15,6 +15,7 @@ import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { ListenLaterMenuItem } from '../features/playback/ListenLaterButton'
+import { formatDate, formatDuration, formatNumber, timeAgo } from '../i18n/format'
 
 export function EqBars({ playing }: { playing: boolean }) {
   return (
@@ -134,6 +135,12 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   const isCurrent = player.isCurrentSong(song)
   const playing = isCurrent && player.playback.isPlaying
   const progress = song.type === 'episode' || (song.durationSeconds ?? 0) > 600 ? getProgress(song.videoId) : null
+  const [expanded, setExpanded] = useState(false)
+  const isEpisode = song.type === 'episode'
+  const description = isEpisode ? song.description?.trim() ?? '' : ''
+  // Episodios: "hace 3 días · 98 mil visualizaciones" (si el servidor da la fecha real)
+  const when = song.publishedAt ? timeAgo(song.publishedAt) : song.date || null
+  const views = song.views ? t('views', { value: formatNumber(song.views, { notation: 'compact' }) }) : song.viewsText || null
 
   const toggle = () => {
     if (isCurrent) player.togglePlay()
@@ -143,7 +150,7 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   return (
     <div
       role="listitem"
-      className={`group cv-row relative flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${isCurrent ? 'bg-accent/10' : 'hover:bg-surface2/80'}`}
+      className={`group cv-row relative flex ${expanded ? 'flex-wrap' : ''} items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${isCurrent ? 'bg-accent/10' : 'hover:bg-surface2/80'}`}
       onDoubleClick={toggle}
     >
       {leading}
@@ -172,7 +179,9 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
         <p className="truncate text-xs text-muted">
           <ArtistLinks song={song} />
           {song.type === 'video' && <span className="badge bg-surface2 ml-2">{t('video')}</span>}
-          {song.date && <span> · {song.date}</span>}
+          {when && <span title={song.publishedAt ? formatDate(song.publishedAt, { dateStyle: 'full' }) : undefined}> · {when}</span>}
+          {isEpisode && song.durationSeconds > 0 && <span className="sm:hidden"> · {formatDuration(song.durationSeconds, 'narrow')}</span>}
+          {isEpisode && views && <span className="max-sm:hidden"> · {views}</span>}
         </p>
         {progress !== null && (
           <div className="mt-1 h-1 w-32 rounded-full bg-fg/10 overflow-hidden" aria-label={t('listened', { percent: Math.round(progress * 100) })}>
@@ -187,9 +196,29 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
       )}
       <div className="hidden sm:block w-12 text-right text-xs tabular-nums text-subtle shrink-0">{song.duration || (song.durationSeconds ? formatTime(song.durationSeconds) : '')}</div>
       {trailing}
+      {description && (
+        <button
+          type="button"
+          className="icon-btn icon-btn-sm shrink-0"
+          aria-expanded={expanded}
+          aria-label={expanded ? t('hideDetails', { title: song.title }) : t('showDetails', { title: song.title })}
+          title={expanded ? t('hideDetails', { title: song.title }) : t('showDetails', { title: song.title })}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <ChevronDown className={`size-4 transition-transform ${expanded ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+      )}
       <div className="reveal shrink-0">
         <SongActionsMenu song={song} extra={extraMenu} label={t('moreOptionsFor', { title: song.title })} />
       </div>
+      {expanded && description && (
+        <div className="basis-full pl-[3.75rem] pr-2 pb-2 text-xs text-muted">
+          <p className="font-medium text-fg/80">
+            {[song.publishedAt ? formatDate(song.publishedAt, { dateStyle: 'long' }) : null, song.durationSeconds ? formatDuration(song.durationSeconds) : null, views].filter(Boolean).join(' · ')}
+          </p>
+          <p className="mt-1 whitespace-pre-line break-words max-h-64 overflow-y-auto">{description}</p>
+        </div>
+      )}
     </div>
   )
 }

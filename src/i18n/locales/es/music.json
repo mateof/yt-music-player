@@ -34,5 +34,8 @@
     "rate": "No se pudo valorar la canción",
     "offline": "No se pudo guardar sin conexión",
     "radio": "No se pudo iniciar la radio"
-  }
+  },
+  "views": "{{value}} visualizaciones",
+  "showDetails": "Ver detalles de {{title}}",
+  "hideDetails": "Ocultar detalles de {{title}}"
 }

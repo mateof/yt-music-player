@@ -166,6 +166,10 @@ export interface Song {
   albumId?: string | null
   setVideoId?: string | null
   likeStatus?: LikeStatus | null
+  /** Episodios (servidor 1.3.6): fecha de publicación ISO, visualizaciones y su texto original */
+  publishedAt?: string | null
+  views?: number | null
+  viewsText?: string | null
 }
 
 export interface Podcast {

@@ -21,5 +21,6 @@
     "done_one": "{{count}} episode saved offline",
     "done_other": "{{count}} episodes saved offline",
     "partial": "Saved {{saved}} of {{total}}; some failed"
-  }
+  },
+  "backToList": "Podcasts & channels"
 }

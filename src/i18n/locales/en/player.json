@@ -2,7 +2,10 @@
   "preparing": "Preparing audio…",
   "bar": {
     "openNowPlaying": "Open Now playing",
-    "fullscreen": "Full screen"
+    "fullscreen": "Full screen",
+    "minimize": "Minimize player",
+    "expand": "Show player: {{title}}",
+    "close": "Close player (pauses)"
   },
   "nowPlaying": {
     "title": "Now playing",

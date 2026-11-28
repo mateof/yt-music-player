@@ -34,5 +34,8 @@
     "rate": "Couldn't rate the song",
     "offline": "Couldn't save for offline",
     "radio": "Couldn't start the radio"
-  }
+  },
+  "views": "{{value}} views",
+  "showDetails": "Show details for {{title}}",
+  "hideDetails": "Hide details for {{title}}"
 }

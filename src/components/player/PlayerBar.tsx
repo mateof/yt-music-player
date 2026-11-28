@@ -1,4 +1,5 @@
-import { ChevronUp, ListMusic, Maximize2, Mic2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ChevronDown, ChevronUp, ListMusic, Maximize2, Mic2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -23,6 +24,28 @@ export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
   return cur.track.hasCover ? getLocalCoverUrl(cur.playlist, cur.track.filename) : null
 }
 
+const MODE_KEY = 'yt-music-player-bar'
+
+/** Barra completa o minimizada en una burbuja (se recuerda en el dispositivo). */
+function useBarMode(): ['bar' | 'bubble', (m: 'bar' | 'bubble') => void] {
+  const [mode, setMode] = useState<'bar' | 'bubble'>(() => {
+    try {
+      return localStorage.getItem(MODE_KEY) === 'bubble' ? 'bubble' : 'bar'
+    } catch {
+      return 'bar'
+    }
+  })
+  const set = (m: 'bar' | 'bubble') => {
+    setMode(m)
+    try {
+      localStorage.setItem(MODE_KEY, m)
+    } catch {
+      // ignorar
+    }
+  }
+  return [mode, set]
+}
+
 /** Reproductor flotante con efecto cristal. En móvil, versión compacta encima de la barra de pestañas. */
 export function PlayerBar() {
   const { t } = useTranslation('player')
@@ -30,17 +53,32 @@ export function PlayerBar() {
   const app = useApp()
   const connect = useConnect()
   const cur = p.current
-  // Deslizar: arriba abre "Ahora suena"; izquierda/derecha = siguiente/anterior
+  const [mode, setMode] = useBarMode()
+  // Cerrada: se pausa y se oculta hasta que vuelva a sonar algo
+  const [closedUid, setClosedUid] = useState<string | null>(null)
+  const isPlaying = p.playback.isPlaying
+  useEffect(() => {
+    if (isPlaying) setClosedUid(null)
+  }, [isPlaying])
+  // Deslizar: arriba abre "Ahora suena"; abajo la minimiza; izquierda/derecha = siguiente/anterior
   const swipe = useSwipe<HTMLDivElement>({
     onSwipeUp: () => withViewTransition(() => app.setNowPlayingOpen(true)),
+    onSwipeDown: () => setMode('bubble'),
     onSwipeLeft: () => p.next(),
     onSwipeRight: () => p.previous(),
     feedback: 'x',
-    enabled: !!cur && !connect.remote,
+    enabled: !!cur && !connect.remote && mode === 'bar',
   })
   // Connect: controlando otro dispositivo → la barra muestra y controla su estado
   if (connect.remote) return <RemoteBar />
-  if (!cur) return null
+  if (!cur || closedUid === cur.uid) return null
+
+  const close = () => {
+    if (p.playback.isPlaying) p.togglePlay()
+    setClosedUid(cur.uid)
+    setMode('bar')
+  }
+  if (mode === 'bubble') return <PlayerBubble onExpand={() => setMode('bar')} onClose={close} />
 
   const open = () => withViewTransition(() => app.setNowPlayingOpen(true))
   const title = Q.itemTitle(cur)
@@ -86,8 +124,11 @@ export function PlayerBar() {
             <div className="w-full"><ProgressBar compact /></div>
           </div>
 
-          {/* Móvil: me gusta + play */}
+          {/* Móvil: minimizar + me gusta + play */}
           <div className="flex md:hidden items-center gap-1">
+            <button type="button" className="icon-btn icon-btn-sm text-muted" onClick={() => setMode('bubble')} aria-label={t('bar.minimize')} title={t('bar.minimize')}>
+              <ChevronDown className="size-5" aria-hidden />
+            </button>
             <LikeButton />
             <PlayPauseButton />
           </div>
@@ -111,8 +152,39 @@ export function PlayerBar() {
             <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label={t('bar.fullscreen')} title={t('nowPlaying.title')}>
               <Maximize2 className="size-4" aria-hidden />
             </button>
+            <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMode('bubble')} aria-label={t('bar.minimize')} title={t('bar.minimize')}>
+              <ChevronDown className="size-4" aria-hidden />
+            </button>
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/** Reproductor minimizado: carátula con el progreso alrededor, play/pausa y cerrar. */
+function PlayerBubble({ onExpand, onClose }: { onExpand: () => void; onClose: () => void }) {
+  const { t } = useTranslation('player')
+  const p = usePlayer()
+  const cur = p.current
+  if (!cur) return null
+  const progress = p.playback.duration > 0 ? Math.min(1, p.playback.currentTime / p.playback.duration) : 0
+  const r = 26
+  const len = 2 * Math.PI * r
+  return (
+    <div className="fixed z-40 right-3 bottom-[calc(var(--tabbar-h)+0.5rem+env(safe-area-inset-bottom))] md:bottom-3 md:right-4">
+      <div className="glass-strong flex items-center gap-1 rounded-full border border-line/60 shadow-lift p-1 pr-1.5">
+        <button type="button" onClick={onExpand} className="relative size-14 shrink-0 rounded-full" aria-label={t('bar.expand', { title: Q.itemTitle(cur) })} title={Q.itemTitle(cur)}>
+          <Cover src={currentCover(p)} size={56} rounded="rounded-full" className="size-12 absolute inset-1" />
+          <svg viewBox="0 0 56 56" className="absolute inset-0 size-14 -rotate-90" aria-hidden>
+            <circle cx="28" cy="28" r={r} fill="none" strokeWidth="3" className="stroke-fg/15" />
+            <circle cx="28" cy="28" r={r} fill="none" strokeWidth="3" strokeLinecap="round" className="stroke-accent transition-[stroke-dashoffset] duration-300" strokeDasharray={len} strokeDashoffset={len * (1 - progress)} />
+          </svg>
+        </button>
+        <PlayPauseButton />
+        <button type="button" className="icon-btn icon-btn-sm text-muted" onClick={onClose} aria-label={t('bar.close')} title={t('bar.close')}>
+          <X className="size-4" aria-hidden />
+        </button>
       </div>
     </div>
   )
