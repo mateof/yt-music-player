@@ -78,7 +78,7 @@ export function DevicePicker({ className = 'icon-btn icon-btn-sm' }: { className
               onPick={() => {
                 if (c.activeTarget !== d.id) {
                   // Con algo sonando aquí se transfiere; si no, se pasa a controlar ese dispositivo
-                  if (p.current && !remoteActive) c.transfer(d.id)
+                  if (p.current && p.playback.isPlaying && !remoteActive) c.transfer(d.id)
                   else c.selectTarget(d.id)
                 }
                 close()

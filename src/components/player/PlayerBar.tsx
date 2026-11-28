@@ -84,13 +84,13 @@ export function PlayerBar() {
           </div>
 
           {/* Extras */}
-          <div className="hidden md:flex items-center justify-end gap-0.5 w-[28%]">
+          <div className="hidden md:flex items-center justify-end gap-0.5 shrink-0 lg:min-w-[28%]">
             {cur.kind === 'remote' && (
-              <button type="button" className="icon-btn icon-btn-sm" onClick={() => withViewTransition(() => app.setNowPlayingOpen(true))} aria-label={t('tabs.lyrics')} title={t('tabs.lyrics')}>
+              <button type="button" className="icon-btn icon-btn-sm max-2xl:hidden" onClick={() => withViewTransition(() => app.setNowPlayingOpen(true))} aria-label={t('tabs.lyrics')} title={t('tabs.lyrics')}>
                 <Mic2 className="size-5" aria-hidden />
               </button>
             )}
-            <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label={t('tabs.queue')} title={t('tabs.queue')}>
+            <button type="button" className="icon-btn icon-btn-sm max-2xl:hidden" onClick={open} aria-label={t('tabs.queue')} title={t('tabs.queue')}>
               <ListMusic className="size-5" aria-hidden />
             </button>
             <SpeedMenu />
@@ -98,7 +98,7 @@ export function PlayerBar() {
             <MiniPlayerButton />
             <CastButton />
             <DevicePicker />
-            <VolumeControl className="hidden lg:flex" />
+            <VolumeControl className="hidden xl:flex shrink-0" />
             <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label={t('bar.fullscreen')} title={t('nowPlaying.title')}>
               <Maximize2 className="size-4" aria-hidden />
             </button>
