@@ -1,57 +1,74 @@
-# YouTube Music Player
+# YT Music Player
 
-Cliente web (PWA) para reproducir musica de YouTube Music. Interfaz moderna con React y TypeScript.
-Necesita el backend [yt-music-player-server](https://github.com/mateof/yt-music-player-server) **v1.1.0 o superior**.
+Cliente web instalable (PWA) para YouTube Music con tu propio servidor: biblioteca, podcasts, descargas al
+servidor, modo sin conexión y apps Subsonic. React + TypeScript, interfaz con temas y efectos.
+Necesita el backend [yt-music-player-server](https://github.com/mateof/yt-music-player-server) **v1.2.0 o superior**.
 
-## Demo
+**Demo:** [https://mateof.github.io/yt-music-player/](https://mateof.github.io/yt-music-player/)
 
-[https://mateof.github.io/yt-music-player/](https://mateof.github.io/yt-music-player/)
+| Escritorio | Móvil |
+|---|---|
+| ![Inicio](public/screenshots/wide-home.png) | ![Ahora suena](public/screenshots/narrow-now-playing.png) |
+
+## Diseño
+
+- **Temas**: modo Sistema / Claro / Oscuro y paletas YT Rojo, Océano, Bosque, Atardecer, Violeta, Rosa,
+  **AMOLED negro** y **Alto contraste**. Sin parpadeo al cargar (script mínimo en `index.html`).
+- **Color dinámico**: tiñe la interfaz con el color dominante de la carátula que suena.
+- Barra lateral en escritorio y barra de pestañas en móvil, cabecera con cristal que se compacta al hacer scroll
+  (scroll-driven animations), reproductor flotante con *glassmorphism*.
+- **Ahora suena** a pantalla completa con fondo animado desenfocado de la carátula, letra sincronizada, cola,
+  ecualizador y **visualizador de audio**.
+- Transiciones entre vistas con **View Transitions**, animaciones escalonadas, skeletons, diálogos y menús
+  nativos (`<dialog>`, `popover`), toasts accesibles. Todo respeta `prefers-reduced-motion` y se puede
+  desactivar en Ajustes → Apariencia → Efectos visuales.
+- Tokens de diseño en CSS (`src/styles/tokens.css`, OKLCH + `light-dark()`), consumidos desde Tailwind.
+  Tipografías variables autoalojadas (Inter, Plus Jakarta Sans).
 
 ## Funcionalidades
 
-### Reproductor
-- Un unico reproductor para canciones de YouTube Music y archivos locales del servidor
-- Modo pantalla completa con pestañas **Reproduciendo / Cola / Letra**
-- Cola de reproduccion completa:
-  - Al pulsar una cancion, la lista en la que esta (busqueda, playlist, album, podcast, canal...) pasa a ser la cola
-  - **Reproducir a continuacion** y **Añadir a la cola** desde el menu de cada cancion
-  - Panel de cola: saltar a una cancion, subir/bajar, quitar y vaciar
-  - Aleatorio (conserva la cancion actual al activarlo y desactivarlo) y repetir: no / todo / una
-- La cola, la posicion, el volumen y los modos se guardan en el navegador y se restauran al volver
-- **Radio**: "Iniciar radio" crea una cola de canciones similares
-- **Letras** con resaltado de la linea actual cuando la letra esta sincronizada (pulsa una linea para saltar)
-- **Me gusta** desde el reproductor (requiere sesion de YouTube Music)
-- **Temporizador de apagado**: 15/30/45/60 min o al acabar la cancion
-- Los episodios de podcast (y cualquier audio de mas de 10 min) **recuerdan por donde ibas**
-- La siguiente cancion de la cola se prepara en el servidor por adelantado para que arranque al instante
-- Controles del sistema (Media Session): pantalla de bloqueo, auriculares, teclas multimedia, caratula
-- **Atajos de teclado**:
+### Reproducción
+- Un único reproductor para canciones de YouTube Music y pistas del servidor
+- **Normalización de volumen** (datos de YouTube Music), **crossfade** de 0–12 s y **reproducción sin huecos**
+- **Ecualizador de 10 bandas** con presets (Plano, Graves, Agudos, Voz, Rock, Pop, Electrónica, Acústico)
+- **Saltar partes no musicales** (SponsorBlock)
+- **Enviar a Chromecast / AirPlay** (Remote Playback API)
+- Cola completa: reproducir a continuación, añadir, reordenar arrastrando o con botones/Alt+↑↓, quitar, vaciar
+  y **guardar la cola como playlist**
+- Radio, letras sincronizadas, Me gusta, temporizador de apagado, controles del sistema (Media Session)
+- **Continuar en otro dispositivo**: cola, posición e historial se sincronizan con el servidor
+- **Scrobbling** a ListenBrainz y Last.fm
 
-  | Tecla | Accion |
-  |-------|--------|
-  | Espacio / K | Reproducir / pausar |
-  | ← / → | Retroceder / avanzar 10 s |
-  | Shift + ← / → | Anterior / siguiente |
-  | ↑ / ↓ | Volumen |
-  | M | Silenciar |
+| Tecla | Acción |
+|-------|--------|
+| Espacio / K | Reproducir / pausar |
+| ← / → | −/+ 10 s |
+| Mayús + ← / → | Anterior / siguiente |
+| ↑ / ↓ | Volumen |
+| M | Silenciar |
 
-### Exploracion
-- Busqueda de canciones, podcasts y episodios
-- Paginas de **artista** (canciones populares, albumes, singles) y de **album**
-- Nombres de artista y album clicables en cada cancion
+### Descubrir
+- **Búsqueda unificada** con sugerencias en vivo: mejor resultado, canciones, artistas, álbumes, playlists,
+  vídeos, podcasts y episodios (con filtros)
+- **Explorar**: novedades, tendencias, estados de ánimo y géneros, **listas de éxitos** por país
+- Páginas de artista, álbum, playlist, podcast y canal
 
-### Biblioteca de usuario
-- Playlists del usuario y canciones que me gustan (carga rapida de las primeras 100 y el resto en segundo plano)
-- Crear playlists, añadir canciones y **quitar canciones** de una playlist
-- **Descargar al servidor** una playlist entera o **Sincronizar** (descarga solo lo nuevo), en segundo plano
-  con progreso, cancelacion y notificacion al terminar (icono de nube en la cabecera)
+### Biblioteca
+- Playlists, Me gusta, **historial de YouTube Music** y "Escuchado recientemente" (en tu servidor)
+- Crear, **editar** (título, descripción, privacidad), **reordenar** y eliminar playlists; quitar canciones
 
-### Podcasts y canales
-- Podcasts y canales suscritos, episodios con scroll infinito
+### Servidor
+- **Descargar al servidor** o **sincronizar** playlists (solo lo nuevo), con progreso
+- **Programaciones**: descargas periódicas de playlists y de los últimos episodios de podcasts, con
+  notificaciones por ntfy/Telegram
+- Descargas locales con etiquetas ID3 y carátulas; ZIP; borrar
+- **Apps Subsonic** (Symfonium, Feishin, DSub, Substreamer, Amperfy…): Ajustes → Apps de música
+- **Multiusuario**: cada usuario con su token, su sesión de YouTube Music, historial y scrobbling
+- Aviso cuando caducan las cookies de YouTube Music; menú de cuenta con desconexión confirmada y "Deshacer"
 
-### Archivos locales (en el servidor)
-- Ver, reproducir, descargar (individual o ZIP) y eliminar
-- **Guardar sin conexion**: guarda pistas o playlists enteras en el dispositivo para escucharlas sin red
+### Sin conexión
+- Guarda canciones de YouTube o pistas del servidor en el dispositivo y reprodúcelas sin red
+  (vista **Sin conexión** con espacio usado y borrado)
 
 ## Conectar YouTube Music (cookies)
 
@@ -72,56 +89,45 @@ superior, se puede restaurar la sesion anterior.
 
 ## Instalar como app (PWA)
 
-La web se puede instalar en movil o escritorio ("Añadir a pantalla de inicio" / icono de instalar en la barra
-de direcciones). Se actualiza sola al publicarse una nueva version. Las miniaturas se guardan en cache y las
-pistas locales marcadas como "Guardar sin conexion" se pueden reproducir sin red.
+- Botón **Instalar app** en la cabecera y en Ajustes → App (Chrome/Edge en escritorio y Android).
+- iPhone/iPad: Safari → Compartir → **Añadir a pantalla de inicio**. Safari en Mac: Archivo → Añadir al Dock.
+- Firefox de escritorio no permite instalar webs.
+- Accesos directos (Buscar, Biblioteca, Descargas, Explorar), capturas para la instalación enriquecida, ventana
+  sin bordes (`window-controls-overlay`) y *share target*: en Android, **Cookie-Editor → Compartir →
+  YT Music Player** abre el login con las cookies pegadas.
+- `npm run check:pwa` valida el manifest, iconos, capturas y service worker del build (se ejecuta en CI).
 
-## Configuracion
+## Configuración
 
-En Ajustes (icono de engranaje):
+Ajustes → Conexión:
 
-- **URL del backend**, p.ej. `http://192.168.1.100:8000`.
-- **Token de acceso**: si el servidor tiene definida la variable `API_TOKEN`, introduce aqui el mismo valor.
-  Se envia en la cabecera `X-API-Key` (y como `api_key` en las URL de audio y descarga).
-- En "Acerca de" se muestran la version del frontend, la del backend y la de yt-dlp.
+- **URL del servidor**, p. ej. `https://musica.midominio.com`.
+- **Token de acceso**: el `API_TOKEN` del servidor (administrador) o el token de tu usuario.
 
 ### HTTPS y contenido mixto
 
-Si abres el frontend desde GitHub Pages (`https://...`) el navegador **bloquea** las peticiones a un backend
-`http://...` (contenido mixto). Opciones:
-
-1. Publicar el backend con HTTPS (proxy inverso con certificado, p.ej. Nginx Proxy Manager, Caddy, Traefik o
-   un tunel de Cloudflare/Tailscale).
-2. Servir el frontend tambien por HTTP en tu red (`npm run build` y servir `dist/`).
-
-La app avisa en Ajustes y en la cabecera cuando detecta esta situacion.
-
-## Requisitos
-
-- Node.js 18+ (CI usa Node 20)
-- Backend API v1.1.0+
+Desde GitHub Pages (`https://…`) el navegador bloquea un backend `http://…`. Publica el backend con HTTPS
+(Caddy, Traefik, Nginx Proxy Manager, Cloudflare/Tailscale) o sirve `dist/` por HTTP en tu red.
 
 ## Desarrollo
 
 ```bash
 npm install
-npm run dev      # http://localhost:5174/yt-music-player/
-npm run build    # tsc + vite build -> dist/
+npm run dev        # http://localhost:5174/yt-music-player/
+npm run build      # tsc + vite build -> dist/
+npm run check:pwa  # tras el build
 ```
 
 ## Versiones y despliegue
 
-- Cada pull request ejecuta el workflow `CI` (instalacion + type-check + build).
-- Al mezclar en `main`, `Deploy to GitHub Pages` publica la web y, si la version de `package.json` es nueva,
-  crea el tag `v<version>` y la GitHub Release con notas generadas. Si la version ya existia, solo despliega
-  y deja un aviso: sube la version en `package.json` para publicar una release nueva.
+- Cada PR ejecuta `CI` (type-check, build y comprobación PWA).
+- Al mezclar en `main`, `Deploy to GitHub Pages` publica la web y, si la versión de `package.json` es nueva,
+  crea el tag `v<versión>` y la GitHub Release.
 
-## Tecnologias
+## Tecnologías
 
-- React 18, TypeScript, Vite, Tailwind CSS
-- React Router (HashRouter, compatible con GitHub Pages)
-- Axios
-- vite-plugin-pwa (Workbox)
+React 18, TypeScript, Vite, Tailwind CSS (sobre tokens CSS), React Router (HashRouter), Axios,
+vite-plugin-pwa (service worker propio con Workbox), lucide-react.
 
 ## Licencia
 

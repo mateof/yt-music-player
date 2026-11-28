@@ -24,6 +24,9 @@ jobs:
       - name: Type-check and build
         run: npm run build
 
+      - name: Check PWA installability (manifest, icons, screenshots, service worker)
+        run: npm run check:pwa
+
   extension:
     runs-on: ubuntu-latest
     steps:
