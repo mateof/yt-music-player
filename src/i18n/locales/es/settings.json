@@ -32,7 +32,11 @@
     "app": "App",
     "server": "Servidor",
     "user": "Usuario",
-    "adminSuffix": "(admin)"
+    "adminSuffix": "(admin)",
+    "ytdlpNew": "Nueva versión: {{version}}",
+    "ytdlpUpdate": "Actualizar",
+    "ytdlpUpToDate": "Al día",
+    "ytdlpManage": "Ver y actualizar"
   },
   "appearance": {
     "description": "Idioma, tema, colores y efectos visuales.",
