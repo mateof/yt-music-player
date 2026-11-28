@@ -6,6 +6,7 @@ import { Player } from './components/Player'
 import { Settings } from './components/Settings'
 import { PodcastView } from './components/PodcastView'
 import { LoginModal } from './components/LoginModal'
+import { AccountMenu } from './components/AccountMenu'
 import { LibraryView } from './components/LibraryView'
 import { UserPlaylistView } from './components/UserPlaylistView'
 import { LocalPlaylistsView } from './components/LocalPlaylistsView'
@@ -21,7 +22,7 @@ import { DownloadsView } from './components/DownloadsView'
 import { Spinner } from './components/Spinner'
 import { UiApi, UiContext } from './context/UiContext'
 import { JobsProvider, useJobs } from './context/JobsContext'
-import { Job, Song, SearchType, searchSongs, getHome, getBackendUrl, getAuthStatus, logout, isMixedContent } from './services/api'
+import { Job, Song, SearchType, searchSongs, getHome, getBackendUrl, getAuthStatus, isMixedContent } from './services/api'
 
 // Vista de Home/Search
 function HomeView({ onPodcastClick }: { onPodcastClick: (podcastId: string) => void }) {
@@ -252,15 +253,10 @@ function App() {
     checkAuth()
   }
 
-  const handleLogout = async () => {
-    try {
-      await logout()
-      setIsAuthenticated(false)
-      if (location.pathname.startsWith('/library') || location.pathname.startsWith('/podcasts')) {
-        navigate('/')
-      }
-    } catch {
-      notify('No se pudo cerrar la sesion', 'error')
+  const handleLoggedOut = () => {
+    setIsAuthenticated(false)
+    if (location.pathname.startsWith('/library') || location.pathname.startsWith('/podcasts')) {
+      navigate('/')
     }
   }
 
@@ -323,19 +319,13 @@ function App() {
                   </button>
 
                   {!checkingAuth && (
-                    isAuthenticated ? (
-                      <button onClick={handleLogout} className="p-2 text-green-400 hover:text-green-300 transition-colors" title="Cerrar sesion" aria-label="Cerrar sesion">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5.121 17.804A13.937 13.937 0 0112 16c2.5 0 4.847.655 6.879 1.804M15 10a3 3 0 11-6 0 3 3 0 016 0zm6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                      </button>
-                    ) : (
-                      <button onClick={() => setShowLogin(true)} className="p-2 text-gray-400 hover:text-white transition-colors" title="Iniciar sesion" aria-label="Iniciar sesion">
-                        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                        </svg>
-                      </button>
-                    )
+                    <AccountMenu
+                      isAuthenticated={isAuthenticated}
+                      onLogin={() => setShowLogin(true)}
+                      onLoggedOut={handleLoggedOut}
+                      onRestored={checkAuth}
+                      notify={notify}
+                    />
                   )}
 
                   <button onClick={() => setShowSettings(true)} className="p-2 text-gray-400 hover:text-white transition-colors" title="Configuracion" aria-label="Configuracion">

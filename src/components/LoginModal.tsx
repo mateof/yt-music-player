@@ -62,11 +62,26 @@ export function LoginModal({ isOpen, onClose, onSuccess }: LoginModalProps) {
           </ol>
 
           <p className="font-semibold mb-2">Opcion 2: Copiar Headers (si lo anterior no funciona)</p>
-          <ol className="list-decimal list-inside space-y-1 text-gray-400">
+          <ol className="list-decimal list-inside space-y-1 text-gray-400 mb-4">
             <li>En DevTools → <strong>Network</strong> → Recarga la pagina (F5)</li>
             <li>Filtra por <code className="bg-gray-600 px-1 rounded">browse</code></li>
             <li>Clic en una solicitud → <strong>Request Headers</strong> → Copiar todo</li>
           </ol>
+
+          <details className="mb-3">
+            <summary className="font-semibold cursor-pointer">Desde el movil (Android)</summary>
+            <ol className="list-decimal list-inside space-y-1 text-gray-400 mt-2">
+              <li>Instala <strong>Firefox</strong> y en Complementos añade <strong>Cookie-Editor</strong></li>
+              <li>Abre music.youtube.com en Firefox e inicia sesion</li>
+              <li>Menu → Complementos → Cookie-Editor → <strong>Export</strong> → JSON (se copia al portapapeles)</li>
+              <li>Vuelve aqui y pegalo en el cuadro de abajo</li>
+            </ol>
+          </details>
+
+          <p className="text-xs text-gray-400">
+            Consejo: inicia sesion en una <strong>ventana privada/incognito</strong>, copia las cookies y cierra la
+            ventana <strong>sin cerrar sesion</strong>. Asi el navegador no las renueva y duran mucho mas.
+          </p>
         </div>
 
         <div className="mb-4">
