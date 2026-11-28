@@ -1,1 +1,115 @@
-{}
+{
+  "eyebrow": "Cola colaborativa",
+  "unsupported": {
+    "title": "O servidor non admite o modo festa",
+    "body": "Actualiza o servidor á versión 1.3.0 ou posterior para crear festas con cola colaborativa."
+  },
+  "host": {
+    "title": "Modo festa",
+    "subtitle": "Os teus convidados propoñen e votan cancións desde o móbil; ti reprodúcelas.",
+    "created": "Festa creada. Comparte o código ou o QR cos teus convidados.",
+    "guests_one": "{{count}} convidado",
+    "guests_other": "{{count}} convidados",
+    "startAutoplay": "Reproducir a cola",
+    "stopAutoplay": "Pausar o avance automático",
+    "end": "Rematar a festa",
+    "autoplayHint": "Avance automático activado: cando remate cada canción soará a máis votada da cola.",
+    "autoplayOn": "Reproducindo a cola da festa",
+    "waitingForTracks": "A cola está baleira: comezará en canto alguén propoña unha canción.",
+    "invite": "Convida os teus amigos",
+    "qrLoading": "Xerando o código QR",
+    "qrAlt": "Código QR coa ligazón de convite á festa",
+    "code": "Código da festa",
+    "codeSpoken": "Código {{code}}",
+    "link": "Ligazón de convite",
+    "copyLink": "Copiar a ligazón",
+    "share": "Compartir",
+    "linkCopied": "Ligazón copiada no portapapeis",
+    "copyFailed": "Non se puido copiar a ligazón",
+    "shareText": "Únete á festa «{{name}}» e propón cancións",
+    "localServerWarning": "O servidor está en localhost: os convidados non poderán abrir a ligazón desde outro dispositivo. Usa o enderezo de rede ou público do servidor.",
+    "ended": "Festa rematada",
+    "endConfirmTitle": "Queres rematar a festa?",
+    "endConfirmBody": "Borrarase a cola e os convidados xa non poderán propor nin votar cancións."
+  },
+  "create": {
+    "title": "Crear unha festa",
+    "description": "Xérase un código de 6 caracteres; a festa caduca tras 24 horas sen actividade.",
+    "name": "Nome da festa",
+    "namePlaceholder": "Festa de {{user}}",
+    "defaultHost": "casa",
+    "allowSearch": "Os convidados poden buscar cancións",
+    "allowSearchHint": "As buscas usan a túa conta de YouTube Music.",
+    "maxPerGuest": "Cancións por convidado",
+    "maxPerGuestHint": "Máximo de cancións na cola que pode propor cada convidado (1-100).",
+    "submit": "Crear a festa"
+  },
+  "nowPlaying": {
+    "title": "Soando agora",
+    "none": "Aínda non soa nada."
+  },
+  "queue": {
+    "title": "Cola",
+    "count_one": "{{count}} canción",
+    "count_other": "{{count}} cancións",
+    "emptyHost": "Ninguén propuxo cancións aínda. Comparte a ligazón para comezar.",
+    "emptyGuest": "A cola está baleira. Propón a primeira canción!",
+    "addedBy": "proposta por {{name}}",
+    "votes_one": "{{count}} voto",
+    "votes_other": "{{count}} votos",
+    "remove": "Quitar «{{title}}» da cola",
+    "removeShort": "Quitar",
+    "voteGroup": "Votar «{{title}}»",
+    "voteUp": "Gústame",
+    "voteDown": "Non me gusta"
+  },
+  "guest": {
+    "documentTitle": "Festa {{name}}",
+    "title": "Festa",
+    "eyebrow": "Estás nunha festa",
+    "invalidTitle": "Ligazón non válida",
+    "invalidBody": "Á ligazón fáltalle o código da festa ou o enderezo do servidor. Pídelle ao anfitrión que cha volva enviar.",
+    "endedTitle": "Esta festa rematou",
+    "endedBody": "O anfitrión pechouna ou caducou por inactividade.",
+    "mixedContent": "Esta páxina usa HTTPS e o servidor da festa HTTP: o navegador bloqueará a conexión.",
+    "rateLimited": "Demasiadas peticións seguidas. Agarda uns segundos.",
+    "reconnecting": "Sen conexión coa festa. Tentando de novo…",
+    "footer": "Só o anfitrión reproduce a música. Ti propós e votas.",
+    "hello": "Ola, {{name}}",
+    "myCount_one": "{{count}} de {{max}} proposta",
+    "myCount_other": "{{count}} de {{max}} propostas",
+    "changeName": "Cambiar de nome"
+  },
+  "join": {
+    "title": "Únete á festa",
+    "description": "Escolle un nome para que os demais saiban quen propón cada canción.",
+    "name": "O teu nome",
+    "submit": "Entrar"
+  },
+  "search": {
+    "title": "Propor unha canción",
+    "label": "Buscar cancións",
+    "placeholder": "Canción ou artista",
+    "submit": "Buscar",
+    "resultsCount_one": "{{count}} resultado",
+    "resultsCount_other": "{{count}} resultados",
+    "noResults": "Sen resultados.",
+    "disabled": "O anfitrión desactivou a busca para os convidados.",
+    "proposed": "«{{title}}» engadida á cola",
+    "alreadyIn": "«{{title}}» xa está na cola",
+    "proposeTitle": "Propor «{{title}}»",
+    "inQueue": "Na cola",
+    "propose": "Propor"
+  },
+  "errors": {
+    "next": "Non se puido obter a seguinte canción da festa",
+    "remove": "Non se puido quitar a canción",
+    "create": "Non se puido crear a festa",
+    "end": "Non se puido rematar a festa",
+    "load": "Non se puido cargar a festa",
+    "join": "Non se puido entrar na festa",
+    "vote": "Non se puido rexistrar o voto",
+    "search": "Non se puido buscar",
+    "propose": "Non se puido propor a canción"
+  }
+}
