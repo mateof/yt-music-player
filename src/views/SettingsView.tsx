@@ -1,7 +1,8 @@
 import { ReactNode, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import {
-  AppWindow, Bell, CheckCircle2, Copy, Eye, EyeOff, HardDrive, Laptop, Link2, LogIn, Music4, Palette, Plug, RefreshCw, Server, Smartphone, Sparkles, Unplug,
+  AppWindow, Bell, CheckCircle2, Copy, Eye, EyeOff, HardDrive, Languages, Laptop, Link2, LogIn, Music4, Palette, Plug, RefreshCw, Server, Smartphone, Sparkles, Unplug,
 } from 'lucide-react'
 import {
   CacheStats, NotificationSettings, ScrobblingSettings, ServerSettings, SubsonicInfo,
@@ -19,25 +20,27 @@ import { PageTitle, Slider, Spinner, Switch, copyText } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { ConnectSettings } from '../features/connect/ConnectSettings'
-import { MonitorSpeaker } from 'lucide-react'
-import { KeyRound, Rss } from 'lucide-react'
+import { KeyRound, MonitorSpeaker, Rss } from 'lucide-react'
 import { PasskeyLogin } from '../features/passkeys/PasskeyLogin'
 import { PasskeySettings } from '../features/passkeys/PasskeySettings'
 import { FeedSettings } from '../features/feeds/FeedSettings'
+import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { LANGUAGES, Language, setLanguage } from '../i18n'
 
+// La etiqueta de cada sección es la clave `settings:sections.<id>`
 const SECTIONS = [
-  { id: 'connection', label: 'Conexión', icon: Server },
-  { id: 'appearance', label: 'Apariencia', icon: Palette },
-  { id: 'playback', label: 'Reproducción', icon: Music4 },
-  { id: 'youtube', label: 'YouTube Music', icon: Plug },
-  { id: 'scrobbling', label: 'Scrobbling', icon: Sparkles },
-  { id: 'subsonic', label: 'Apps de música', icon: Link2 },
-  { id: 'app', label: 'App', icon: AppWindow },
-  { id: 'connect', label: 'Connect', icon: MonitorSpeaker, feature: 'connect' },
-  { id: 'passkeys', label: 'Passkeys', icon: KeyRound, feature: 'passkeys' },
-  { id: 'feeds', label: 'RSS y M3U', icon: Rss, feature: 'feeds' },
-  { id: 'server', label: 'Servidor', icon: HardDrive, admin: true },
-  { id: 'notifications', label: 'Notificaciones', icon: Bell, admin: true },
+  { id: 'connection', icon: Server },
+  { id: 'appearance', icon: Palette },
+  { id: 'playback', icon: Music4 },
+  { id: 'youtube', icon: Plug },
+  { id: 'scrobbling', icon: Sparkles },
+  { id: 'subsonic', icon: Link2 },
+  { id: 'app', icon: AppWindow },
+  { id: 'connect', icon: MonitorSpeaker, feature: 'connect' },
+  { id: 'passkeys', icon: KeyRound, feature: 'passkeys' },
+  { id: 'feeds', icon: Rss, feature: 'feeds' },
+  { id: 'server', icon: HardDrive, admin: true },
+  { id: 'notifications', icon: Bell, admin: true },
 ] as const
 
 function Card({ id, title, description, children, icon: Icon }: { id: string; title: string; description?: ReactNode; children: ReactNode; icon: typeof Server }) {
@@ -63,6 +66,7 @@ function ConnectionSection() {
   const [showToken, setShowToken] = useState(false)
   const [testing, setTesting] = useState(false)
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null)
+  const { t } = useTranslation('settings')
 
   const test = async () => {
     setTesting(true)
@@ -74,35 +78,35 @@ function ConnectionSection() {
     setBackendUrl(url)
     setApiToken(token)
     app.refreshBackend()
-    toast('Conexión guardada', 'success')
+    toast(t('connection.saved'), 'success')
   }
 
   return (
-    <Card id="connection" title="Conexión" icon={Server} description="Servidor backend (yt-music-player-server) y token de acceso.">
+    <Card id="connection" title={t('sections.connection')} icon={Server} description={t('connection.description')}>
       <form onSubmit={save} className="space-y-4">
         <div>
-          <label htmlFor="s-url" className="label">URL del servidor</label>
-          <input id="s-url" className="input" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://musica.midominio.com" required />
-          {isMixedContent(url) && <p className="hint text-warning">Esta página es HTTPS y la URL es HTTP: el navegador bloqueará las peticiones. Usa HTTPS (proxy inverso).</p>}
+          <label htmlFor="s-url" className="label">{t('connection.url')}</label>
+          <input id="s-url" className="input" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t('connection.urlPlaceholder')} required />
+          {isMixedContent(url) && <p className="hint text-warning">{t('connection.mixedContent')}</p>}
         </div>
         <div>
-          <label htmlFor="s-token" className="label">Token de acceso</label>
+          <label htmlFor="s-token" className="label">{t('connection.token')}</label>
           <div className="flex gap-2">
-            <input id="s-token" className="input font-mono" type={showToken ? 'text' : 'password'} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" placeholder="Vacío si el servidor no usa API_TOKEN" />
-            <button type="button" className="icon-btn" onClick={() => setShowToken(!showToken)} aria-label={showToken ? 'Ocultar token' : 'Mostrar token'} aria-pressed={showToken}>{showToken ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}</button>
+            <input id="s-token" className="input font-mono" type={showToken ? 'text' : 'password'} value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" placeholder={t('connection.tokenPlaceholder')} />
+            <button type="button" className="icon-btn" onClick={() => setShowToken(!showToken)} aria-label={showToken ? t('connection.hideToken') : t('connection.showToken')} aria-pressed={showToken}>{showToken ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}</button>
           </div>
         </div>
         {result && <p role="status" className={`text-sm ${result.ok ? 'text-success' : 'text-danger'}`}>{result.message}</p>}
         <PasskeyLogin url={url} onToken={setToken} />
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn btn-secondary" onClick={test} disabled={testing}>{testing && <Spinner className="size-4" />} Probar conexión</button>
-          <button type="submit" className="btn btn-primary">Guardar</button>
+          <button type="button" className="btn btn-secondary" onClick={test} disabled={testing}>{testing && <Spinner className="size-4" />} {t('connection.test')}</button>
+          <button type="submit" className="btn btn-primary">{t('save')}</button>
         </div>
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-sm">
-          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">App</dt><dd className="font-semibold">v{__APP_VERSION__}</dd></div>
-          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">Servidor</dt><dd className="font-semibold">{app.health ? `v${app.health.version}` : '—'}</dd></div>
+          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">{t('connection.app')}</dt><dd className="font-semibold">v{__APP_VERSION__}</dd></div>
+          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">{t('connection.server')}</dt><dd className="font-semibold">{app.health ? `v${app.health.version}` : '—'}</dd></div>
           <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">yt-dlp</dt><dd className="font-semibold truncate">{app.health?.ytdlp_version ?? '—'}</dd></div>
-          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">Usuario</dt><dd className="font-semibold truncate">{app.me?.name ?? '—'}{app.me?.is_admin ? ' (admin)' : ''}</dd></div>
+          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">{t('connection.user')}</dt><dd className="font-semibold truncate">{app.me?.name ?? '—'}{app.me?.is_admin ? ` ${t('connection.adminSuffix')}` : ''}</dd></div>
         </dl>
       </form>
     </Card>
@@ -111,46 +115,62 @@ function ConnectionSection() {
 
 // ---------- Apariencia ----------
 function AppearanceSection() {
-  const t = useTheme()
-  const sysLabel = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'oscuro' : 'claro'
+  const theme = useTheme()
+  const { t, i18n } = useTranslation('settings')
+  const sysLabel = window.matchMedia('(prefers-color-scheme: dark)').matches ? t('appearance.darkLower') : t('appearance.lightLower')
   const schemes: Array<{ id: ColorScheme; label: string; icon: typeof Laptop }> = [
-    { id: 'system', label: `Sistema (ahora ${sysLabel})`, icon: Laptop },
-    { id: 'light', label: 'Claro', icon: Palette },
-    { id: 'dark', label: 'Oscuro', icon: Palette },
+    { id: 'system', label: t('appearance.system', { current: sysLabel }), icon: Laptop },
+    { id: 'light', label: t('appearance.light'), icon: Palette },
+    { id: 'dark', label: t('appearance.dark'), icon: Palette },
   ]
+  const changeLanguage = (lng: Language) => {
+    setLanguage(lng).catch(() => toast(t('appearance.languageFailed'), 'error'))
+  }
   return (
-    <Card id="appearance" title="Apariencia" icon={Palette} description="Tema, colores y efectos visuales.">
+    <Card id="appearance" title={t('sections.appearance')} icon={Palette} description={t('appearance.description')}>
+      <fieldset className="mb-5">
+        <legend className="label inline-flex items-center gap-1.5"><Languages className="size-4" aria-hidden /> {t('appearance.language')}</legend>
+        <p className="text-xs text-muted -mt-1 mb-2">{t('appearance.languageHint')}</p>
+        <div className="flex flex-wrap gap-2">
+          {LANGUAGES.map((l) => (
+            <label key={l.code} lang={l.intl} className="chip cursor-pointer has-[:checked]:bg-fg has-[:checked]:text-bg has-[:checked]:border-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
+              <input type="radio" name="language" className="sr-only" checked={i18n.language === l.code} onChange={() => changeLanguage(l.code)} />
+              {l.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <fieldset>
-        <legend className="label">Modo</legend>
+        <legend className="label">{t('appearance.mode')}</legend>
         <div className="flex flex-wrap gap-2">
           {schemes.map((s) => (
             <label key={s.id} className="chip cursor-pointer has-[:checked]:bg-fg has-[:checked]:text-bg has-[:checked]:border-fg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent">
-              <input type="radio" name="scheme" className="sr-only" checked={t.scheme === s.id} onChange={() => t.setScheme(s.id)} />
+              <input type="radio" name="scheme" className="sr-only" checked={theme.scheme === s.id} onChange={() => theme.setScheme(s.id)} />
               {s.label}
             </label>
           ))}
         </div>
       </fieldset>
       <fieldset className="mt-5">
-        <legend className="label">Tema de color</legend>
+        <legend className="label">{t('appearance.colorTheme')}</legend>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {THEMES.map((th) => (
-            <label key={th.id} className={`relative flex items-center gap-3 rounded-2xl border p-3 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${t.theme === th.id && !t.dynamic ? 'border-accent bg-accent/10' : 'border-line/60 hover:bg-surface2'}`}>
-              <input type="radio" name="theme" className="sr-only" checked={t.theme === th.id && !t.dynamic} onChange={() => { t.setTheme(th.id); t.setDynamic(false) }} />
+            <label key={th.id} className={`relative flex items-center gap-3 rounded-2xl border p-3 cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent ${theme.theme === th.id && !theme.dynamic ? 'border-accent bg-accent/10' : 'border-line/60 hover:bg-surface2'}`}>
+              <input type="radio" name="theme" className="sr-only" checked={theme.theme === th.id && !theme.dynamic} onChange={() => { theme.setTheme(th.id); theme.setDynamic(false) }} />
               <span className="size-8 rounded-full shrink-0 shadow-soft" style={{ background: th.swatch }} aria-hidden />
               <span className="min-w-0">
-                <span className="block text-sm font-semibold">{th.name}</span>
-                {th.description && <span className="block text-[11px] text-muted leading-tight">{th.description}</span>}
+                <span className="block text-sm font-semibold">{t(`themes.${th.id}`)}</span>
+                {(th.id === 'amoled' || th.id === 'contrast') && <span className="block text-[11px] text-muted leading-tight">{t(`themeDescriptions.${th.id}`)}</span>}
               </span>
-              {t.theme === th.id && !t.dynamic && <CheckCircle2 className="absolute top-2 right-2 size-4 text-accent" aria-hidden />}
+              {theme.theme === th.id && !theme.dynamic && <CheckCircle2 className="absolute top-2 right-2 size-4 text-accent" aria-hidden />}
             </label>
           ))}
         </div>
       </fieldset>
       <div className="mt-4 divide-y divide-line/50">
-        <Switch checked={t.dynamic} onChange={t.setDynamic} label="Color dinámico" description="Tiñe la interfaz con el color de la carátula que suena." />
-        <Switch checked={t.effects} onChange={t.setEffects} label="Efectos visuales" description="Desenfoques, fondos animados y transiciones. Desactívalo en equipos lentos." />
-        <Switch checked={t.visualizer} onChange={t.setVisualizer} label="Visualizador de audio" description="Barras animadas en Ahora suena (requiere procesado de audio)." />
+        <Switch checked={theme.dynamic} onChange={theme.setDynamic} label={t('appearance.dynamic')} description={t('appearance.dynamicHint')} />
+        <Switch checked={theme.effects} onChange={theme.setEffects} label={t('appearance.effects')} description={t('appearance.effectsHint')} />
+        <Switch checked={theme.visualizer} onChange={theme.setVisualizer} label={t('appearance.visualizer')} description={t('appearance.visualizerHint')} />
       </div>
     </Card>
   )
@@ -159,27 +179,28 @@ function AppearanceSection() {
 // ---------- Reproducción ----------
 function PlaybackSection() {
   const [s, update] = useAudioSettings()
+  const { t } = useTranslation('settings')
   return (
-    <Card id="playback" title="Reproducción" icon={Music4} description="Calidad de escucha, transiciones y sincronización.">
+    <Card id="playback" title={t('sections.playback')} icon={Music4} description={t('playback.description')}>
       <div className="divide-y divide-line/50">
         <Switch
           checked={s.processing}
-          onChange={(v) => { update({ processing: v }); if (!v) toast('Recarga la página para desactivar del todo el procesado de audio', 'info') }}
-          label="Procesado de audio"
-          description={`Necesario para normalizar volumen por encima del 100 %, el ecualizador, el crossfade suave y el visualizador.${isIOS() ? ' En iPhone/iPad puede cortar el audio con la pantalla bloqueada.' : ''}`}
+          onChange={(v) => { update({ processing: v }); if (!v) toast(t('playback.processingReload'), 'info') }}
+          label={t('playback.processing')}
+          description={`${t('playback.processingHint')}${isIOS() ? ` ${t('playback.processingIos')}` : ''}`}
         />
-        <Switch checked={s.normalize} onChange={(v) => update({ normalize: v })} label="Normalizar volumen" description="Iguala el volumen entre canciones usando los datos de YouTube Music." />
+        <Switch checked={s.normalize} onChange={(v) => update({ normalize: v })} label={t('playback.normalize')} description={t('playback.normalizeHint')} />
         <div className="py-3">
-          <label htmlFor="xfade" className="block text-sm font-medium">Fundido entre canciones: <span className="text-accent">{s.crossfade ? `${s.crossfade} s` : 'desactivado'}</span></label>
-          <p className="text-xs text-muted mt-0.5 mb-2">Mezcla el final de una canción con el principio de la siguiente.</p>
-          <Slider id="xfade" min={0} max={12} step={1} value={s.crossfade} onChange={(v) => update({ crossfade: v })} label="Segundos de fundido" valueText={s.crossfade ? `${s.crossfade} segundos` : 'Desactivado'} accent className="max-w-sm" />
+          <label htmlFor="xfade" className="block text-sm font-medium">{t('playback.crossfade')} <span className="text-accent">{s.crossfade ? t('playback.seconds', { count: s.crossfade }) : t('playback.offLower')}</span></label>
+          <p className="text-xs text-muted mt-0.5 mb-2">{t('playback.crossfadeHint')}</p>
+          <Slider id="xfade" min={0} max={12} step={1} value={s.crossfade} onChange={(v) => update({ crossfade: v })} label={t('playback.crossfadeSeconds')} valueText={s.crossfade ? t('playback.secondsLong', { count: s.crossfade }) : t('playback.off')} accent className="max-w-sm" />
         </div>
-        <Switch checked={s.gapless} onChange={(v) => update({ gapless: v })} label="Reproducción sin huecos" description="Precarga la siguiente canción para empalmarla sin silencio." />
-        <Switch checked={s.sponsorBlock} onChange={(v) => update({ sponsorBlock: v })} label="Saltar partes no musicales" description="Usa SponsorBlock para saltar intros habladas y otras partes sin música en vídeos." />
-        <Switch checked={s.syncServer} onChange={(v) => update({ syncServer: v })} label="Sincronizar con el servidor" description="Guarda posiciones de podcasts, historial y cola para continuar en otro dispositivo." />
+        <Switch checked={s.gapless} onChange={(v) => update({ gapless: v })} label={t('playback.gapless')} description={t('playback.gaplessHint')} />
+        <Switch checked={s.sponsorBlock} onChange={(v) => update({ sponsorBlock: v })} label={t('playback.sponsorBlock')} description={t('playback.sponsorBlockHint')} />
+        <Switch checked={s.syncServer} onChange={(v) => update({ syncServer: v })} label={t('playback.sync')} description={t('playback.syncHint')} />
       </div>
       <div className="mt-4 pt-4 border-t border-line/50">
-        <h3 className="font-semibold mb-1">Ecualizador</h3>
+        <h3 className="font-semibold mb-1">{t('playback.equalizer')}</h3>
         <EqualizerPanel />
       </div>
     </Card>
@@ -190,23 +211,24 @@ function PlaybackSection() {
 function YouTubeSection() {
   const app = useApp()
   const [confirm, setConfirm] = useState(false)
+  const { t } = useTranslation('settings')
   const s = app.authStatus
   return (
-    <Card id="youtube" title="YouTube Music" icon={Plug} description="Sesión usada para tu biblioteca, Me gusta, historial y podcasts.">
+    <Card id="youtube" title={t('sections.youtube')} icon={Plug} description={t('youtube.description')}>
       <p className="text-sm">
-        Estado: <strong className={s?.authenticated ? 'text-success' : s?.expired ? 'text-warning' : 'text-muted'}>{s?.authenticated ? 'Conectado' : s?.expired ? 'Cookies caducadas' : 'Sin conectar'}</strong>
-        {s?.last_check && <span className="text-muted"> · comprobado {timeAgo(s.last_check)}</span>}
+        {t('youtube.status')} <strong className={s?.authenticated ? 'text-success' : s?.expired ? 'text-warning' : 'text-muted'}>{s?.authenticated ? t('youtube.connected') : s?.expired ? t('youtube.expired') : t('youtube.disconnected')}</strong>
+        {s?.last_check && <span className="text-muted"> · {t('youtube.checked', { when: timeAgo(s.last_check) })}</span>}
       </p>
       <div className="flex flex-wrap gap-2 mt-4">
-        <button type="button" className="btn btn-primary" onClick={app.requestLogin}><LogIn className="size-4" aria-hidden /> {s?.authenticated ? 'Actualizar cookies' : 'Conectar'}</button>
-        <button type="button" className="btn btn-secondary" onClick={async () => { const r = await app.checkCookies(); toast(r?.authenticated ? 'Las cookies son válidas' : 'Las cookies no funcionan', r?.authenticated ? 'success' : 'error') }}><RefreshCw className="size-4" aria-hidden /> Comprobar ahora</button>
-        {s?.authenticated && <button type="button" className="btn btn-danger" onClick={() => setConfirm(true)}><Unplug className="size-4" aria-hidden /> Desconectar</button>}
+        <button type="button" className="btn btn-primary" onClick={app.requestLogin}><LogIn className="size-4" aria-hidden /> {s?.authenticated ? t('youtube.updateCookies') : t('youtube.connect')}</button>
+        <button type="button" className="btn btn-secondary" onClick={async () => { const r = await app.checkCookies(); toast(r?.authenticated ? t('youtube.cookiesValid') : t('youtube.cookiesInvalid'), r?.authenticated ? 'success' : 'error') }}><RefreshCw className="size-4" aria-hidden /> {t('youtube.checkNow')}</button>
+        {s?.authenticated && <button type="button" className="btn btn-danger" onClick={() => setConfirm(true)}><Unplug className="size-4" aria-hidden /> {t('youtube.disconnect')}</button>}
       </div>
-      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} danger title="¿Desconectar YouTube Music?" confirmLabel="Desconectar" onConfirm={async () => {
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} danger title={t('youtube.disconnectConfirm')} confirmLabel={t('youtube.disconnect')} onConfirm={async () => {
         await app.logoutYt()
-        toast('YouTube Music desconectado', 'info')
+        toast(t('youtube.disconnectedToast'), 'info')
       }}>
-        Se borrarán las credenciales guardadas en el servidor.
+        {t('youtube.disconnectBody')}
       </ConfirmDialog>
     </Card>
   )
@@ -218,6 +240,7 @@ function ScrobblingSection() {
   const [error, setError] = useState<string | null>(null)
   const [lbToken, setLbToken] = useState('')
   const [busy, setBusy] = useState(false)
+  const { t } = useTranslation('settings')
 
   useEffect(() => {
     getScrobbling().then(setData).catch((e) => setError(getErrorMessage(e)))
@@ -227,7 +250,7 @@ function ScrobblingSection() {
     setBusy(true)
     try {
       setData(await saveScrobbling(changes))
-      toast('Scrobbling actualizado', 'success')
+      toast(t('scrobbling.updated'), 'success')
     } catch (e) {
       toast(getErrorMessage(e), 'error')
     } finally {
@@ -240,40 +263,40 @@ function ScrobblingSection() {
       const callback = `${window.location.origin}${window.location.pathname}?lastfm-callback=1`
       window.location.href = await getLastfmAuthUrl(callback)
     } catch (e) {
-      toast(getErrorMessage(e, 'No se pudo iniciar la conexión con Last.fm'), 'error')
+      toast(getErrorMessage(e, t('scrobbling.lastfmFailed')), 'error')
     }
   }
 
   return (
-    <Card id="scrobbling" title="Scrobbling" icon={Sparkles} description="Registra lo que escuchas en ListenBrainz o Last.fm (al pasar la mitad de la canción o 4 minutos).">
+    <Card id="scrobbling" title={t('sections.scrobbling')} icon={Sparkles} description={t('scrobbling.description')}>
       {error && <p className="text-sm text-danger">{error}</p>}
       {!data && !error && <Spinner />}
       {data && (
         <div className="grid md:grid-cols-2 gap-4">
           <div className="rounded-2xl border border-line/60 p-4">
             <h3 className="font-semibold">ListenBrainz</h3>
-            <p className="text-xs text-muted mt-0.5">{data.listenbrainz.configured ? 'Token configurado.' : 'Obtén tu token en listenbrainz.org/settings.'}</p>
+            <p className="text-xs text-muted mt-0.5">{data.listenbrainz.configured ? t('scrobbling.lbConfigured') : t('scrobbling.lbGetToken')}</p>
             <form className="flex gap-2 mt-3" onSubmit={(e) => { e.preventDefault(); save({ listenbrainz_token: lbToken, listenbrainz_enabled: true }); setLbToken('') }}>
-              <label htmlFor="lb-token" className="sr-only">Token de ListenBrainz</label>
-              <input id="lb-token" className="input font-mono text-xs" type="password" value={lbToken} onChange={(e) => setLbToken(e.target.value)} placeholder={data.listenbrainz.configured ? '•••••• (guardado)' : 'Token de usuario'} autoComplete="off" />
-              <button type="submit" className="btn btn-secondary shrink-0" disabled={busy || !lbToken}>Guardar</button>
+              <label htmlFor="lb-token" className="sr-only">{t('scrobbling.lbToken')}</label>
+              <input id="lb-token" className="input font-mono text-xs" type="password" value={lbToken} onChange={(e) => setLbToken(e.target.value)} placeholder={data.listenbrainz.configured ? t('savedPlaceholder') : t('scrobbling.userToken')} autoComplete="off" />
+              <button type="submit" className="btn btn-secondary shrink-0" disabled={busy || !lbToken}>{t('save')}</button>
             </form>
-            {data.listenbrainz.configured && <Switch checked={data.listenbrainz.enabled} onChange={(v) => save({ listenbrainz_enabled: v })} label="Enviar a ListenBrainz" />}
+            {data.listenbrainz.configured && <Switch checked={data.listenbrainz.enabled} onChange={(v) => save({ listenbrainz_enabled: v })} label={t('scrobbling.sendLb')} />}
           </div>
           <div className="rounded-2xl border border-line/60 p-4">
             <h3 className="font-semibold">Last.fm</h3>
             {!data.lastfm.available ? (
-              <p className="text-xs text-muted mt-1">No disponible: el administrador debe definir <code>LASTFM_API_KEY</code> y <code>LASTFM_API_SECRET</code> en el servidor.</p>
+              <p className="text-xs text-muted mt-1">{t('scrobbling.lastfmUnavailableBefore')} <code>LASTFM_API_KEY</code> {t('scrobbling.and')} <code>LASTFM_API_SECRET</code> {t('scrobbling.lastfmUnavailableAfter')}</p>
             ) : data.lastfm.configured ? (
               <>
-                <p className="text-xs text-muted mt-0.5">Conectado como <strong className="text-fg">{data.lastfm.username}</strong>.</p>
-                <Switch checked={data.lastfm.enabled} onChange={(v) => save({ lastfm_enabled: v })} label="Enviar a Last.fm" />
-                <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { await disconnectLastfm(); setData(await getScrobbling()) }}>Desconectar</button>
+                <p className="text-xs text-muted mt-0.5">{t('scrobbling.connectedAs')} <strong className="text-fg">{data.lastfm.username}</strong>.</p>
+                <Switch checked={data.lastfm.enabled} onChange={(v) => save({ lastfm_enabled: v })} label={t('scrobbling.sendLastfm')} />
+                <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { await disconnectLastfm(); setData(await getScrobbling()) }}>{t('scrobbling.disconnect')}</button>
               </>
             ) : (
               <>
-                <p className="text-xs text-muted mt-0.5">Te llevará a last.fm para autorizar la app y volverás aquí.</p>
-                <button type="button" className="btn btn-primary mt-3" onClick={connectLastfm}>Conectar con Last.fm</button>
+                <p className="text-xs text-muted mt-0.5">{t('scrobbling.lastfmRedirect')}</p>
+                <button type="button" className="btn btn-primary mt-3" onClick={connectLastfm}>{t('scrobbling.connectLastfm')}</button>
               </>
             )}
           </div>
@@ -290,10 +313,11 @@ function SubsonicSection() {
   const [error, setError] = useState<string | null>(null)
   const [show, setShow] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const { t } = useTranslation('settings')
 
   useEffect(() => {
-    getSubsonicInfo().then(setInfo).catch((e) => setError(getErrorMessage(e, 'El servidor no tiene API Subsonic')))
-  }, [app.backendUrl])
+    getSubsonicInfo().then(setInfo).catch((e) => setError(getErrorMessage(e, t('subsonic.unavailable'))))
+  }, [app.backendUrl, t])
 
   const serverUrl = info?.server_url_hint || app.backendUrl
   const Row = ({ label, value, secret = false }: { label: string; value: string; secret?: boolean }) => (
@@ -301,31 +325,31 @@ function SubsonicSection() {
       <p className="label">{label}</p>
       <div className="flex gap-2">
         <input readOnly className="input font-mono text-xs" type={secret && !show ? 'password' : 'text'} value={value} aria-label={label} onFocus={(e) => e.currentTarget.select()} />
-        {secret && <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? 'Ocultar contraseña' : 'Mostrar contraseña'} aria-pressed={show}>{show ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}</button>}
-        <button type="button" className="icon-btn" onClick={async () => toast((await copyText(value)) ? `${label} copiado` : 'No se pudo copiar')} aria-label={`Copiar ${label}`}><Copy className="size-5" aria-hidden /></button>
+        {secret && <button type="button" className="icon-btn" onClick={() => setShow(!show)} aria-label={show ? t('subsonic.hidePassword') : t('subsonic.showPassword')} aria-pressed={show}>{show ? <EyeOff className="size-5" aria-hidden /> : <Eye className="size-5" aria-hidden />}</button>}
+        <button type="button" className="icon-btn" onClick={async () => toast((await copyText(value)) ? t('subsonic.copied', { label }) : t('copyFailed'))} aria-label={t('subsonic.copyLabel', { label })}><Copy className="size-5" aria-hidden /></button>
       </div>
     </div>
   )
 
   return (
-    <Card id="subsonic" title="Apps de música (Subsonic)" icon={Link2} description="Escucha la biblioteca descargada en el servidor con apps como Symfonium, Feishin, DSub, Substreamer o Amperfy. Cada carpeta del servidor aparece como playlist.">
+    <Card id="subsonic" title={t('subsonic.title')} icon={Link2} description={t('subsonic.description')}>
       {error && <p className="text-sm text-muted">{error}</p>}
       {info && (
         <div className="space-y-3">
-          <Row label="Servidor" value={serverUrl} />
-          <Row label="Usuario" value={info.username} />
-          {info.password ? <Row label="Contraseña" value={info.password} secret /> : <p className="text-sm text-muted">{info.uses_token_as_password ? 'Usa tu token de acceso como contraseña.' : 'Genera una contraseña Subsonic para tu usuario.'}</p>}
-          <p className="hint">La contraseña Subsonic es distinta de tu token de API: las apps la envían en las URL, así tu token no queda expuesto.</p>
-          <button type="button" className="btn btn-secondary" onClick={() => (info.password ? setConfirm(true) : regenerateSubsonicPassword().then((p) => setInfo({ ...info, password: p })))}><RefreshCw className="size-4" aria-hidden /> {info.password ? 'Regenerar contraseña' : 'Generar contraseña'}</button>
+          <Row label={t('subsonic.server')} value={serverUrl} />
+          <Row label={t('subsonic.user')} value={info.username} />
+          {info.password ? <Row label={t('subsonic.password')} value={info.password} secret /> : <p className="text-sm text-muted">{info.uses_token_as_password ? t('subsonic.useToken') : t('subsonic.generateHint')}</p>}
+          <p className="hint">{t('subsonic.passwordHint')}</p>
+          <button type="button" className="btn btn-secondary" onClick={() => (info.password ? setConfirm(true) : regenerateSubsonicPassword().then((p) => setInfo({ ...info, password: p })))}><RefreshCw className="size-4" aria-hidden /> {info.password ? t('subsonic.regenerate') : t('subsonic.generate')}</button>
         </div>
       )}
-      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="¿Regenerar la contraseña Subsonic?" confirmLabel="Regenerar" onConfirm={async () => {
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title={t('subsonic.regenerateConfirm')} confirmLabel={t('subsonic.regenerateShort')} onConfirm={async () => {
         const p = await regenerateSubsonicPassword()
         setInfo((i) => i && { ...i, password: p })
         setShow(true)
-        toast('Contraseña regenerada: actualízala en tus apps', 'success')
+        toast(t('subsonic.regenerated'), 'success')
       }}>
-        La contraseña anterior dejará de funcionar en todas tus apps Subsonic.
+        {t('subsonic.regenerateBody')}
       </ConfirmDialog>
     </Card>
   )
@@ -334,23 +358,24 @@ function SubsonicSection() {
 // ---------- App (PWA) ----------
 function AppSection() {
   const { canInstall, standalone, install, platform } = usePwaInstall()
+  const { t } = useTranslation('settings')
   return (
-    <Card id="app" title="App" icon={AppWindow} description="Instálala para abrirla como una app, con controles multimedia del sistema y modo sin conexión.">
+    <Card id="app" title={t('sections.app')} icon={AppWindow} description={t('app.description')}>
       {standalone ? (
-        <p className="text-sm text-success inline-flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden /> Estás usando la app instalada.</p>
+        <p className="text-sm text-success inline-flex items-center gap-2"><CheckCircle2 className="size-4" aria-hidden /> {t('app.installed')}</p>
       ) : canInstall ? (
-        <button type="button" className="btn btn-primary" onClick={async () => { const r = await install(); toast(r === 'accepted' ? 'App instalada' : 'Instalación cancelada', r === 'accepted' ? 'success' : 'info') }}>
-          <Smartphone className="size-4" aria-hidden /> Instalar app
+        <button type="button" className="btn btn-primary" onClick={async () => { const r = await install(); toast(r === 'accepted' ? t('app.installedToast') : t('app.installCancelled'), r === 'accepted' ? 'success' : 'info') }}>
+          <Smartphone className="size-4" aria-hidden /> {t('app.install')}
         </button>
       ) : (
         <div className="text-sm text-muted space-y-1">
-          {platform === 'ios' && <p>En iPhone/iPad: pulsa <strong>Compartir</strong> → <strong>Añadir a pantalla de inicio</strong> en Safari.</p>}
-          {platform === 'safari-mac' && <p>En Safari para Mac: menú <strong>Archivo</strong> → <strong>Añadir al Dock</strong>.</p>}
-          {platform === 'firefox-desktop' && <p>Firefox de escritorio no permite instalar webs como apps; usa Chrome, Edge o Safari, o sigue usándola en el navegador.</p>}
-          {platform === 'other' && <p>Busca "Instalar app" o "Añadir a pantalla de inicio" en el menú de tu navegador.</p>}
+          {platform === 'ios' && <p>{t('app.iosBefore')} <strong>{t('app.iosShare')}</strong> → <strong>{t('app.iosAdd')}</strong> {t('app.iosAfter')}</p>}
+          {platform === 'safari-mac' && <p>{t('app.macBefore')} <strong>{t('app.macFile')}</strong> → <strong>{t('app.macDock')}</strong>.</p>}
+          {platform === 'firefox-desktop' && <p>{t('app.firefox')}</p>}
+          {platform === 'other' && <p>{t('app.other')}</p>}
         </div>
       )}
-      <p className="text-xs text-muted mt-4">Lo guardado sin conexión está en <TLink to="/offline" className="text-accent underline">Sin conexión</TLink>.</p>
+      <p className="text-xs text-muted mt-4">{t('app.offlineBefore')} <TLink to="/offline" className="text-accent underline">{t('app.offlineLink')}</TLink>.</p>
     </Card>
   )
 }
@@ -361,6 +386,7 @@ function ServerSection() {
   const [stats, setStats] = useState<CacheStats | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
+  const { t } = useTranslation('settings')
 
   const reloadStats = () => getCacheStats().then(setStats).catch(() => undefined)
   useEffect(() => {
@@ -386,45 +412,45 @@ function ServerSection() {
   }
 
   return (
-    <Card id="server" title="Servidor" icon={HardDrive} description="Ajustes compartidos por todos los usuarios.">
+    <Card id="server" title={t('sections.server')} icon={HardDrive} description={t('server.description')}>
       {server && (
         <div className="divide-y divide-line/50">
-          <Switch checked={server.sponsorblock_downloads} onChange={(v) => saveServer({ sponsorblock_downloads: v })} label="Quitar partes no musicales al descargar" description="SponsorBlock en los MP3 descargados al servidor." />
+          <Switch checked={server.sponsorblock_downloads} onChange={(v) => saveServer({ sponsorblock_downloads: v })} label={t('server.sponsorBlock')} description={t('server.sponsorBlockHint')} />
           <div className="py-3">
-            <label htmlFor="srv-country" className="label">País por defecto (listas de éxitos)</label>
+            <label htmlFor="srv-country" className="label">{t('server.country')}</label>
             <input id="srv-country" className="input max-w-32 uppercase" maxLength={2} defaultValue={server.default_country} onBlur={(e) => e.target.value && e.target.value !== server.default_country && saveServer({ default_country: e.target.value.toUpperCase() })} />
           </div>
         </div>
       )}
       {stats && (
         <div className="mt-4 pt-4 border-t border-line/50">
-          <h3 className="font-semibold">Caché de streaming</h3>
-          <p className="text-sm text-muted mt-0.5">{stats.file_count} archivos · {stats.total_size_formatted}</p>
+          <h3 className="font-semibold">{t('server.cache')}</h3>
+          <p className="text-sm text-muted mt-0.5">{t('server.files', { count: stats.file_count })} · {stats.total_size_formatted}</p>
           <div className="divide-y divide-line/50">
-            <Switch checked={stats.settings.enabled} onChange={(v) => saveCache({ enabled: v })} label="Caché activada" />
+            <Switch checked={stats.settings.enabled} onChange={(v) => saveCache({ enabled: v })} label={t('server.cacheEnabled')} />
             <div className="py-3 grid sm:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="c-days" className="label">Días de retención</label>
+                <label htmlFor="c-days" className="label">{t('server.retention')}</label>
                 <input id="c-days" type="number" min={1} max={365} className="input" defaultValue={stats.settings.retention_days} onBlur={(e) => saveCache({ retention_days: Number(e.target.value) })} />
               </div>
               <div>
-                <label htmlFor="c-size" className="label">Tamaño máximo (MB, 0 = sin límite)</label>
+                <label htmlFor="c-size" className="label">{t('server.maxSize')}</label>
                 <input id="c-size" type="number" min={0} className="input" defaultValue={stats.settings.max_size_mb ?? 2048} onBlur={(e) => saveCache({ max_size_mb: Number(e.target.value) })} />
               </div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 mt-2">
-            <button type="button" className="btn btn-secondary" disabled={busy} onClick={async () => { setBusy(true); try { const r = await cleanupCache(); toast(`Limpieza: ${r.deleted} archivos, ${r.freed_formatted} liberados`, 'success') } finally { setBusy(false); reloadStats() } }}>Limpiar caducados</button>
-            <button type="button" className="btn btn-danger" onClick={() => setConfirmClear(true)}>Vaciar caché</button>
+            <button type="button" className="btn btn-secondary" disabled={busy} onClick={async () => { setBusy(true); try { const r = await cleanupCache(); toast(t('server.cleaned', { count: r.deleted, freed: r.freed_formatted }), 'success') } finally { setBusy(false); reloadStats() } }}>{t('server.cleanExpired')}</button>
+            <button type="button" className="btn btn-danger" onClick={() => setConfirmClear(true)}>{t('server.clearCache')}</button>
           </div>
         </div>
       )}
-      <ConfirmDialog open={confirmClear} onClose={() => setConfirmClear(false)} danger title="¿Vaciar la caché?" confirmLabel="Vaciar" onConfirm={async () => {
+      <ConfirmDialog open={confirmClear} onClose={() => setConfirmClear(false)} danger title={t('server.clearConfirm')} confirmLabel={t('server.clear')} onConfirm={async () => {
         const r = await clearCache()
-        toast(`Caché vaciada: ${r.freed_formatted} liberados`, 'success')
+        toast(t('server.cleared', { freed: r.freed_formatted }), 'success')
         reloadStats()
       }}>
-        Las próximas reproducciones tardarán un poco más en empezar.
+        {t('server.clearBody')}
       </ConfirmDialog>
     </Card>
   )
@@ -436,6 +462,7 @@ function NotificationsSection() {
   const [botToken, setBotToken] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { t } = useTranslation('settings')
 
   useEffect(() => {
     getNotificationSettings().then(setN).catch((e) => setError(getErrorMessage(e)))
@@ -448,7 +475,7 @@ function NotificationsSection() {
     try {
       setN(await saveNotificationSettings({ ...n, ...(botToken ? { telegram_bot_token: botToken } : {}) }))
       setBotToken('')
-      toast('Notificaciones guardadas', 'success')
+      toast(t('notifications.saved'), 'success')
     } catch (err) {
       toast(getErrorMessage(err), 'error')
     } finally {
@@ -457,23 +484,23 @@ function NotificationsSection() {
   }
 
   return (
-    <Card id="notifications" title="Notificaciones" icon={Bell} description="Avisos al terminar descargas o si caducan las cookies (ntfy y/o Telegram).">
+    <Card id="notifications" title={t('sections.notifications')} icon={Bell} description={t('notifications.description')}>
       {error && <p className="text-sm text-danger">{error}</p>}
       {n && (
         <form onSubmit={save} className="space-y-4">
           <div className="grid sm:grid-cols-2 gap-4">
-            <div><label htmlFor="n-url" className="label">Servidor ntfy</label><input id="n-url" className="input" value={n.ntfy_url} onChange={(e) => setN({ ...n, ntfy_url: e.target.value })} placeholder="https://ntfy.sh" /></div>
-            <div><label htmlFor="n-topic" className="label">Tema ntfy</label><input id="n-topic" className="input" value={n.ntfy_topic} onChange={(e) => setN({ ...n, ntfy_topic: e.target.value })} placeholder="mi-musica-1234" /></div>
-            <div><label htmlFor="n-bot" className="label">Token del bot de Telegram</label><input id="n-bot" className="input font-mono text-xs" type="password" value={botToken} onChange={(e) => setBotToken(e.target.value)} placeholder={n.telegram_configured ? '•••••• (guardado)' : '123456:ABC…'} autoComplete="off" /></div>
-            <div><label htmlFor="n-chat" className="label">Chat ID de Telegram</label><input id="n-chat" className="input" value={n.telegram_chat_id} onChange={(e) => setN({ ...n, telegram_chat_id: e.target.value })} /></div>
+            <div><label htmlFor="n-url" className="label">{t('notifications.ntfyServer')}</label><input id="n-url" className="input" value={n.ntfy_url} onChange={(e) => setN({ ...n, ntfy_url: e.target.value })} placeholder="https://ntfy.sh" /></div>
+            <div><label htmlFor="n-topic" className="label">{t('notifications.ntfyTopic')}</label><input id="n-topic" className="input" value={n.ntfy_topic} onChange={(e) => setN({ ...n, ntfy_topic: e.target.value })} placeholder={t('notifications.topicPlaceholder')} /></div>
+            <div><label htmlFor="n-bot" className="label">{t('notifications.botToken')}</label><input id="n-bot" className="input font-mono text-xs" type="password" value={botToken} onChange={(e) => setBotToken(e.target.value)} placeholder={n.telegram_configured ? t('savedPlaceholder') : '123456:ABC…'} autoComplete="off" /></div>
+            <div><label htmlFor="n-chat" className="label">{t('notifications.chatId')}</label><input id="n-chat" className="input" value={n.telegram_chat_id} onChange={(e) => setN({ ...n, telegram_chat_id: e.target.value })} /></div>
           </div>
           <div className="divide-y divide-line/50">
-            <Switch checked={n.on_job_finished} onChange={(v) => setN({ ...n, on_job_finished: v })} label="Al terminar una descarga" />
-            <Switch checked={n.on_cookies_expired} onChange={(v) => setN({ ...n, on_cookies_expired: v })} label="Si caducan las cookies de YouTube Music" />
+            <Switch checked={n.on_job_finished} onChange={(v) => setN({ ...n, on_job_finished: v })} label={t('notifications.onJob')} />
+            <Switch checked={n.on_cookies_expired} onChange={(v) => setN({ ...n, on_cookies_expired: v })} label={t('notifications.onCookies')} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy && <Spinner className="size-4 !text-on-accent" />} Guardar</button>
-            <button type="button" className="btn btn-secondary" onClick={async () => { try { const r = await testNotifications(); toast(r.message, r.success ? 'success' : 'error') } catch (e) { toast(getErrorMessage(e), 'error') } }}>Enviar prueba</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('save')}</button>
+            <button type="button" className="btn btn-secondary" onClick={async () => { try { const r = await testNotifications(); toast(r.message, r.success ? 'success' : 'error') } catch (e) { toast(getErrorMessage(e), 'error') } }}>{t('notifications.test')}</button>
           </div>
         </form>
       )}
@@ -485,6 +512,8 @@ export function SettingsView() {
   const app = useApp()
   const [params] = useSearchParams()
   const section = params.get('section')
+  const { t } = useTranslation('settings')
+  useDocumentTitle(t('title'))
 
   useEffect(() => {
     if (section) document.getElementById(`settings-${section}`)?.scrollIntoView({ block: 'start' })
@@ -494,11 +523,11 @@ export function SettingsView() {
 
   return (
     <div>
-      <PageTitle>Ajustes</PageTitle>
-      <nav aria-label="Secciones de ajustes" className="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-2 -mx-1 px-1 sticky top-[var(--header-h)] z-10">
+      <PageTitle>{t('title')}</PageTitle>
+      <nav aria-label={t('sectionsNav')} className="flex gap-2 overflow-x-auto no-scrollbar pb-4 mb-2 -mx-1 px-1 sticky top-[var(--header-h)] z-10">
         {visible.map((s) => (
           <a key={s.id} href={`#settings-${s.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(`settings-${s.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} className="chip glass">
-            <s.icon className="size-4" aria-hidden /> {s.label}
+            <s.icon className="size-4" aria-hidden /> {t(`sections.${s.id}`)}
           </a>
         ))}
       </nav>

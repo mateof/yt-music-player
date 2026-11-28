@@ -1,1 +1,33 @@
-{}
+{
+  "title": "Search",
+  "resultsFor": "Results for “{{q}}”",
+  "resultsForPrefix": "Results for",
+  "filterResults": "Filter results",
+  "filter": {
+    "all": "All",
+    "songs": "Songs",
+    "videos": "Videos",
+    "albums": "Albums",
+    "artists": "Artists",
+    "playlists": "Playlists",
+    "podcasts": "Podcasts",
+    "episodes": "Episodes"
+  },
+  "type": {
+    "artist": "Artist",
+    "album": "Album",
+    "playlist": "Playlist",
+    "podcast": "Podcast"
+  },
+  "noResults": "No results for “{{q}}”",
+  "tryOther": "Try different words.",
+  "subscribers": "{{value}} subscribers",
+  "songsCount": "{{value}} songs",
+  "results": "Results",
+  "topResult": "Top result",
+  "nothingInCategory": "Nothing in this category",
+  "noSongs": "No songs",
+  "recentSearches": "Recent searches",
+  "clear": "Clear",
+  "browseMoods": "Browse by mood and genre"
+}
