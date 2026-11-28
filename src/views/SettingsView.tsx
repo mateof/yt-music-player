@@ -18,6 +18,10 @@ import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { PageTitle, Slider, Spinner, Switch, copyText } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
 import { toast } from '../ui/toast'
+import { KeyRound, Rss } from 'lucide-react'
+import { PasskeyLogin } from '../features/passkeys/PasskeyLogin'
+import { PasskeySettings } from '../features/passkeys/PasskeySettings'
+import { FeedSettings } from '../features/feeds/FeedSettings'
 
 const SECTIONS = [
   { id: 'connection', label: 'Conexión', icon: Server },
@@ -27,6 +31,8 @@ const SECTIONS = [
   { id: 'scrobbling', label: 'Scrobbling', icon: Sparkles },
   { id: 'subsonic', label: 'Apps de música', icon: Link2 },
   { id: 'app', label: 'App', icon: AppWindow },
+  { id: 'passkeys', label: 'Passkeys', icon: KeyRound, feature: 'passkeys' },
+  { id: 'feeds', label: 'RSS y M3U', icon: Rss, feature: 'feeds' },
   { id: 'server', label: 'Servidor', icon: HardDrive, admin: true },
   { id: 'notifications', label: 'Notificaciones', icon: Bell, admin: true },
 ] as const
@@ -84,6 +90,7 @@ function ConnectionSection() {
           </div>
         </div>
         {result && <p role="status" className={`text-sm ${result.ok ? 'text-success' : 'text-danger'}`}>{result.message}</p>}
+        <PasskeyLogin url={url} onToken={setToken} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-secondary" onClick={test} disabled={testing}>{testing && <Spinner className="size-4" />} Probar conexión</button>
           <button type="submit" className="btn btn-primary">Guardar</button>
@@ -480,7 +487,7 @@ export function SettingsView() {
     if (section) document.getElementById(`settings-${section}`)?.scrollIntoView({ block: 'start' })
   }, [section])
 
-  const visible = SECTIONS.filter((s) => !('admin' in s && s.admin) || app.isAdmin)
+  const visible = SECTIONS.filter((s) => (!('admin' in s && s.admin) || app.isAdmin) && (!('feature' in s) || app.hasFeature(s.feature)))
 
   return (
     <div>
@@ -500,6 +507,8 @@ export function SettingsView() {
         <ScrobblingSection />
         <SubsonicSection />
         <AppSection />
+        <PasskeySettings />
+        <FeedSettings />
         {app.isAdmin && <ServerSection />}
         {app.isAdmin && <NotificationsSection />}
       </div>

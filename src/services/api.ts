@@ -877,6 +877,8 @@ export async function testNotifications(): Promise<{ success: boolean; message: 
 export interface ServerSettings {
   sponsorblock_downloads: boolean
   default_country: string
+  /** v1.3.0 (feeds): escribir <carpeta>.m3u8 al terminar cada descarga */
+  write_m3u?: boolean
 }
 
 export async function getServerSettings(): Promise<ServerSettings> {

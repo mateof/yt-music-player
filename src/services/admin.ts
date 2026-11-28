@@ -1,0 +1,98 @@
+import { buildBackendUrl, getApi } from './api'
+
+/** Estado del servidor, actualización de yt-dlp, reinicio y copias de seguridad (contrato v1.3.0, §7-8). */
+
+export interface ServerErrorEntry {
+  time: string
+  level: string
+  logger: string
+  message: string
+}
+
+export interface ServerStatus {
+  version: string
+  uptime_s: number
+  python: string
+  yt_dlp: { version: string | null; latest?: string | null; update_available: boolean }
+  ytmusicapi: string | null
+  ffmpeg: boolean
+  deno: boolean
+  fpcalc: boolean
+  disk: { data_bytes: number | null; cache_bytes: number | null; free_bytes: number | null; total_bytes: number | null }
+  jobs: { running: number; queued: number; failed_24h: number }
+  users: number
+  errors: ServerErrorEntry[]
+  backups: { last: string | null; count: number; pending_restore?: boolean }
+  /** Extensión del servidor: hay cambios (yt-dlp o restauración) que se aplican al reiniciar. */
+  restart_required?: boolean
+}
+
+export type YtdlpUpdateState = 'idle' | 'running' | 'done' | 'error'
+
+export interface YtdlpUpdateStatus {
+  status: YtdlpUpdateState
+  log: string
+  version: string | null
+  restart_required?: boolean
+}
+
+export interface BackupInfo {
+  name: string
+  size: number
+  created_at: string
+}
+
+export interface RestoreResult {
+  success: boolean
+  restart_required?: boolean
+  message?: string
+}
+
+export async function getServerStatus(): Promise<ServerStatus> {
+  return (await getApi().get<ServerStatus>('/api/admin/status')).data
+}
+
+export async function startYtdlpUpdate(): Promise<void> {
+  await getApi().post('/api/admin/ytdlp/update')
+}
+
+export async function getYtdlpUpdate(): Promise<YtdlpUpdateStatus> {
+  const data = (await getApi().get<YtdlpUpdateStatus & { log: string | string[] }>('/api/admin/ytdlp/update')).data
+  return { ...data, log: Array.isArray(data.log) ? data.log.join('\n') : data.log ?? '' }
+}
+
+export async function restartServer(): Promise<void> {
+  await getApi().post('/api/admin/restart')
+}
+
+export async function listBackups(): Promise<BackupInfo[]> {
+  const data = (await getApi().get<BackupInfo[] | { backups: BackupInfo[] }>('/api/admin/backups')).data
+  return Array.isArray(data) ? data : data.backups ?? []
+}
+
+export async function createBackup(): Promise<BackupInfo> {
+  return (await getApi().post<BackupInfo>('/api/admin/backups', undefined, { timeout: 120_000 })).data
+}
+
+export function backupDownloadUrl(name: string): string {
+  return buildBackendUrl(`/api/admin/backups/${encodeURIComponent(name)}`)
+}
+
+export async function deleteBackup(name: string): Promise<void> {
+  await getApi().delete(`/api/admin/backups/${encodeURIComponent(name)}`)
+}
+
+export async function restoreBackup(name: string): Promise<RestoreResult> {
+  return (await getApi().post<RestoreResult>(`/api/admin/backups/${encodeURIComponent(name)}/restore`)).data
+}
+
+export async function restoreBackupUpload(file: File): Promise<RestoreResult> {
+  const form = new FormData()
+  form.append('file', file, file.name)
+  return (await getApi().post<RestoreResult>('/api/admin/backups/restore', form, { timeout: 300_000 })).data
+}
+
+/** Anula una restauración preparada que aún no se ha aplicado (extensión del servidor). */
+export async function cancelPendingRestore(): Promise<void> {
+  await getApi().delete('/api/admin/backups/restore')
+}

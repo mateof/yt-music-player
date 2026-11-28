@@ -14,6 +14,7 @@ import { Cover, EmptyState, ErrorBox, Menu, MenuItem, MenuSeparator, PageTitle, 
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { CardGrid, EqBars, MediaCard, SongList } from '../components/music'
+import { LocalFeedActions } from '../features/feeds/LocalFeedActions'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 
 // ================= Descargas del servidor =================
@@ -107,6 +108,7 @@ export function LocalPlaylistView() {
           <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
             <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playLocalTracks(playlistName, tracks, 0)} disabled={!tracks.length}><Play className="size-5 fill-current" aria-hidden /> Reproducir</button>
             <button type="button" className="btn btn-secondary h-12" onClick={() => triggerDownload(getLocalZipUrl(playlistName), `${playlistName}.zip`)}><FileArchive className="size-4" aria-hidden /> ZIP</button>
+            <LocalFeedActions playlistName={playlistName} folder={d.folder} />
             {isOfflineSupported() && (
               <button type="button" className="btn btn-secondary h-12" onClick={saveAll} disabled={busyOffline !== null || offline.size === tracks.length}>
                 {busyOffline === 'all' ? <Spinner className="size-4" /> : <WifiOff className="size-4" aria-hidden />} {offline.size === tracks.length && tracks.length ? 'Todo sin conexión' : 'Guardar sin conexión'}
