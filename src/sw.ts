@@ -67,3 +67,17 @@ registerRoute(
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting()
 })
+
+/** Al pulsar una notificación (p. ej. el despertador), traer la app al frente o abrirla. */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const client = all.find((c) => new URL(c.url).pathname.startsWith(self.registration.scope.replace(self.location.origin, '')))
+    if (client) {
+      await client.focus()
+      return
+    }
+    await self.clients.openWindow(self.registration.scope)
+  })())
+})
