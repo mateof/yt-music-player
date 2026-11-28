@@ -1,1 +1,115 @@
-{}
+{
+  "preparing": "Preparing audio…",
+  "bar": {
+    "openNowPlaying": "Open Now playing",
+    "fullscreen": "Full screen"
+  },
+  "nowPlaying": {
+    "title": "Now playing",
+    "close": "Close Now playing",
+    "fromAlbum": "From the album {{album}}",
+    "fromDownloads": "Downloads · {{playlist}}"
+  },
+  "tabs": {
+    "label": "Panels",
+    "lyrics": "Lyrics",
+    "queue": "Queue",
+    "eq": "Equaliser",
+    "eqShort": "EQ",
+    "closePanel": "Close panel"
+  },
+  "controls": {
+    "play": "Play",
+    "pause": "Pause",
+    "shuffle": "Shuffle",
+    "previous": "Previous",
+    "previousHint": "Previous (Shift+←)",
+    "next": "Next",
+    "nextHint": "Next (Shift+→)",
+    "repeat": "Repeat",
+    "repeatOne": "Repeat one",
+    "repeatAll": "Repeat all",
+    "repeatOff": "Repeat off",
+    "position": "Position",
+    "positionValue": "{{current}} of {{total}}",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "muteHint": "Mute (M)",
+    "volume": "Volume",
+    "volumeValue": "{{percent}}%",
+    "like": "Like",
+    "unlike": "Remove from Liked"
+  },
+  "cast": {
+    "title": "Send to a device",
+    "prompt": "Send to a device (Chromecast/AirPlay)",
+    "connected": "Sending to another device",
+    "toastConnected": "Playing on another device",
+    "processingWarning": "Audio goes through processing (EQ/normalisation): the remote device will receive unprocessed audio.",
+    "notFound": "No devices found to send the audio to",
+    "unsupported": "This browser can't send audio to another device"
+  },
+  "sleep": {
+    "label": "Sleep timer",
+    "active": "on",
+    "stopsIn": "Stops in {{time}}",
+    "stopsAtEnd": "Stops at the end of the song",
+    "stop": "Stop playback…",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "toastMinutes_one": "Sleep timer: {{count}} min",
+    "toastMinutes_other": "Sleep timer: {{count}} min",
+    "endOfSong": "At the end of the song",
+    "toastEnd": "Will stop when the song ends",
+    "off": "Turn off",
+    "toastStopped": "Sleep timer: playback stopped"
+  },
+  "lyrics": {
+    "none": "No lyrics",
+    "error": "Couldn't load the lyrics.",
+    "unavailable": "This song doesn't have lyrics available.",
+    "synced": "Synced lyrics"
+  },
+  "queue": {
+    "emptyTitle": "The queue is empty",
+    "emptyBody": "Play a song or add songs with \"Add to queue\".",
+    "save": "Save as playlist",
+    "clear": "Clear",
+    "cleared": "Queue cleared",
+    "close": "Close queue",
+    "listLabel": "Songs in the queue",
+    "reorder": "Reorder {{title}}",
+    "moveUp": "Move {{title}} up",
+    "moveDown": "Move {{title}} down",
+    "remove": "Remove {{title}} from the queue",
+    "removed": "{{title}} removed from the queue",
+    "moved": "{{title}} moved to position {{position}} of {{total}}"
+  },
+  "eq": {
+    "needsProcessing": "Turn on \"Audio processing\" in Settings → Playback to use it.",
+    "description": "Adjust bass, mids and treble.",
+    "presetsLabel": "Equaliser presets",
+    "custom": "Custom",
+    "presets": {
+      "flat": "Flat",
+      "bass": "Bass",
+      "treble": "Treble",
+      "vocal": "Vocal",
+      "rock": "Rock",
+      "pop": "Pop",
+      "electronic": "Electronic",
+      "acoustic": "Acoustic"
+    }
+  },
+  "errors": {
+    "playback": "Error playing the audio",
+    "rate": "Couldn't rate the song"
+  },
+  "toast": {
+    "skippedSegment": "Skipped a non-music section ({{seconds}} s)"
+  },
+  "device": {
+    "generic": "Device",
+    "browser": "Browser"
+  }
+}

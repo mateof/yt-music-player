@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { EQ_FREQUENCIES, EQ_PRESETS, useAudioSettings } from '../../player/audioSettings'
 import { Slider, Switch } from '../../ui/primitives'
 
@@ -7,6 +8,7 @@ function freqLabel(f: number): string {
 
 /** Ecualizador de 10 bandas con presets. */
 export function EqualizerPanel() {
+  const { t } = useTranslation('player')
   const [s, update] = useAudioSettings()
   const disabled = !s.processing
 
@@ -21,11 +23,11 @@ export function EqualizerPanel() {
       <Switch
         checked={s.eqEnabled}
         onChange={(v) => update({ eqEnabled: v })}
-        label="Ecualizador"
-        description={disabled ? 'Activa "Procesado de audio" en Ajustes → Reproducción para usarlo.' : 'Ajusta graves, medios y agudos.'}
+        label={t('tabs.eq')}
+        description={disabled ? t('eq.needsProcessing') : t('eq.description')}
         disabled={disabled}
       />
-      <div className="flex flex-wrap gap-2 my-3" role="radiogroup" aria-label="Preajustes del ecualizador">
+      <div className="flex flex-wrap gap-2 my-3" role="radiogroup" aria-label={t('eq.presetsLabel')}>
         {Object.entries(EQ_PRESETS).map(([id, p]) => (
           <button
             key={id}
@@ -40,7 +42,7 @@ export function EqualizerPanel() {
             {p.name}
           </button>
         ))}
-        {s.eqPreset === 'custom' && <span className="chip" aria-pressed="true">Personalizado</span>}
+        {s.eqPreset === 'custom' && <span className="chip" aria-pressed="true">{t('eq.custom')}</span>}
       </div>
       <div className={`grid grid-cols-10 gap-1 sm:gap-2 justify-items-center pt-2 ${s.eqEnabled && !disabled ? '' : 'opacity-50'}`}>
         {EQ_FREQUENCIES.map((f, i) => (

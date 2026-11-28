@@ -1,1 +1,91 @@
-{}
+{
+  "privacy": {
+    "label": "Privacidad",
+    "PRIVATE": "Privada",
+    "UNLISTED": "Oculta",
+    "PUBLIC": "Pública"
+  },
+  "songs_one": "{{count}} canción",
+  "songs_other": "{{count}} canciones",
+  "createError": "No se pudo crear la playlist",
+  "addToPlaylist": {
+    "title": "Añadir a playlist",
+    "new": "Nueva playlist",
+    "newPlaceholder": "Nueva playlist…",
+    "create": "Crear",
+    "done": "Añadida",
+    "added": "Añadida a \"{{title}}\"",
+    "created": "Playlist \"{{title}}\" creada con la canción",
+    "loadError": "No se pudieron cargar tus playlists",
+    "addError": "No se pudo añadir la canción"
+  },
+  "saveQueue": {
+    "title": "Guardar cola como playlist",
+    "subtitle_one": "{{count}} canción de YouTube Music (las pistas locales no se incluyen).",
+    "subtitle_other": "{{count}} canciones de YouTube Music (las pistas locales no se incluyen).",
+    "name": "Nombre",
+    "defaultName": "Cola del {{date}}",
+    "description": "Creada desde la cola de YT Music Player",
+    "created_one": "Playlist \"{{title}}\" creada con {{count}} canción",
+    "created_other": "Playlist \"{{title}}\" creada con {{count}} canciones"
+  },
+  "schedule": {
+    "title": "Programar descargas",
+    "descPodcast": "Descarga automáticamente los episodios nuevos al servidor.",
+    "descPlaylist": "Descarga automáticamente las canciones nuevas de esta playlist al servidor.",
+    "folder": "Carpeta en el servidor",
+    "frequency": "Frecuencia",
+    "maxEpisodes": "Episodios más recientes a mantener",
+    "runNow": "Ejecutar ahora",
+    "runNowDesc": "Lanza la primera descarga inmediatamente.",
+    "submit": "Programar",
+    "created": "Programación creada: \"{{name}}\"",
+    "createError": "No se pudo crear la programación",
+    "intervals": {
+      "h1": "Cada hora",
+      "h6": "Cada 6 horas",
+      "h12": "Cada 12 horas",
+      "h24": "Cada día",
+      "h72": "Cada 3 días",
+      "h168": "Cada semana"
+    }
+  },
+  "login": {
+    "title": "Conectar YouTube Music",
+    "description": "Necesario para tu biblioteca, playlists, Me gusta y podcasts. Las credenciales se guardan solo en tu servidor.",
+    "pasteFirst": "Pega las cookies o las cabeceras copiadas de music.youtube.com",
+    "saved": "Sesión de YouTube Music guardada",
+    "error": "No se pudo iniciar sesión",
+    "extConnected": "Conectado con la extensión",
+    "restored": "Sesión anterior restaurada",
+    "restoreError": "No se pudo restaurar la sesión anterior",
+    "extDetected": "Extensión detectada",
+    "extHelp": "La extensión enviará tu sesión de music.youtube.com directamente al servidor (te pedirá confirmación).",
+    "extConnect": "Conectar con la extensión",
+    "extPending": "Confirma en la pestaña que abrió la extensión…",
+    "restore": "Restaurar sesión anterior",
+    "pasteLabel": "Pegar cookies o cabeceras",
+    "pastePlaceholder": "Cookie: SAPISID=…; __Secure-3PAPISID=…\n— o el JSON exportado por Cookie-Editor / EditThisCookie —",
+    "pasteHelp": "Acepta cabeceras completas de una petición, la cadena de cookies o el JSON de Cookie-Editor/EditThisCookie.",
+    "save": "Guardar sesión",
+    "desktop": {
+      "title": "Desde el ordenador (DevTools)",
+      "step1": "Abre <link>music.youtube.com</link> con tu sesión iniciada.",
+      "step2": "Abre las herramientas de desarrollo (F12) → pestaña Red (Network).",
+      "step3": "Filtra por <code>browse</code>, elige una petición a music.youtube.com y copia las cabeceras de la petición (o solo el valor de <code>Cookie</code>).",
+      "step4": "Pégalas arriba y pulsa Guardar."
+    },
+    "mobile": {
+      "title": "Desde el móvil o sin copiar cookies",
+      "install": "Instala la extensión YT Music Player Connect",
+      "installHelp": "(Chrome, Edge y Firefox de escritorio, y Firefox para Android). Con ella aparecerá aquí el botón \"Conectar con la extensión\".",
+      "firefoxTitle": "Firefox para Android + Cookie-Editor",
+      "step1": "Instala Firefox y la extensión Cookie-Editor.",
+      "step2": "Abre music.youtube.com e inicia sesión.",
+      "step3": "Cookie-Editor → Exportar → JSON o \"Header string\".",
+      "step4": "Pégalo aquí. En Android también puedes usar Compartir → YT Music Player (si tienes la app instalada).",
+      "tip": "<strong>Consejo:</strong> inicia sesión en una ventana privada/incógnito, copia las cookies y cierra la ventana <em>sin cerrar sesión</em>. Así las cookies duran mucho más porque el navegador no las rota."
+    },
+    "extTimeout": "La extensión no respondió a tiempo"
+  }
+}

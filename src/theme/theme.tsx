@@ -1,4 +1,5 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import i18n from '../i18n'
 
 /**
  * Tema de la app.
@@ -12,15 +13,27 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, 
 export type ColorScheme = 'system' | 'light' | 'dark'
 export type ThemeId = 'red' | 'ocean' | 'forest' | 'sunset' | 'violet' | 'rose' | 'amoled' | 'contrast'
 
-export const THEMES: Array<{ id: ThemeId; name: string; swatch: string; description?: string }> = [
-  { id: 'red', name: 'YT Rojo', swatch: 'oklch(60% 0.21 25)' },
-  { id: 'ocean', name: 'Océano', swatch: 'oklch(62% 0.16 232)' },
-  { id: 'forest', name: 'Bosque', swatch: 'oklch(62% 0.14 152)' },
-  { id: 'sunset', name: 'Atardecer', swatch: 'linear-gradient(135deg, oklch(70% 0.18 48), oklch(62% 0.2 5))' },
-  { id: 'violet', name: 'Violeta', swatch: 'oklch(60% 0.2 300)' },
-  { id: 'rose', name: 'Rosa', swatch: 'oklch(64% 0.19 355)' },
-  { id: 'amoled', name: 'AMOLED negro', swatch: 'linear-gradient(135deg, #000 55%, oklch(60% 0.2 25))', description: 'Negro puro, ideal para pantallas OLED' },
-  { id: 'contrast', name: 'Alto contraste', swatch: 'linear-gradient(135deg, #000 50%, oklch(88% 0.17 95) 50%)', description: 'Máxima legibilidad' },
+interface ThemeInfo { id: ThemeId; readonly name: string; swatch: string; readonly description?: string }
+
+/** Nombre y descripción se traducen al leerlos (getters con el idioma activo). */
+function themeInfo(id: ThemeId, swatch: string, withDescription = false): ThemeInfo {
+  return {
+    id,
+    swatch,
+    get name() { return i18n.t(`common:themes.${id}.name`) },
+    get description() { return withDescription ? i18n.t(`common:themes.${id}.description` as 'common:themes.amoled.description') : undefined },
+  }
+}
+
+export const THEMES: ThemeInfo[] = [
+  themeInfo('red', 'oklch(60% 0.21 25)'),
+  themeInfo('ocean', 'oklch(62% 0.16 232)'),
+  themeInfo('forest', 'oklch(62% 0.14 152)'),
+  themeInfo('sunset', 'linear-gradient(135deg, oklch(70% 0.18 48), oklch(62% 0.2 5))'),
+  themeInfo('violet', 'oklch(60% 0.2 300)'),
+  themeInfo('rose', 'oklch(64% 0.19 355)'),
+  themeInfo('amoled', 'linear-gradient(135deg, #000 55%, oklch(60% 0.2 25))', true),
+  themeInfo('contrast', 'linear-gradient(135deg, #000 50%, oklch(88% 0.17 95) 50%)', true),
 ]
 
 const K_SCHEME = 'yt-color-scheme'
@@ -176,7 +189,7 @@ const ThemeContext = createContext<ThemeApi | null>(null)
 
 export function useTheme(): ThemeApi {
   const ctx = useContext(ThemeContext)
-  if (!ctx) throw new Error('useTheme debe usarse dentro de <ThemeProvider>')
+  if (!ctx) throw new Error('useTheme must be used inside <ThemeProvider>')
   return ctx
 }
 

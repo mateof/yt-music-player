@@ -1,18 +1,26 @@
 import { useEffect, useState } from 'react'
+import i18n from '../i18n'
 
 /** Ajustes de reproducción (persistidos en localStorage y compartidos entre componentes). */
 
 export const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const
 
-export const EQ_PRESETS: Record<string, { name: string; gains: number[] }> = {
-  flat: { name: 'Plano', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
-  bass: { name: 'Graves', gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
-  treble: { name: 'Agudos', gains: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6] },
-  vocal: { name: 'Voz', gains: [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1] },
-  rock: { name: 'Rock', gains: [5, 4, 2, -1, -2, -1, 2, 3, 4, 4] },
-  pop: { name: 'Pop', gains: [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2] },
-  electronic: { name: 'Electrónica', gains: [5, 4, 1, 0, -2, 1, 0, 2, 4, 5] },
-  acoustic: { name: 'Acústico', gains: [3, 3, 2, 1, 1, 1, 2, 2, 2, 1] },
+type EqPresetId = 'flat' | 'bass' | 'treble' | 'vocal' | 'rock' | 'pop' | 'electronic' | 'acoustic'
+
+/** Nombre traducido en el idioma activo (getter: se evalúa al pintar). */
+function preset(id: EqPresetId, gains: number[]): { readonly name: string; gains: number[] } {
+  return { get name() { return i18n.t(`player:eq.presets.${id}`) }, gains }
+}
+
+export const EQ_PRESETS: Record<string, { readonly name: string; gains: number[] }> = {
+  flat: preset('flat', [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
+  bass: preset('bass', [6, 5, 4, 2, 0, 0, 0, 0, 0, 0]),
+  treble: preset('treble', [0, 0, 0, 0, 0, 1, 2, 4, 5, 6]),
+  vocal: preset('vocal', [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1]),
+  rock: preset('rock', [5, 4, 2, -1, -2, -1, 2, 3, 4, 4]),
+  pop: preset('pop', [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2]),
+  electronic: preset('electronic', [5, 4, 1, 0, -2, 1, 0, 2, 4, 5]),
+  acoustic: preset('acoustic', [3, 3, 2, 1, 1, 1, 2, 2, 2, 1]),
 }
 
 export interface AudioSettings {

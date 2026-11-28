@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Mic2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Lyrics, getLyrics } from '../../services/api'
 import { usePlayer } from '../../player/PlayerContext'
 import { EmptyState, Spinner } from '../../ui/primitives'
 
 /** Letras de la canción actual; si están sincronizadas resalta la línea y permite saltar a ella. */
 export function LyricsPanel({ videoId, large = false }: { videoId: string; large?: boolean }) {
+  const { t } = useTranslation('player')
   const player = usePlayer()
   const [lyrics, setLyrics] = useState<Lyrics | null>(null)
   const [loading, setLoading] = useState(true)
@@ -48,7 +50,7 @@ export function LyricsPanel({ videoId, large = false }: { videoId: string; large
 
   if (loading) return <div className="grid place-items-center py-16"><Spinner className="size-6" /></div>
   if (error || !lyrics || !lyrics.lyrics) {
-    return <EmptyState icon={<Mic2 />} title="Sin letra">{error ? 'No se pudo cargar la letra.' : 'Esta canción no tiene letra disponible.'}</EmptyState>
+    return <EmptyState icon={<Mic2 />} title={t('lyrics.none')}>{error ? t('lyrics.error') : t('lyrics.unavailable')}</EmptyState>
   }
 
   const size = large ? 'text-2xl sm:text-3xl leading-snug' : 'text-lg leading-relaxed'
@@ -56,7 +58,7 @@ export function LyricsPanel({ videoId, large = false }: { videoId: string; large
   return (
     <div ref={containerRef} className="h-full overflow-y-auto overscroll-contain px-1 py-6" onWheel={() => { userScrolledAt.current = Date.now() }} onTouchMove={() => { userScrolledAt.current = Date.now() }}>
       {lyrics.synced ? (
-        <div className="space-y-3" role="list" aria-label="Letra sincronizada">
+        <div className="space-y-3" role="list" aria-label={t('lyrics.synced')}>
           {lyrics.synced.map((line, i) => {
             const active = i === activeIdx
             const past = i < activeIdx

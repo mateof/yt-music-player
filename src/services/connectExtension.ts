@@ -3,6 +3,7 @@
  * La extensión inyecta un content script que responde a postMessage en el mismo origen.
  * Las cookies nunca pasan por la página: la extensión las envía al servidor tras confirmación.
  */
+import i18n from '../i18n'
 import { getApiToken, getBackendUrl } from './api'
 
 export const EXTENSION_RELEASES_URL = 'https://github.com/mateof/yt-music-player/releases/latest'
@@ -62,7 +63,7 @@ export function connectWithExtension(
     }
     const timer = window.setTimeout(() => {
       cleanup()
-      resolve({ ok: false, message: 'La extensión no respondió a tiempo' })
+      resolve({ ok: false, message: i18n.t('dialogs:login.extTimeout') })
     }, timeoutMs)
     const cleanup = () => {
       window.clearTimeout(timer)

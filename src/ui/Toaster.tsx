@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { ToastItem, dismissToast, subscribeToasts } from './toast'
 
 /**
@@ -8,6 +9,7 @@ import { ToastItem, dismissToast, subscribeToasts } from './toast'
  * región viva que ya está en el DOM desde el inicio.
  */
 export function Toaster() {
+  const { t: tr } = useTranslation('common')
   const [items, setItems] = useState<ToastItem[]>([])
   const liveRef = useRef<HTMLDivElement>(null)
   const announced = useRef(new Set<number>())
@@ -18,7 +20,7 @@ export function Toaster() {
     for (const t of items) {
       if (announced.current.has(t.id)) continue
       announced.current.add(t.id)
-      const text = t.action ? `${t.message}. Acciones disponibles` : t.message
+      const text = t.action ? tr('toast.withActions', { message: t.message }) : t.message
       if (typeof document.ariaNotify === 'function') {
         document.ariaNotify(text, { priority: t.kind === 'error' ? 'high' : 'normal' })
       } else if (liveRef.current) {
@@ -28,11 +30,11 @@ export function Toaster() {
         }, 50)
       }
     }
-  }, [items])
+  }, [items, tr])
 
   return (
-    <div role="region" aria-label="Notificaciones">
-      <p className="sr-only">Avisos</p>
+    <div role="region" aria-label={tr('toast.region')}>
+      <p className="sr-only">{tr('toast.heading')}</p>
       <div ref={liveRef} aria-live="polite" className="sr-only" />
       {items.map((t, i) => (
         <ToastView key={t.id} item={t} index={items.length - 1 - i} />
@@ -42,6 +44,7 @@ export function Toaster() {
 }
 
 function ToastView({ item, index }: { item: ToastItem; index: number }) {
+  const { t } = useTranslation('common')
   const ref = useRef<HTMLDivElement>(null)
   const timer = useRef<number | null>(null)
 
@@ -97,7 +100,7 @@ function ToastView({ item, index }: { item: ToastItem; index: number }) {
           {item.action.label}
         </button>
       )}
-      <button type="button" className="icon-btn icon-btn-sm" onClick={close} aria-label="Cerrar aviso">
+      <button type="button" className="icon-btn icon-btn-sm" onClick={close} aria-label={t('toast.close')}>
         <X className="size-4" aria-hidden />
       </button>
     </div>

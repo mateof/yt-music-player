@@ -50,7 +50,7 @@ const AppContext = createContext<AppApi | null>(null)
 
 export function useApp(): AppApi {
   const ctx = useContext(AppContext)
-  if (!ctx) throw new Error('useApp debe usarse dentro de <AppProvider>')
+  if (!ctx) throw new Error('useApp must be used inside <AppProvider>')
   return ctx
 }
 

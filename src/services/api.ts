@@ -1,5 +1,6 @@
 import axios, { AxiosInstance } from 'axios'
 import { formatBytes as fmtBytes, timeAgo as fmtTimeAgo } from '../i18n/format'
+import i18n from '../i18n'
 
 const STORAGE_KEY = 'yt-music-backend-url'
 const TOKEN_KEY = 'yt-music-api-token'
@@ -123,14 +124,14 @@ export async function testConnection(url: string, token?: string): Promise<{ ok:
         await testApi.get('/api/auth/status', { timeout: 5000 })
       } catch (e) {
         if (axios.isAxiosError(e) && e.response?.status === 401) {
-          return { ok: false, message: 'Conectado, pero el token de acceso es invalido o falta' }
+          return { ok: false, message: i18n.t('common:connection.badToken') }
         }
         throw e
       }
     }
-    return { ok: true, message: health ? `Conexion exitosa (backend v${health.version})` : 'Conexion exitosa' }
+    return { ok: true, message: health ? i18n.t('common:connection.okVersion', { version: health.version }) : i18n.t('common:connection.ok') }
   } catch {
-    return { ok: false, message: 'No se pudo conectar al servidor' }
+    return { ok: false, message: i18n.t('common:errors.network') }
   }
 }
 
@@ -756,13 +757,13 @@ export function hiResThumb(url: string | null | undefined, size = 544): string |
   return url
 }
 
-export function getErrorMessage(e: unknown, fallback = 'Ha ocurrido un error'): string {
+export function getErrorMessage(e: unknown, fallback: string = i18n.t('common:errors.generic')): string {
   if (axios.isAxiosError(e)) {
     const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail
     if (typeof detail === 'string') return detail
-    if (e.response?.status === 401) return 'No autorizado: revisa el token de acceso'
-    if (e.response?.status === 403) return 'Solo un administrador puede hacer esto'
-    if (!e.response) return 'No se pudo conectar con el servidor'
+    if (e.response?.status === 401) return i18n.t('common:errors.unauthorized')
+    if (e.response?.status === 403) return i18n.t('common:errors.forbidden')
+    if (!e.response) return i18n.t('common:errors.network')
   }
   return e instanceof Error && e.message ? e.message : fallback
 }

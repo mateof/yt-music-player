@@ -1,1 +1,91 @@
-{}
+{
+  "privacy": {
+    "label": "Privacidade",
+    "PRIVATE": "Privada",
+    "UNLISTED": "Oculta",
+    "PUBLIC": "Pública"
+  },
+  "songs_one": "{{count}} canción",
+  "songs_other": "{{count}} cancións",
+  "createError": "Non se puido crear a lista",
+  "addToPlaylist": {
+    "title": "Engadir a unha lista",
+    "new": "Nova lista",
+    "newPlaceholder": "Nova lista…",
+    "create": "Crear",
+    "done": "Engadida",
+    "added": "Engadida a \"{{title}}\"",
+    "created": "Lista \"{{title}}\" creada coa canción",
+    "loadError": "Non se puideron cargar as túas listas",
+    "addError": "Non se puido engadir a canción"
+  },
+  "saveQueue": {
+    "title": "Gardar a cola como lista",
+    "subtitle_one": "{{count}} canción de YouTube Music (as pistas locais non se inclúen).",
+    "subtitle_other": "{{count}} cancións de YouTube Music (as pistas locais non se inclúen).",
+    "name": "Nome",
+    "defaultName": "Cola do {{date}}",
+    "description": "Creada desde a cola de YT Music Player",
+    "created_one": "Lista \"{{title}}\" creada con {{count}} canción",
+    "created_other": "Lista \"{{title}}\" creada con {{count}} cancións"
+  },
+  "schedule": {
+    "title": "Programar descargas",
+    "descPodcast": "Descarga automaticamente os episodios novos no servidor.",
+    "descPlaylist": "Descarga automaticamente as cancións novas desta lista no servidor.",
+    "folder": "Cartafol no servidor",
+    "frequency": "Frecuencia",
+    "maxEpisodes": "Episodios máis recentes que manter",
+    "runNow": "Executar agora",
+    "runNowDesc": "Lanza a primeira descarga inmediatamente.",
+    "submit": "Programar",
+    "created": "Programación creada: \"{{name}}\"",
+    "createError": "Non se puido crear a programación",
+    "intervals": {
+      "h1": "Cada hora",
+      "h6": "Cada 6 horas",
+      "h12": "Cada 12 horas",
+      "h24": "Cada día",
+      "h72": "Cada 3 días",
+      "h168": "Cada semana"
+    }
+  },
+  "login": {
+    "title": "Conectar YouTube Music",
+    "description": "Necesario para a túa biblioteca, listas, Gústame e podcasts. As credenciais só se gardan no teu servidor.",
+    "pasteFirst": "Pega as cookies ou as cabeceiras copiadas de music.youtube.com",
+    "saved": "Sesión de YouTube Music gardada",
+    "error": "Non se puido iniciar sesión",
+    "extConnected": "Conectado coa extensión",
+    "restored": "Sesión anterior restaurada",
+    "restoreError": "Non se puido restaurar a sesión anterior",
+    "extDetected": "Extensión detectada",
+    "extHelp": "A extensión enviará a túa sesión de music.youtube.com directamente ao servidor (pedirache confirmación).",
+    "extConnect": "Conectar coa extensión",
+    "extPending": "Confirma na lapela que abriu a extensión…",
+    "restore": "Restaurar a sesión anterior",
+    "pasteLabel": "Pegar cookies ou cabeceiras",
+    "pastePlaceholder": "Cookie: SAPISID=…; __Secure-3PAPISID=…\n— ou o JSON exportado por Cookie-Editor / EditThisCookie —",
+    "pasteHelp": "Acepta cabeceiras completas dunha petición, a cadea de cookies ou o JSON de Cookie-Editor/EditThisCookie.",
+    "save": "Gardar a sesión",
+    "desktop": {
+      "title": "Desde o ordenador (DevTools)",
+      "step1": "Abre <link>music.youtube.com</link> coa túa sesión iniciada.",
+      "step2": "Abre as ferramentas de desenvolvemento (F12) → lapela Rede (Network).",
+      "step3": "Filtra por <code>browse</code>, escolle unha petición a music.youtube.com e copia as cabeceiras da petición (ou só o valor de <code>Cookie</code>).",
+      "step4": "Pégaas arriba e preme Gardar."
+    },
+    "mobile": {
+      "title": "Desde o móbil ou sen copiar cookies",
+      "install": "Instala a extensión YT Music Player Connect",
+      "installHelp": "(Chrome, Edge e Firefox de escritorio, e Firefox para Android). Con ela aparecerá aquí o botón \"Conectar coa extensión\".",
+      "firefoxTitle": "Firefox para Android + Cookie-Editor",
+      "step1": "Instala Firefox e a extensión Cookie-Editor.",
+      "step2": "Abre music.youtube.com e inicia sesión.",
+      "step3": "Cookie-Editor → Exportar → JSON ou \"Header string\".",
+      "step4": "Pégao aquí. En Android tamén podes usar Compartir → YT Music Player (se tes a app instalada).",
+      "tip": "<strong>Consello:</strong> inicia sesión nunha xanela privada/de incógnito, copia as cookies e pecha a xanela <em>sen pechar a sesión</em>. Así as cookies duran moito máis porque o navegador non as rota."
+    },
+    "extTimeout": "A extensión non respondeu a tempo"
+  }
+}

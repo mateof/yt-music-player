@@ -1,1 +1,38 @@
-{}
+{
+  "moreOptions": "Más opciones",
+  "moreOptionsFor": "Más opciones para {{title}}",
+  "playTitle": "Reproducir {{title}}",
+  "pauseTitle": "Pausar {{title}}",
+  "video": "Vídeo",
+  "listened": "Escuchado {{percent}} %",
+  "noSongs": "No hay canciones",
+  "menu": {
+    "playNext": "Reproducir a continuación",
+    "addToQueue": "Añadir a la cola",
+    "startRadio": "Iniciar radio",
+    "like": "Me gusta",
+    "unlike": "Quitar de Me gusta",
+    "addToPlaylist": "Añadir a playlist…",
+    "goToArtist": "Ir al artista",
+    "goToAlbum": "Ir al álbum",
+    "downloadMp3": "Descargar MP3",
+    "saveOffline": "Guardar sin conexión",
+    "removeOffline": "Quitar de sin conexión",
+    "removeFromPlaylist": "Quitar de la playlist"
+  },
+  "toast": {
+    "liked": "Añadida a \"Me gusta\"",
+    "unliked": "Quitada de \"Me gusta\"",
+    "offlineRemoved": "Quitada de sin conexión",
+    "offlineSaving": "Guardando \"{{title}}\" sin conexión…",
+    "offlineSaved": "\"{{title}}\" disponible sin conexión",
+    "playNext": "Sonará a continuación",
+    "queued": "Añadida a la cola",
+    "mp3": "Preparando el MP3… la descarga empezará en unos segundos"
+  },
+  "errors": {
+    "rate": "No se pudo valorar la canción",
+    "offline": "No se pudo guardar sin conexión",
+    "radio": "No se pudo iniciar la radio"
+  }
+}
