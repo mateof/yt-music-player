@@ -86,6 +86,12 @@
       "step4": "Pégao aquí. En Android tamén podes usar Compartir → YT Music Player (se tes a app instalada).",
       "tip": "<strong>Consello:</strong> inicia sesión nunha xanela privada/de incógnito, copia as cookies e pecha a xanela <em>sen pechar a sesión</em>. Así as cookies duran moito máis porque o navegador non as rota."
     },
-    "extTimeout": "A extensión non respondeu a tempo"
+    "extTimeout": "A extensión non respondeu a tempo",
+    "google": "Iniciar sesión con Google",
+    "googleHelp": "Ábrese a páxina de Google dentro da app. Ao rematar, a sesión de YouTube Music envíase ao teu servidor e bórrase do móbil.",
+    "googleCancelled": "Inicio de sesión cancelado",
+    "googleError": "Non se puido iniciar sesión con Google",
+    "googleSaved": "Sesión de YouTube Music gardada no servidor",
+    "googleRejected": "O servidor non aceptou a sesión"
   }
 }

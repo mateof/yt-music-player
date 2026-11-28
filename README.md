@@ -132,6 +132,66 @@ superior, se puede restaurar la sesion anterior.
   YT Music Player** abre el login con las cookies pegadas.
 - `npm run check:pwa` valida el manifest, iconos, capturas y service worker del build (se ejecuta en CI).
 
+## App Android (Capacitor)
+
+App nativa (`io.github.mateof.ytmusicplayer`) que empaqueta este mismo frontend. El APK se adjunta a cada
+GitHub Release (`yt-music-player-<versión>.apk`, o `-debug.apk` si el repo no tiene secretos de firma).
+
+- **Iniciar sesión con Google**: en el login aparece como opción principal. Abre una pantalla nativa con la
+  web de Google → music.youtube.com; al detectar la sesión (`SAPISID` / `__Secure-3PAPISID`) la app lee las
+  cookies de `music.youtube.com` (incluidas las `HttpOnly`) y las envía a `POST /api/auth/login` igual que la
+  extensión. Esa pantalla corre en un proceso aparte con su propio almacén de WebView y, al terminar, se
+  borran sus cookies y datos sin cerrar sesión en Google (configurable con
+  `plugins.YtLogin.clearCookiesAfterLogin` en `capacitor.config.ts`). Las cookies no se escriben nunca en logcat
+  (`loggingBehavior: 'none'`).
+  Google bloquea a veces el login en WebViews ("Este navegador o esta aplicación pueden no ser seguros"); la
+  pantalla se presenta como Chrome para Android (user-agent sin `; wv`, Client Hints de Chrome y sin cabecera
+  `X-Requested-With`), pero si Google la rechaza en tu cuenta usa la extensión o pega las cookies.
+  Custom Tabs no sirve: no permite leer cookies. Las *passkeys* pueden no funcionar ahí; usa contraseña.
+- **Segundo plano**: servicio en primer plano con MediaSession
+  ([`@capgo/capacitor-media-session`](https://github.com/Cap-go/capacitor-media-session)): controles en la
+  notificación, pantalla de bloqueo y auriculares. Si el fabricante mata apps en segundo plano, desactiva la
+  optimización de batería para la app.
+- **Servidor**: se configura en Ajustes como en la web. La app se sirve desde `http://localhost`, así que un
+  backend `http://` en la LAN funciona (tráfico en claro permitido en `network_security_config.xml`, que no
+  admite rangos de IP; fuera de casa usa HTTPS). Sin service worker ni modo sin conexión dentro de la app.
+
+### Compilar
+
+Requiere JDK 21 (o 17) y el Android SDK (`ANDROID_HOME` o `android/local.properties` con `sdk.dir=...`).
+
+```bash
+npm run build:android          # tsc + vite build --mode capacitor (base ./, sin SW) + cap sync android
+cd android && ./gradlew assembleDebug   # → android/app/build/outputs/apk/debug/app-debug.apk
+npm run android:open           # abrir en Android Studio
+```
+
+La versión (`versionName`/`versionCode`) sale de `package.json`. Iconos y splash se generan desde
+`android/assets-src/` con `npx @capacitor/assets generate --android --assetPath android/assets-src
+--iconBackgroundColor '#141012' --splashBackgroundColor '#141012' --splashBackgroundColorDark '#141012'`.
+El workflow `Android` compila el APK en cada PR.
+
+### Firma del APK de release
+
+```bash
+keytool -genkeypair -v -keystore yt-music-player.keystore -alias ytmusicplayer \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 yt-music-player.keystore > keystore.b64   # macOS: base64 -i yt-music-player.keystore
+```
+
+Secretos del repositorio (Settings → Secrets and variables → Actions):
+
+| Secreto | Valor |
+|---------|-------|
+| `ANDROID_KEYSTORE_BASE64` | contenido de `keystore.b64` |
+| `ANDROID_KEYSTORE_PASSWORD` | contraseña del keystore |
+| `ANDROID_KEY_ALIAS` | `ytmusicplayer` (el alias usado) |
+| `ANDROID_KEY_PASSWORD` | contraseña de la clave |
+
+Guarda el keystore fuera del repo: sin él no se pueden publicar actualizaciones instalables encima de la
+versión anterior. En local, exporta `ANDROID_KEYSTORE_FILE` y las tres variables anteriores y ejecuta
+`./gradlew assembleRelease`.
+
 ## Configuración
 
 Ajustes → Conexión:

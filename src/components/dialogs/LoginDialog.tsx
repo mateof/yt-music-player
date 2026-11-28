@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, History, KeyRound, Plug, Smartphone } from 'lucide-react'
+import { ExternalLink, History, KeyRound, LogIn, Plug, Smartphone } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { getErrorMessage, login, restoreAuth } from '../../services/api'
 import { EXTENSION_RELEASES_URL, connectWithExtension, detectExtension } from '../../services/connectExtension'
 import { useApp } from '../../context/AppContext'
 import { Dialog, Spinner } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
+import { isGoogleLoginAvailable, loginWithGoogle } from '../../native/ytLogin'
 
 const EXTENSION_URL = EXTENSION_RELEASES_URL
 
@@ -21,7 +22,7 @@ export function LoginDialog() {
   const [extVersion, setExtVersion] = useState<string | null>(null)
   const ext = { available: extVersion !== null, version: extVersion }
   const [raw, setRaw] = useState('')
-  const [busy, setBusy] = useState<null | 'paste' | 'ext' | 'restore'>(null)
+  const [busy, setBusy] = useState<null | 'paste' | 'ext' | 'restore' | 'google'>(null)
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
 
@@ -72,6 +73,17 @@ export function LoginDialog() {
     else setError(r.message)
   }
 
+  // App Android: WebView nativa de Google → cookies → POST /api/auth/login (como la extensión)
+  const native = isGoogleLoginAvailable()
+  const connectGoogle = async () => {
+    setBusy('google')
+    setError(null)
+    const r = await loginWithGoogle()
+    setBusy(null)
+    if (r.ok) await done(r.message)
+    else if (!r.cancelled) setError(r.message)
+  }
+
   const restore = async () => {
     setBusy('restore')
     setError(null)
@@ -95,6 +107,15 @@ export function LoginDialog() {
       dismissible={busy === null}
     >
       <div className="space-y-5">
+        {native && (
+          <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4">
+            <button type="button" className="btn btn-primary w-full" onClick={connectGoogle} disabled={busy !== null} autoFocus>
+              {busy === 'google' ? <Spinner className="size-4 !text-on-accent" /> : <LogIn className="size-4" aria-hidden />} {t('login.google')}
+            </button>
+            <p className="text-xs text-muted mt-2">{t('login.googleHelp')}</p>
+          </div>
+        )}
+
         {ext.available && (
           <div className="rounded-2xl border border-accent/40 bg-accent/10 p-4">
             <p className="text-sm font-semibold flex items-center gap-2"><Plug className="size-4 text-accent" aria-hidden /> {t('login.extDetected')} {ext.version && <span className="text-muted font-normal">v{ext.version}</span>}</p>
@@ -123,7 +144,7 @@ export function LoginDialog() {
             spellCheck={false}
             autoComplete="off"
             aria-describedby="login-help login-error"
-            autoFocus={!ext.available}
+            autoFocus={!ext.available && !native}
           />
           <p id="login-help" className="hint">{t('login.pasteHelp')}</p>
           <p id="login-error" role="alert" className={`text-sm text-danger ${error ? '' : 'sr-only'}`}>{error}</p>

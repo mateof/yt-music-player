@@ -704,6 +704,8 @@ export async function clearCache(): Promise<{ success: boolean; deleted: number;
 export const OFFLINE_AUDIO_CACHE = 'offline-audio'
 
 export function isOfflineSupported(): boolean {
+  // La app Android no usa service worker (ver src/native/platform.ts)
+  if (document.documentElement.dataset.native) return false
   return typeof caches !== 'undefined' && 'serviceWorker' in navigator
 }
 

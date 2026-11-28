@@ -86,6 +86,12 @@
       "step4": "Paste it here. On Android you can also use Share → YT Music Player (if you have the app installed).",
       "tip": "<strong>Tip:</strong> sign in in a private/incognito window, copy the cookies and close the window <em>without signing out</em>. That way the cookies last much longer because the browser doesn't rotate them."
     },
-    "extTimeout": "The extension didn't respond in time"
+    "extTimeout": "The extension didn't respond in time",
+    "google": "Sign in with Google",
+    "googleHelp": "Google's sign-in page opens inside the app. When you finish, your YouTube Music session is sent to your server and removed from the phone.",
+    "googleCancelled": "Sign-in cancelled",
+    "googleError": "Couldn't sign in with Google",
+    "googleSaved": "YouTube Music session saved on the server",
+    "googleRejected": "The server didn't accept the session"
   }
 }
