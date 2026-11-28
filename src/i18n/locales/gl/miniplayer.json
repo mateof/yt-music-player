@@ -1,1 +1,14 @@
-{}
+{
+  "open": "Abrir o mini reprodutor flotante",
+  "close": "Pechar o mini reprodutor",
+  "title": "Mini reprodutor",
+  "windowTitle": "{{title}} · Mini reprodutor",
+  "nothing": "Non soa nada",
+  "failed": "Non se puido abrir o mini reprodutor",
+  "play": "Reproducir",
+  "pause": "Pausar",
+  "previous": "Anterior",
+  "next": "Seguinte",
+  "position": "Posición",
+  "positionValue": "{{current}} de {{total}}"
+}

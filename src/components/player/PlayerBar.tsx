@@ -12,6 +12,8 @@ import { ArtistLinks } from '../music'
 import { useConnect } from '../../features/connect/ConnectProvider'
 import { RemoteBar } from '../../features/connect/RemoteBar'
 import { DevicePicker } from '../../features/connect/DevicePicker'
+import { SpeedMenu } from '../../features/playback/SpeedMenu'
+import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 
 export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
   const cur = p.current
@@ -91,7 +93,9 @@ export function PlayerBar() {
             <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label={t('tabs.queue')} title={t('tabs.queue')}>
               <ListMusic className="size-5" aria-hidden />
             </button>
+            <SpeedMenu />
             <SleepTimerMenu />
+            <MiniPlayerButton />
             <CastButton />
             <DevicePicker />
             <VolumeControl className="hidden lg:flex" />

@@ -14,6 +14,7 @@ import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
+import { ListenLaterMenuItem } from '../features/playback/ListenLaterButton'
 
 export function EqBars({ playing }: { playing: boolean }) {
   return (
@@ -107,6 +108,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
               {offline ? t('menu.removeOffline') : t('menu.saveOffline')}
             </MenuItem>
           )}
+          <ListenLaterMenuItem song={song} close={close} />
           {extra?.(close)}
         </>
       )}
