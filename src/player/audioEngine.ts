@@ -17,7 +17,7 @@ type Listener = (...args: unknown[]) => void
 
 export type EngineEvent =
   | 'time' | 'meta' | 'play' | 'pause' | 'waiting' | 'ready' | 'error' | 'ended'
-  | 'nearend' | 'swapped' | 'cast'
+  | 'nearend' | 'swapped' | 'cast' | 'buffer'
 
 interface Slot {
   el: HTMLAudioElement
@@ -110,6 +110,17 @@ export class AudioEngine {
       this.emit('error', el.error)
     })
     el.addEventListener('ended', () => isActive() && this.emit('ended'))
+    // Cuánto audio hay ya descargado (para pintarlo en la barra de progreso)
+    const buffer = () => isActive() && this.emit('buffer', bufferedEnd(el))
+    el.addEventListener('progress', buffer)
+    el.addEventListener('loadeddata', buffer)
+    el.addEventListener('seeked', buffer)
+    el.addEventListener('emptied', buffer)
+  }
+
+  /** Segundos descargados en el tramo que contiene la posición actual. */
+  get bufferedEnd(): number {
+    return bufferedEnd(this.active)
   }
 
   get active(): HTMLAudioElement {
@@ -557,4 +568,15 @@ export class AudioEngine {
     }
     this.ctx?.close().catch(() => undefined)
   }
+}
+
+function bufferedEnd(el: HTMLAudioElement): number {
+  const b = el.buffered
+  const t = el.currentTime
+  let end = 0
+  for (let i = 0; i < b.length; i++) {
+    if (b.start(i) <= t + 0.5 && b.end(i) >= t) return b.end(i)
+    end = Math.max(end, b.end(i))
+  }
+  return b.length ? end : 0
 }

@@ -28,6 +28,8 @@ export interface PlaybackState {
   isLoading: boolean
   currentTime: number
   duration: number
+  /** Segundos ya descargados (tramo que contiene la posición actual) */
+  buffered: number
   volume: number
   muted: boolean
   error: string | null
@@ -196,6 +198,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     isLoading: false,
     currentTime: persisted?.currentTime ?? 0,
     duration: 0,
+    buffered: 0,
     volume: persisted?.volume ?? 1,
     muted: persisted?.muted ?? false,
     error: null,
@@ -335,7 +338,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     loadedUidRef.current = item.uid
     const saved = item.kind === 'remote' ? getSavedPosition(item.song.videoId) : null
     pendingSeekRef.current = resumeAt ?? saved ?? null
-    setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: itemDuration(item) ?? 0 }))
+    setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: itemDuration(item) ?? 0, buffered: 0 }))
     const url = itemUrl(item)
     const preloaded = engine.isPreloaded(url)
     engine.load(url, { autoplay, normGain: preloaded ? undefined : 1 })
@@ -353,7 +356,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     engine.stop()
     loadedUidRef.current = null
     sessionRef.current = null
-    setPlayback((p) => ({ ...p, isPlaying: false, isLoading: false, currentTime: 0, duration: 0, error: null }))
+    setPlayback((p) => ({ ...p, isPlaying: false, isLoading: false, currentTime: 0, duration: 0, buffered: 0, error: null }))
   }, [engine])
 
   const goTo = useCallback((next: QueueState | null, autoplay = true) => {
@@ -379,6 +382,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   // ---------- Eventos del motor ----------
   useEffect(() => {
     const offs = [
+      engine.on('buffer', (b) => {
+        const buffered = b as number
+        setPlayback((p) => (Math.abs(p.buffered - buffered) < 0.25 ? p : { ...p, buffered }))
+      }),
       engine.on('time', (t) => {
         const time = t as number
         setPlayback((p) => ({ ...p, currentTime: time }))

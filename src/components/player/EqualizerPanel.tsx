@@ -66,15 +66,19 @@ export function EqualizerPanel() {
         ))}
         {s.eqPreset === 'custom' && <span className="chip" aria-pressed="true">{t('eq.custom')}</span>}
       </div>
-      <div className={`relative -mx-1 overflow-x-auto overscroll-x-contain snap-x snap-mandatory no-scrollbar ${s.eqEnabled && !disabled ? '' : 'opacity-50'}`}>
-        <div className="relative flex min-w-full w-max sm:w-full justify-between px-1">
+      {/* Las 10 bandas caben siempre en el ancho disponible (sin scroll lateral);
+          contain:inline-size evita que su ancho mínimo ensanche la tarjeta o la página */}
+      <div className={`relative w-full [contain:inline-size] ${s.eqEnabled && !disabled ? '' : 'opacity-50'}`}>
+        <div className="relative flex w-full justify-between">
           <ResponseCurve gains={s.eqGains} />
           {EQ_FREQUENCIES.map((f, i) => {
             const g = s.eqGains[i]
-            const db = t('eq.db', { value: `${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g)}` })
+            const signed = `${g > 0 ? '+' : g < 0 ? '−' : ''}${Math.abs(g)}`
+            const db = t('eq.db', { value: signed })
             return (
-              <div key={f} className="relative flex flex-col items-center gap-1.5 min-w-11 flex-1 snap-start">
-                <span className="h-4 text-[11px] font-semibold tabular-nums text-muted" aria-hidden>{db}</span>
+              <div key={f} className="relative flex flex-col items-center gap-1.5 min-w-0 flex-1">
+                {/* En pantallas estrechas solo el número (la unidad sigue en aria-valuetext) */}
+                <span className="h-4 text-[11px] font-semibold tabular-nums text-muted whitespace-nowrap" aria-hidden><span className="sm:hidden">{signed}</span><span className="max-sm:hidden">{db}</span></span>
                 <Slider
                   vertical
                   accent

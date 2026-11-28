@@ -172,14 +172,19 @@ interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onCha
   valueText?: string
   accent?: boolean
   vertical?: boolean
+  /** Valor hasta el que hay contenido descargado (se pinta más claro tras el progreso) */
+  buffered?: number
 }
 
 /** <input type="range"> nativo estilizado; sincroniza --control-value para el relleno en WebKit. */
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
-  { value, min = 0, max = 100, step = 1, onChange, label, valueText, accent, vertical, className = '', style, ...rest },
+  { value, min = 0, max = 100, step = 1, onChange, label, valueText, accent, vertical, buffered, className = '', style, ...rest },
   ref
 ) {
-  const css = { ...(style || {}), '--attr-min': min, '--attr-max': max, '--control-value': value } as CSSProperties
+  const css = {
+    ...(style || {}), '--attr-min': min, '--attr-max': max, '--control-value': value,
+    ...(buffered !== undefined ? { '--control-buffer': Math.min(Math.max(buffered, min), max) } : {}),
+  } as CSSProperties
   return (
     <input
       ref={ref}

@@ -147,6 +147,8 @@
     scrollbar-width: none;
     overscroll-behavior-x: contain;
     scroll-padding-inline: 1rem;
+    /* su ancho de contenido no cuenta para el tamaño del contenedor */
+    contain: inline-size;
   }
   .chip-row::-webkit-scrollbar { display: none; }
   .chip-row > * { flex: none; }
@@ -212,7 +214,10 @@ input[type='range'].slider {
   --attr-min: 0;
   --attr-max: 100;
   --control-value: 0;
+  --control-buffer: var(--attr-min);
   --slider-progress: calc((var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+  --slider-buffer: calc((var(--control-buffer) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+  --slider-buffer-color: color-mix(in oklab, var(--c-fg) 38%, transparent);
   appearance: none;
   inline-size: 100%;
   block-size: 1.5rem;
@@ -227,7 +232,11 @@ input[type='range'].slider.slider-accent { --slider-fill-color: var(--c-accent);
 input[type='range'].slider::-webkit-slider-runnable-track {
   block-size: var(--slider-track-size);
   border-radius: 999px;
-  background: linear-gradient(to right, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+  /* progreso · descargado · resto */
+  background: linear-gradient(to right,
+    var(--slider-fill-color) var(--slider-progress),
+    var(--slider-buffer-color) var(--slider-progress) max(var(--slider-progress), var(--slider-buffer)),
+    var(--slider-track-color) max(var(--slider-progress), var(--slider-buffer)));
 }
 input[type='range'].slider::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -245,7 +254,7 @@ input[type='range'].slider:active::-webkit-slider-thumb { scale: 1.2; }
 input[type='range'].slider::-moz-range-track {
   block-size: var(--slider-track-size);
   border-radius: 999px;
-  background: var(--slider-track-color);
+  background: linear-gradient(to right, var(--slider-buffer-color) var(--slider-buffer), var(--slider-track-color) var(--slider-buffer));
 }
 input[type='range'].slider::-moz-range-progress {
   block-size: var(--slider-track-size);
