@@ -27,10 +27,11 @@
     "linkCopied": "Link copied to clipboard",
     "copyFailed": "Couldn't copy the link",
     "shareText": "Join the “{{name}}” party and suggest songs",
-    "localServerWarning": "The server is on localhost: guests won't be able to open the link from another device. Use the server's network or public address.",
+    "localServerWarning": "The server uses a local address: guests can only join from your same network.",
     "ended": "Party ended",
     "endConfirmTitle": "End the party?",
-    "endConfirmBody": "The queue will be deleted and guests will no longer be able to suggest or vote for songs."
+    "endConfirmBody": "The queue will be deleted and guests will no longer be able to suggest or vote for songs.",
+    "reachHint": "Guests open the link on their phone and connect straight to your server ({{server}}). If it is only reachable from your Wi-Fi, they need to be on it and accept the \"local network\" permission if the browser asks."
   },
   "create": {
     "title": "Start a party",
@@ -78,7 +79,8 @@
     "hello": "Hi, {{name}}",
     "myCount_one": "{{count}} of {{max}} suggestion",
     "myCount_other": "{{count}} of {{max}} suggestions",
-    "changeName": "Change name"
+    "changeName": "Change name",
+    "unreachable": "Check that you are on the same Wi-Fi as the host or that their server is reachable from the internet. If the browser asks whether to allow access to local network devices, accept and tap Retry."
   },
   "join": {
     "title": "Join the party",
