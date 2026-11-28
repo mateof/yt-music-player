@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "YT Music Player Connect",
   "short_name": "YTMP Connect",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Envía tu sesión de YouTube Music a tu servidor de YT Music Player sin copiar cookies a mano.",
   "icons": {
     "16": "icons/icon-16.png",
