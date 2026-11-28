@@ -1,0 +1,63 @@
+/* Resumen anual («Wrapped») en formato historias */
+
+dialog.wrapped-stories {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  inline-size: 100vw;
+  block-size: 100dvh;
+  max-inline-size: 100vw;
+  max-block-size: 100dvh;
+  background: #08070a;
+  color: #fff;
+  overscroll-behavior: contain;
+}
+dialog.wrapped-stories::backdrop { background: #08070a; }
+
+.wr-stage {
+  --wr-h: var(--accent-h, 25);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Fondo de cada historia: degradado propio (texto blanco legible en claro y oscuro) */
+.wr-slide {
+  background:
+    radial-gradient(120% 80% at 10% 0%, oklch(62% 0.2 calc(var(--wr-h) + var(--shift, 0))) 0%, transparent 60%),
+    radial-gradient(100% 70% at 100% 100%, oklch(48% 0.19 calc(var(--wr-h) + var(--shift, 0) + 70)) 0%, transparent 65%),
+    oklch(20% 0.06 calc(var(--wr-h) + var(--shift, 0) + 30));
+}
+@media (forced-colors: active) {
+  .wr-slide { background: Canvas; color: CanvasText; }
+}
+
+/* Segmentos de progreso */
+.wr-seg { background: rgb(255 255 255 / 0.3); }
+.wr-seg-fill { background: #fff; transform-origin: left center; scale: 0 1; }
+.wr-seg-fill.done { scale: 1 1; }
+.wr-seg-fill.active { animation: wr-fill var(--wr-dur, 6s) linear forwards; animation-play-state: var(--wr-state, running); }
+@keyframes wr-fill { from { scale: 0 1; } to { scale: 1 1; } }
+
+/* Entrada escalonada del contenido */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-effects='off']) .wr-anim > * {
+    animation: wr-rise 650ms cubic-bezier(.2, .8, .2, 1) both;
+    animation-delay: calc(var(--d, 0) * 110ms);
+  }
+  :root:not([data-effects='off']) .wr-pop {
+    animation: wr-pop 700ms cubic-bezier(.2, .9, .3, 1.25) both;
+  }
+  :root:not([data-effects='off']) .wr-bar {
+    animation: wr-grow 700ms cubic-bezier(.2, .8, .2, 1) both;
+    animation-delay: calc(var(--i, 0) * 35ms);
+    transform-origin: bottom;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wr-seg-fill.active { animation: none; scale: 1 1; }
+}
+:root[data-effects='off'] .wr-seg-fill.active { animation-duration: var(--wr-dur, 6s); }
+@keyframes wr-rise { from { opacity: 0; translate: 0 24px; } }
+@keyframes wr-pop { from { opacity: 0; scale: 0.6; } }
+@keyframes wr-grow { from { scale: 1 0; } }

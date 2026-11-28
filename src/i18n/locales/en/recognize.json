@@ -1,0 +1,56 @@
+{
+  "title": "Recognize a song",
+  "subtitle": "Hold your phone or computer near the music and we'll listen for a few seconds to tell you what's playing.",
+  "recorder": "Recorder",
+  "start": "Listen",
+  "retry": "Listen again",
+  "cancel": "Cancel",
+  "hint": "Press “Listen” with the music playing near the microphone.",
+  "requesting": "Asking for permission to use the microphone…",
+  "listening": "Listening… keep the device close to the music",
+  "uploading": "Identifying the song…",
+  "progressLabel": "Recording progress",
+  "progressText": "{{seconds}} of {{total}} seconds",
+  "pausedPlayer": "We've paused your playback while we listen.",
+  "privacy": "The recording is sent to your server, which matches it against AcoustID, and it isn't stored.",
+  "announce": {
+    "found": "Song recognized: {{title}} by {{artist}}"
+  },
+  "result": {
+    "eyebrow": "Now playing",
+    "album": "Album: {{album}}",
+    "score": "Match: {{value}}",
+    "notOnYouTube": "We couldn't find it on YouTube Music."
+  },
+  "actions": {
+    "play": "Play",
+    "playNext": "Play next",
+    "addToQueue": "Add to queue",
+    "addToPlaylist": "Add to playlist…",
+    "search": "Search for it"
+  },
+  "toast": {
+    "playNext": "It will play next",
+    "queued": "Added to queue"
+  },
+  "notFound": {
+    "title": "We didn't recognize the song",
+    "body": "Try again closer to the speaker, with less noise or at another part of the song."
+  },
+  "notConfigured": {
+    "title": "Song recognition isn't set up",
+    "body": "The server needs fpcalc (Chromaprint) and the ACOUSTID_API_KEY variable to recognize songs."
+  },
+  "unavailable": {
+    "title": "Your server can't recognize songs",
+    "body": "Update the server to version 1.3.0 or later and set up ACOUSTID_API_KEY and fpcalc."
+  },
+  "errors": {
+    "title": "Couldn't recognize it",
+    "permission": "We don't have permission to use the microphone. Allow it in your browser's site settings.",
+    "noDevice": "No microphone was found.",
+    "insecure": "The microphone only works on secure pages (HTTPS).",
+    "unsupported": "This browser can't record audio.",
+    "failed": "The recording failed. Please try again."
+  }
+}

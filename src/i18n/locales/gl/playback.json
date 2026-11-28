@@ -1,0 +1,41 @@
+{
+  "speed": {
+    "label": "Velocidade de reprodución",
+    "value": "{{rate}}×",
+    "valueText": "Velocidade {{rate}}×",
+    "normal": "Normal",
+    "rememberPodcast": "Lémbrase para este podcast",
+    "rememberEpisode": "Lémbrase para este episodio",
+    "notRemembered": "Só para esta canción",
+    "changed": "Velocidade: {{rate}}×"
+  },
+  "silence": {
+    "label": "Saltar silencios",
+    "description": "Acelera as pausas longas dos podcasts para aforrar tempo.",
+    "saved": "Tempo aforrado: {{time}}",
+    "unavailable": "Require o procesamento de audio (Axustes › Reprodución)"
+  },
+  "vocal": {
+    "unavailable": "Non se pode reducir a voz sen o procesamento de audio activado"
+  },
+  "later": {
+    "title": "Escoitar máis tarde",
+    "subtitle_one": "{{count}} elemento · sincronízase entre os teus dispositivos",
+    "subtitle_other": "{{count}} elementos · sincronízase entre os teus dispositivos",
+    "add": "Escoitar máis tarde",
+    "remove": "Quitar de Escoitar máis tarde",
+    "added": "Gardado en Escoitar máis tarde",
+    "removed": "Quitado de Escoitar máis tarde",
+    "playAll": "Reproducir todo",
+    "resume": "Continuar",
+    "clear": "Baleirar a lista",
+    "clearTitle": "Queres baleirar Escoitar máis tarde?",
+    "clearBody": "Quitaranse todos os elementos da lista en todos os teus dispositivos.",
+    "cleared": "Lista baleirada",
+    "emptyTitle": "Aínda non gardaches nada",
+    "emptyBody": "Usa «Escoitar máis tarde» no menú dunha canción ou dun episodio para gardalo aquí e retomalo desde calquera dispositivo.",
+    "episodes": "Episodios",
+    "songs": "Cancións",
+    "addedAgo": "Gardado {{ago}}"
+  }
+}

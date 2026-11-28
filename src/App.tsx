@@ -10,9 +10,14 @@ import { AddToPlaylistDialog, SaveQueueDialog, ScheduleDialog } from './componen
 import { Toaster } from './ui/Toaster'
 import { SkeletonRows, Spinner } from './ui/primitives'
 import { toast } from './ui/toast'
+import i18n from './i18n'
 import { Job } from './services/api'
 import { HomeView } from './views/HomeView'
 import { useLastfmCallback } from './views/lastfm'
+import { ConnectProvider } from './features/connect/ConnectProvider'
+import { PartyProvider } from './features/party/PartyProvider'
+import { MiniPlayerHost } from './features/miniplayer/MiniPlayer'
+import { AlarmRunner } from './features/alarm/AlarmRunner'
 
 // Vistas cargadas bajo demanda: el arranque solo descarga el shell y la portada
 const lazyNamed = <K extends string>(loader: () => Promise<Record<K, ComponentType<never>>>, name: K) =>
@@ -35,6 +40,16 @@ const OfflineView = lazyNamed(() => import('./views/LocalViews'), 'OfflineView')
 const SchedulesView = lazyNamed(() => import('./views/AdminViews'), 'SchedulesView')
 const UsersView = lazyNamed(() => import('./views/AdminViews'), 'UsersView')
 const SettingsView = lazyNamed(() => import('./views/SettingsView'), 'SettingsView')
+// v1.3.0
+const PartyHostView = lazyNamed(() => import('./views/PartyViews'), 'PartyHostView')
+const PartyGuestView = lazyNamed(() => import('./views/PartyViews'), 'PartyGuestView')
+const ImportView = lazyNamed(() => import('./views/ImportView'), 'ImportView')
+const MixesView = lazyNamed(() => import('./views/MixesView'), 'MixesView')
+const WrappedView = lazyNamed(() => import('./views/WrappedView'), 'WrappedView')
+const StatusView = lazyNamed(() => import('./views/StatusView'), 'StatusView')
+const ListenLaterView = lazyNamed(() => import('./views/ListenLaterView'), 'ListenLaterView')
+const AlarmView = lazyNamed(() => import('./views/AlarmView'), 'AlarmView')
+const RecognizeView = lazyNamed(() => import('./views/RecognizeView'), 'RecognizeView')
 
 /** Rutas que necesitan la sesión de YouTube Music: abre el login si falta. */
 function RequireAuth({ children }: { children: JSX.Element }) {
@@ -68,8 +83,8 @@ function AppRoutes() {
   useShareTarget()
   useLastfmCallback()
   const onJobFinished = (job: Job) => {
-    if (job.status === 'completed') toast(`Descarga "${job.playlist_name}": ${job.success} nuevas, ${job.skipped} ya estaban, ${job.failed} fallidas`, job.failed ? 'error' : 'success')
-    else if (job.status === 'failed') toast(`La descarga "${job.playlist_name}" ha fallado`, 'error')
+    if (job.status === 'completed') toast(i18n.t('shell:jobs.finished', { name: job.playlist_name, success: job.success, skipped: job.skipped, failed: job.failed }), job.failed ? 'error' : 'success')
+    else if (job.status === 'failed') toast(i18n.t('shell:jobs.failed', { name: job.playlist_name }), 'error')
   }
   return (
     <JobsProvider onJobFinished={onJobFinished}>
@@ -99,6 +114,14 @@ function AppRoutes() {
           <Route path="/schedules" element={<SchedulesView />} />
           <Route path="/users" element={<UsersView />} />
           <Route path="/settings" element={<SettingsView />} />
+          <Route path="/party" element={<PartyHostView />} />
+          <Route path="/import" element={<ImportView />} />
+          <Route path="/mixes" element={<MixesView />} />
+          <Route path="/wrapped" element={<WrappedView />} />
+          <Route path="/status" element={<StatusView />} />
+          <Route path="/later" element={<ListenLaterView />} />
+          <Route path="/alarm" element={<AlarmView />} />
+          <Route path="/recognize" element={<RecognizeView />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
         </Suspense>
@@ -109,6 +132,8 @@ function AppRoutes() {
       <AddToPlaylistDialog />
       <SaveQueueDialog />
       <ScheduleDialog />
+      <MiniPlayerHost />
+      <AlarmRunner />
       <Toaster />
     </JobsProvider>
   )
@@ -117,7 +142,11 @@ function AppRoutes() {
 export default function App() {
   return (
     <AppProvider>
-      <AppRoutes />
+      <Routes>
+        {/* Invitados de una fiesta: página pública sin el resto de la app (solo servidor + código) */}
+        <Route path="/party/:code" element={<Suspense fallback={<div className="grid place-items-center py-20"><Spinner className="size-7" /></div>}><PartyGuestView /><Toaster /></Suspense>} />
+        <Route path="*" element={<ConnectProvider><PartyProvider><AppRoutes /></PartyProvider></ConnectProvider>} />
+      </Routes>
     </AppProvider>
   )
 }

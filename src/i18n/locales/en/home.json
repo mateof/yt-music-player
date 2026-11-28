@@ -1,0 +1,24 @@
+{
+  "title": "Home",
+  "greeting": {
+    "morning": "Good morning",
+    "afternoon": "Good afternoon",
+    "night": "Good evening"
+  },
+  "hello": "Hi, {{name}}",
+  "welcome": "Welcome",
+  "featured": "Featured",
+  "forYou": "For you",
+  "playMix": "Play mix",
+  "radio": "Radio",
+  "continueListening": "Keep listening",
+  "seeAll": "See all",
+  "recentlyPlayed": "Recently played",
+  "recommendations": "Recommendations",
+  "onYourServer": "On your server",
+  "serverDownloads": "Server downloads",
+  "tracks_one": "{{count}} track",
+  "tracks_other": "{{count}} tracks",
+  "offline": "Offline",
+  "savedOffline": "Saved for offline"
+}

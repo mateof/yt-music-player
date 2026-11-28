@@ -7,19 +7,34 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 
 const BASE = '/yt-music-player/'
 
-export default defineConfig({
-  // Base URL para GitHub Pages (nombre del repositorio)
-  base: BASE,
+// `vite build --mode capacitor` (npm run build:android): app Android con rutas relativas y sin service worker
+export default defineConfig(({ mode }) => ({
+  // Base URL para GitHub Pages (nombre del repositorio); relativa en la app nativa
+  base: mode === 'capacitor' ? './' : BASE,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
   build: {
     // Navegadores con soporte de nesting CSS, :has(), etc.; el resto recibe CSS transformado por esbuild
     cssTarget: ['chrome111', 'edge111', 'firefox115', 'safari16.4'],
+    rollupOptions: {
+      output: {
+        // Separar dependencias y textos en español: cambian menos que la app y se cachean aparte
+        manualChunks(id) {
+          if (id.includes('/src/i18n/locales/es/')) return 'locale-es'
+          if (!id.includes('node_modules')) return undefined
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'vendor-react'
+          if (/node_modules\/(i18next|react-i18next)\//.test(id)) return 'vendor-i18n'
+          if (/node_modules\/(axios|lucide-react)\//.test(id)) return 'vendor'
+          return undefined
+        },
+      },
+    },
   },
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'capacitor',
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
@@ -79,4 +94,4 @@ export default defineConfig({
     port: 5174,
     host: '0.0.0.0',
   },
-})
+}))

@@ -1,0 +1,73 @@
+{
+  "appName": "YT Music Player",
+  "documentTitle": "{{title}} · YT Music Player",
+  "language": {
+    "label": "Idioma",
+    "description": "Idioma da interface. De xeito predeterminado úsase o do navegador."
+  },
+  "actions": {
+    "cancel": "Cancelar",
+    "close": "Pechar",
+    "save": "Gardar",
+    "delete": "Eliminar",
+    "retry": "Tentar de novo",
+    "copy": "Copiar",
+    "confirm": "Confirmar",
+    "play": "Reproducir",
+    "addToQueue": "Engadir á cola",
+    "download": "Descargar",
+    "refresh": "Actualizar",
+    "back": "Volver"
+  },
+  "states": {
+    "loading": "Cargando",
+    "copied": "Copiado no portapapeis",
+    "copyFailed": "Non se puido copiar",
+    "notSupported": "O teu navegador non admite esta función"
+  },
+  "errors": {
+    "generic": "Produciuse un erro",
+    "unauthorized": "Non autorizado: revisa o token de acceso",
+    "forbidden": "Só un administrador pode facer isto",
+    "network": "Non se puido conectar co servidor"
+  },
+  "toast": {
+    "region": "Notificacións",
+    "heading": "Avisos",
+    "close": "Pechar o aviso",
+    "withActions": "{{message}}. Accións dispoñibles"
+  },
+  "themes": {
+    "red": {
+      "name": "YT Vermello"
+    },
+    "ocean": {
+      "name": "Océano"
+    },
+    "forest": {
+      "name": "Bosque"
+    },
+    "sunset": {
+      "name": "Solpor"
+    },
+    "violet": {
+      "name": "Violeta"
+    },
+    "rose": {
+      "name": "Rosa"
+    },
+    "amoled": {
+      "name": "AMOLED negro",
+      "description": "Negro puro, ideal para pantallas OLED"
+    },
+    "contrast": {
+      "name": "Alto contraste",
+      "description": "Máxima lexibilidade"
+    }
+  },
+  "connection": {
+    "ok": "Conexión correcta",
+    "okVersion": "Conexión correcta (servidor v{{version}})",
+    "badToken": "Conectado, pero o token de acceso non é válido ou falta"
+  }
+}

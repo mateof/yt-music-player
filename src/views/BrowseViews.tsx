@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Heart, History, Library, ListMusic, Play, Plus, Radio, Shuffle, Trash2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import {
   Privacy, Song, clearHistory, createPlaylist, getAlbum, getArtist, getErrorMessage, getHistory, getLibraryPlaylists, getYtHistory, hiResThumb,
   formatTime, timeAgo,
@@ -13,6 +14,7 @@ import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { CardGrid, CardRow, CardRowItem, MediaCard, SongList, SongRow, totalDuration } from '../components/music'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
+import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 // ================= Álbum =================
 
@@ -20,6 +22,8 @@ export function AlbumView() {
   const { albumId = '' } = useParams<{ albumId: string }>()
   const res = useAsync(() => getAlbum(albumId), [albumId])
   const player = usePlayer()
+  const { t } = useTranslation('browse')
+  useDocumentTitle(res.data?.title)
   if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
   if (res.loading || !res.data) return <><SkeletonHero /><SkeletonRows count={10} /></>
   const a = res.data
@@ -29,23 +33,23 @@ export function AlbumView() {
       <header className="flex flex-col sm:flex-row gap-6 items-center sm:items-end text-center sm:text-left mb-8">
         <Cover src={hiResThumb(a.thumbnail, 480)} size={240} priority rounded="rounded-3xl" className="size-48 sm:size-56 shadow-lift" />
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Álbum{a.year && ` · ${a.year}`}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{t('album')}{a.year && ` · ${a.year}`}</p>
           <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold mt-1 outline-none">{a.title}</h1>
           <p className="text-sm text-muted mt-2">
             {(a.artists?.length ? a.artists : [{ name: a.artist, id: null }]).map((ar, i) => (
               <span key={`${ar.name}-${i}`}>{i > 0 && ', '}{ar.id ? <TLink to={`/artist/${encodeURIComponent(ar.id)}`} className="font-semibold text-fg hover:underline">{ar.name}</TLink> : ar.name}</span>
             ))}
-            {' · '}{a.trackCount} canciones{dur > 0 && ` · ${formatTime(dur)}`}
+            {' · '}{t('songs', { count: a.trackCount })}{dur > 0 && ` · ${formatTime(dur)}`}
           </p>
           <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
-            <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(a.tracks, 0)}><Play className="size-5 fill-current" aria-hidden /> Reproducir</button>
-            <button type="button" className="btn btn-secondary h-12" onClick={() => { if (!player.queue.shuffle) player.toggleShuffle(); player.playSongs(a.tracks, Math.floor(Math.random() * a.tracks.length)) }}><Shuffle className="size-4" aria-hidden /> Aleatorio</button>
-            <button type="button" className="btn btn-ghost h-12" onClick={() => { player.addSongsToQueue(a.tracks); toast('Álbum añadido a la cola') }}><ListMusic className="size-4" aria-hidden /> A la cola</button>
+            <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(a.tracks, 0)}><Play className="size-5 fill-current" aria-hidden /> {t('play')}</button>
+            <button type="button" className="btn btn-secondary h-12" onClick={() => { if (!player.queue.shuffle) player.toggleShuffle(); player.playSongs(a.tracks, Math.floor(Math.random() * a.tracks.length)) }}><Shuffle className="size-4" aria-hidden /> {t('shuffle')}</button>
+            <button type="button" className="btn btn-ghost h-12" onClick={() => { player.addSongsToQueue(a.tracks); toast(t('albumQueued')) }}><ListMusic className="size-4" aria-hidden /> {t('toQueue')}</button>
           </div>
         </div>
       </header>
       {a.description && <p className="text-sm text-muted mb-6 max-w-3xl line-clamp-3">{a.description}</p>}
-      <SongList songs={a.tracks} showIndex contextLabel={`Canciones de ${a.title}`} />
+      <SongList songs={a.tracks} showIndex contextLabel={t('songsOf', { title: a.title })} />
     </div>
   )
 }
@@ -56,6 +60,8 @@ export function ArtistView() {
   const { artistId = '' } = useParams<{ artistId: string }>()
   const res = useAsync(() => getArtist(artistId), [artistId])
   const player = usePlayer()
+  const { t } = useTranslation('browse')
+  useDocumentTitle(res.data?.name)
   if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
   if (res.loading || !res.data) return <><SkeletonHero /><SkeletonRows count={5} /><SkeletonCards count={5} /></>
   const a = res.data
@@ -68,31 +74,31 @@ export function ArtistView() {
         <div className="relative px-4 sm:px-6 pt-20 pb-6 flex flex-col sm:flex-row items-center sm:items-end gap-6">
           <Cover src={hiResThumb(a.thumbnail, 400)} size={200} priority rounded="rounded-full" className="size-40 sm:size-48 shadow-lift ring-4 ring-bg/60" />
           <div className="text-center sm:text-left min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">Artista</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{t('artist')}</p>
             <h1 id="main-heading" tabIndex={-1} className="text-4xl sm:text-6xl font-extrabold mt-1 outline-none">{a.name}</h1>
             <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
-              {a.songs.length > 0 && <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(a.songs, 0)}><Play className="size-5 fill-current" aria-hidden /> Reproducir</button>}
-              {a.songs[0] && <button type="button" className="btn btn-secondary h-12" onClick={() => player.startRadio(a.songs[0])}><Radio className="size-4" aria-hidden /> Radio</button>}
+              {a.songs.length > 0 && <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(a.songs, 0)}><Play className="size-5 fill-current" aria-hidden /> {t('play')}</button>}
+              {a.songs[0] && <button type="button" className="btn btn-secondary h-12" onClick={() => player.startRadio(a.songs[0])}><Radio className="size-4" aria-hidden /> {t('radio')}</button>}
             </div>
           </div>
         </div>
       </header>
-      {a.songs.length > 0 && <Section title="Canciones populares"><SongList songs={a.songs} showIndex showAlbum contextLabel="Canciones populares" /></Section>}
+      {a.songs.length > 0 && <Section title={t('popularSongs')}><SongList songs={a.songs} showIndex showAlbum contextLabel={t('popularSongs')} /></Section>}
       {a.albums.length > 0 && (
-        <Section title="Álbumes">
-          <CardRow label="Álbumes">
+        <Section title={t('albums')}>
+          <CardRow label={t('albums')}>
             {a.albums.map((al, i) => <CardRowItem key={al.albumId} index={i}><MediaCard to={`/album/${encodeURIComponent(al.albumId)}`} title={al.title} subtitle={[al.type, al.year].filter(Boolean).join(' · ')} image={hiResThumb(al.thumbnail, 300)} /></CardRowItem>)}
           </CardRow>
         </Section>
       )}
       {a.singles.length > 0 && (
-        <Section title="Sencillos y EP">
-          <CardRow label="Sencillos">
+        <Section title={t('singlesEps')}>
+          <CardRow label={t('singles')}>
             {a.singles.map((al, i) => <CardRowItem key={al.albumId} index={i}><MediaCard to={`/album/${encodeURIComponent(al.albumId)}`} title={al.title} subtitle={al.year ?? ''} image={hiResThumb(al.thumbnail, 300)} /></CardRowItem>)}
           </CardRow>
         </Section>
       )}
-      {a.description && <Section title="Información"><p className="text-sm text-muted max-w-3xl whitespace-pre-line">{a.description}</p></Section>}
+      {a.description && <Section title={t('about')}><p className="text-sm text-muted max-w-3xl whitespace-pre-line">{a.description}</p></Section>}
     </div>
   )
 }
@@ -108,16 +114,18 @@ export function LibraryView() {
   const history = useAsync(getYtHistory, [], { enabled: tab === 'history' })
   const player = usePlayer()
   const [createOpen, setCreateOpen] = useState(false)
+  const { t } = useTranslation('browse')
+  useDocumentTitle(t('library'))
 
-  const setTab = (t: LibTab) => setParams(t === 'playlists' ? {} : { tab: t }, { replace: true })
+  const setTab = (next: LibTab) => setParams(next === 'playlists' ? {} : { tab: next }, { replace: true })
 
   return (
     <div>
-      <PageTitle eyebrow="Tu música" actions={<button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}><Plus className="size-4" aria-hidden /> Nueva playlist</button>}>Biblioteca</PageTitle>
-      <div role="tablist" aria-label="Secciones de la biblioteca" className="flex gap-2 mb-6">
-        <button type="button" role="tab" aria-selected={tab === 'playlists'} className="chip" onClick={() => setTab('playlists')}><Library className="size-4" aria-hidden /> Playlists</button>
-        <button type="button" role="tab" aria-selected={tab === 'history'} className="chip" onClick={() => setTab('history')}><History className="size-4" aria-hidden /> Historial de YouTube Music</button>
-        <TLink to="/recent" className="chip">Escuchado aquí</TLink>
+      <PageTitle eyebrow={t('yourMusic')} actions={<button type="button" className="btn btn-primary" onClick={() => setCreateOpen(true)}><Plus className="size-4" aria-hidden /> {t('newPlaylist')}</button>}>{t('library')}</PageTitle>
+      <div role="tablist" aria-label={t('librarySections')} className="flex gap-2 mb-6">
+        <button type="button" role="tab" aria-selected={tab === 'playlists'} className="chip" onClick={() => setTab('playlists')}><Library className="size-4" aria-hidden /> {t('playlists')}</button>
+        <button type="button" role="tab" aria-selected={tab === 'history'} className="chip" onClick={() => setTab('history')}><History className="size-4" aria-hidden /> {t('ytHistory')}</button>
+        <TLink to="/recent" className="chip">{t('listenedHere')}</TLink>
       </div>
 
       {tab === 'playlists' && (
@@ -130,13 +138,13 @@ export function LibraryView() {
                   <div className="relative aspect-square rounded-2xl grid place-items-center text-white cover-hover shadow-soft" style={{ background: 'var(--brand-gradient)' }}>
                     <Heart className="size-14 fill-current" aria-hidden />
                   </div>
-                  <p className="mt-2.5 text-sm font-semibold truncate">Canciones que me gustan</p>
-                  <p className="text-xs text-muted">Colección automática</p>
+                  <p className="mt-2.5 text-sm font-semibold truncate">{t('likedSongs')}</p>
+                  <p className="text-xs text-muted">{t('autoCollection')}</p>
                 </TLink>
               </div>
               {(playlists.data ?? []).filter((p) => p.playlistId !== 'LM').map((p, i) => (
                 <div key={p.playlistId} style={{ ['--i' as string]: i + 1 }}>
-                  <MediaCard to={`/library/playlist/${encodeURIComponent(p.playlistId)}`} title={p.title} subtitle={`${p.trackCount} canciones`} image={hiResThumb(p.thumbnail, 300)} priority={i < 3} />
+                  <MediaCard to={`/library/playlist/${encodeURIComponent(p.playlistId)}`} title={p.title} subtitle={t('songs', { count: p.trackCount })} image={hiResThumb(p.thumbnail, 300)} priority={i < 3} />
                 </div>
               ))}
             </CardGrid>
@@ -148,7 +156,7 @@ export function LibraryView() {
         <>
           {history.error && <ErrorBox onRetry={history.reload}>{history.error}</ErrorBox>}
           {history.loading ? <SkeletonRows count={10} /> : (history.data?.length ?? 0) === 0 ? (
-            <EmptyState icon={<History />} title="Sin historial">Tu historial de YouTube Music aparecerá aquí.</EmptyState>
+            <EmptyState icon={<History />} title={t('noHistory')}>{t('noHistoryHint')}</EmptyState>
           ) : (
             <HistoryGroups tracks={history.data!} onPlay={(list, i) => player.playSongs(list, i)} />
           )}
@@ -161,9 +169,10 @@ export function LibraryView() {
 }
 
 function HistoryGroups({ tracks, onPlay }: { tracks: Array<Song & { playedAt?: string }>; onPlay: (list: Song[], i: number) => void }) {
+  const { t } = useTranslation('browse')
   const groups: Array<{ label: string; items: Array<{ song: Song; idx: number }> }> = []
   tracks.forEach((s, idx) => {
-    const label = s.playedAt || 'Anteriormente'
+    const label = s.playedAt || t('earlier')
     let g = groups.find((x) => x.label === label)
     if (!g) {
       g = { label, items: [] }
@@ -191,37 +200,38 @@ function CreatePlaylistDialog({ open, onClose, onCreated }: { open: boolean; onC
   const [privacy, setPrivacy] = useState<Privacy>('PRIVATE')
   const [busy, setBusy] = useState(false)
   const go = useTransitionNavigate()
+  const { t } = useTranslation('browse')
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setBusy(true)
     try {
       const r = await createPlaylist(title.trim(), description, privacy)
-      toast(`Playlist "${title.trim()}" creada`, 'success')
+      toast(t('playlistCreated', { title: title.trim() }), 'success')
       setTitle('')
       setDescription('')
       onCreated()
       onClose()
       if (r.playlist?.playlistId) go(`/library/playlist/${encodeURIComponent(r.playlist.playlistId)}`)
     } catch (err) {
-      toast(getErrorMessage(err, 'No se pudo crear la playlist'), 'error')
+      toast(getErrorMessage(err, t('createFailed')), 'error')
     } finally {
       setBusy(false)
     }
   }
   return (
-    <Dialog open={open} onClose={onClose} title="Nueva playlist">
+    <Dialog open={open} onClose={onClose} title={t('newPlaylist')}>
       <form onSubmit={submit} className="space-y-4">
-        <div><label htmlFor="cp-title" className="label">Título</label><input id="cp-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={150} autoFocus /></div>
-        <div><label htmlFor="cp-desc" className="label">Descripción</label><textarea id="cp-desc" className="input min-h-20" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+        <div><label htmlFor="cp-title" className="label">{t('titleLabel')}</label><input id="cp-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={150} autoFocus /></div>
+        <div><label htmlFor="cp-desc" className="label">{t('description')}</label><textarea id="cp-desc" className="input min-h-20" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
         <div>
-          <label htmlFor="cp-priv" className="label">Privacidad</label>
+          <label htmlFor="cp-priv" className="label">{t('privacy')}</label>
           <select id="cp-priv" className="input" value={privacy} onChange={(e) => setPrivacy(e.target.value as Privacy)}>
-            <option value="PRIVATE">Privada</option><option value="UNLISTED">Oculta</option><option value="PUBLIC">Pública</option>
+            <option value="PRIVATE">{t('privacyPrivate')}</option><option value="UNLISTED">{t('privacyUnlisted')}</option><option value="PUBLIC">{t('privacyPublic')}</option>
           </select>
         </div>
         <div className="flex justify-end gap-2">
-          <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
-          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} Crear</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy || !title.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('create')}</button>
         </div>
       </form>
     </Dialog>
@@ -238,6 +248,8 @@ export function RecentView() {
   const [limit, setLimit] = useState(PAGE)
   const res = useAsync(() => getHistory(limit, 0), [limit, app.backendUrl])
   const [confirm, setConfirm] = useState(false)
+  const { t } = useTranslation('browse')
+  useDocumentTitle(t('recent'))
   const items = res.data?.items ?? []
   const songs: Song[] = items.filter((h) => h.source !== 'local' && !h.videoId.startsWith('local:')).map((h) => ({
     videoId: h.videoId, title: h.title, artist: h.artist, thumbnail: h.thumbnail ?? null, duration: null, durationSeconds: h.durationSeconds ?? 0,
@@ -247,17 +259,17 @@ export function RecentView() {
   return (
     <div>
       <PageTitle
-        eyebrow="En todos tus dispositivos"
-        subtitle="Se guarda en tu servidor, por usuario."
-        actions={items.length > 0 ? <button type="button" className="btn btn-ghost" onClick={() => setConfirm(true)}><Trash2 className="size-4" aria-hidden /> Borrar historial</button> : undefined}
+        eyebrow={t('allDevices')}
+        subtitle={t('savedOnServer')}
+        actions={items.length > 0 ? <button type="button" className="btn btn-ghost" onClick={() => setConfirm(true)}><Trash2 className="size-4" aria-hidden /> {t('clearHistory')}</button> : undefined}
       >
-        Escuchado recientemente
+        {t('recent')}
       </PageTitle>
       {res.error && <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>}
       {res.loading && !items.length ? <SkeletonRows count={10} /> : items.length === 0 ? (
-        <EmptyState icon={<History />} title="Todavía no hay nada">Lo que escuches aparecerá aquí y en tus otros dispositivos.</EmptyState>
+        <EmptyState icon={<History />} title={t('nothingYet')}>{t('nothingYetHint')}</EmptyState>
       ) : (
-        <div role="list" aria-label="Historial">
+        <div role="list" aria-label={t('history')}>
           {items.map((h, i) => {
             const isLocal = h.source === 'local' || h.videoId.startsWith('local:')
             const song = songs.find((s) => s.videoId === h.videoId)
@@ -269,7 +281,7 @@ export function RecentView() {
                   ) : (
                     <div className="flex items-center gap-3 px-2 py-1.5">
                       <Cover src={h.thumbnail} size={48} rounded="rounded-lg" className="size-12" />
-                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{h.title}</p><p className="truncate text-xs text-muted">{h.artist} · Descarga local</p></div>
+                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{h.title}</p><p className="truncate text-xs text-muted">{h.artist} · {t('localDownload')}</p></div>
                       <span className="text-xs text-subtle">{timeAgo(h.played_at)}</span>
                     </div>
                   )}
@@ -279,17 +291,17 @@ export function RecentView() {
           })}
           {(res.data?.total ?? 0) > items.length && (
             <div className="flex justify-center py-6">
-              <button type="button" className="btn btn-secondary" onClick={() => setLimit(limit + PAGE)} disabled={res.loading}>{res.loading && <Spinner className="size-4" />} Cargar más</button>
+              <button type="button" className="btn btn-secondary" onClick={() => setLimit(limit + PAGE)} disabled={res.loading}>{res.loading && <Spinner className="size-4" />} {t('loadMore')}</button>
             </div>
           )}
         </div>
       )}
-      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title="¿Borrar el historial?" confirmLabel="Borrar" danger onConfirm={async () => {
+      <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} title={t('clearHistoryConfirm')} confirmLabel={t('clear')} danger onConfirm={async () => {
         await clearHistory()
         res.reload()
-        toast('Historial borrado', 'success')
+        toast(t('historyCleared'), 'success')
       }}>
-        Se borrará lo escuchado en todos tus dispositivos. No afecta al historial de YouTube Music.
+        {t('clearHistoryBody')}
       </ConfirmDialog>
     </div>
   )

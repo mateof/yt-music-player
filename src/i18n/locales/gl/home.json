@@ -1,0 +1,24 @@
+{
+  "title": "Inicio",
+  "greeting": {
+    "morning": "Bos días",
+    "afternoon": "Boas tardes",
+    "night": "Boas noites"
+  },
+  "hello": "Ola, {{name}}",
+  "welcome": "Benvido",
+  "featured": "Destacado",
+  "forYou": "Para ti",
+  "playMix": "Reproducir mix",
+  "radio": "Radio",
+  "continueListening": "Seguir escoitando",
+  "seeAll": "Ver todo",
+  "recentlyPlayed": "Escoitado recentemente",
+  "recommendations": "Recomendacións",
+  "onYourServer": "No teu servidor",
+  "serverDownloads": "Descargas do servidor",
+  "tracks_one": "{{count}} pista",
+  "tracks_other": "{{count}} pistas",
+  "offline": "Sen conexión",
+  "savedOffline": "Gardado sen conexión"
+}

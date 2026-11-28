@@ -1,4 +1,5 @@
 import { ChevronUp, ListMusic, Maximize2, Mic2 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
 import { getLocalCoverUrl } from '../../services/api'
@@ -8,6 +9,11 @@ import { TLink } from '../../ui/navigation'
 import { withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, PlayPauseButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { ArtistLinks } from '../music'
+import { useConnect } from '../../features/connect/ConnectProvider'
+import { RemoteBar } from '../../features/connect/RemoteBar'
+import { DevicePicker } from '../../features/connect/DevicePicker'
+import { SpeedMenu } from '../../features/playback/SpeedMenu'
+import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 
 export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
   const cur = p.current
@@ -18,9 +24,13 @@ export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
 
 /** Reproductor flotante con efecto cristal. En móvil, versión compacta encima de la barra de pestañas. */
 export function PlayerBar() {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   const app = useApp()
+  const connect = useConnect()
   const cur = p.current
+  // Connect: controlando otro dispositivo → la barra muestra y controla su estado
+  if (connect.remote) return <RemoteBar />
   if (!cur) return null
 
   const open = () => withViewTransition(() => app.setNowPlayingOpen(true))
@@ -41,7 +51,7 @@ export function PlayerBar() {
         <div className="flex items-center gap-3 px-2.5 py-2 md:px-4 md:py-2.5 md:h-[var(--player-h)]">
           {/* Info */}
           <div className="flex items-center gap-3 min-w-0 flex-1 md:flex-none md:w-[28%]">
-            <button type="button" onClick={open} className="relative shrink-0 rounded-xl overflow-hidden group" aria-label="Abrir Ahora suena" style={{ viewTransitionName: app.nowPlayingOpen ? 'none' : 'now-cover' }}>
+            <button type="button" onClick={open} className="relative shrink-0 rounded-xl overflow-hidden group" aria-label={t('bar.openNowPlaying')} style={{ viewTransitionName: app.nowPlayingOpen ? 'none' : 'now-cover' }}>
               <Cover src={cover} size={56} rounded="rounded-xl" className="size-12 md:size-14" />
               <span className="absolute inset-0 hidden md:grid place-items-center bg-black/40 text-white opacity-0 group-hover:opacity-100 transition-opacity" aria-hidden>
                 <ChevronUp className="size-5" />
@@ -49,12 +59,12 @@ export function PlayerBar() {
             </button>
             <button type="button" onClick={open} className="min-w-0 text-left md:hidden flex-1">
               <p className="truncate text-sm font-semibold">{title}</p>
-              <p className="truncate text-xs text-muted">{p.playback.isLoading && !p.playback.duration ? 'Preparando audio…' : Q.itemSubtitle(cur)}</p>
+              <p className="truncate text-xs text-muted">{p.playback.isLoading && !p.playback.duration ? t('preparing') : Q.itemSubtitle(cur)}</p>
             </button>
             <div className="min-w-0 hidden md:block">
               <button type="button" onClick={open} className="block max-w-full truncate text-sm font-semibold hover:underline text-left">{title}</button>
               <p className="truncate text-xs text-muted">
-                {p.playback.isLoading && !p.playback.duration ? 'Preparando audio…' : cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{Q.itemSubtitle(cur)}</TLink>}
+                {p.playback.isLoading && !p.playback.duration ? t('preparing') : cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{Q.itemSubtitle(cur)}</TLink>}
               </p>
               {p.playback.error && <p className="text-xs text-danger truncate" role="alert">{p.playback.error}</p>}
             </div>
@@ -74,19 +84,22 @@ export function PlayerBar() {
           </div>
 
           {/* Extras */}
-          <div className="hidden md:flex items-center justify-end gap-0.5 w-[28%]">
+          <div className="hidden md:flex items-center justify-end gap-0.5 shrink-0 lg:min-w-[28%]">
             {cur.kind === 'remote' && (
-              <button type="button" className="icon-btn icon-btn-sm" onClick={() => withViewTransition(() => app.setNowPlayingOpen(true))} aria-label="Letra" title="Letra">
+              <button type="button" className="icon-btn icon-btn-sm max-2xl:hidden" onClick={() => withViewTransition(() => app.setNowPlayingOpen(true))} aria-label={t('tabs.lyrics')} title={t('tabs.lyrics')}>
                 <Mic2 className="size-5" aria-hidden />
               </button>
             )}
-            <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label="Cola" title="Cola">
+            <button type="button" className="icon-btn icon-btn-sm max-2xl:hidden" onClick={open} aria-label={t('tabs.queue')} title={t('tabs.queue')}>
               <ListMusic className="size-5" aria-hidden />
             </button>
+            <SpeedMenu />
             <SleepTimerMenu />
+            <MiniPlayerButton />
             <CastButton />
-            <VolumeControl className="hidden lg:flex" />
-            <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label="Pantalla completa" title="Ahora suena">
+            <DevicePicker />
+            <VolumeControl className="hidden xl:flex shrink-0" />
+            <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label={t('bar.fullscreen')} title={t('nowPlaying.title')}>
               <Maximize2 className="size-4" aria-hidden />
             </button>
           </div>

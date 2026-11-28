@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useId, useRef, useState, ImgHTMLAttributes, InputHTMLAttributes, forwardRef, CSSProperties } from 'react'
 import { Music2, X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 // ================= Dialog (modal nativo) =================
 
@@ -22,6 +23,7 @@ interface DialogProps {
  * closedby="any" permite cerrarlo al pulsar fuera (con fallback donde no existe).
  */
 export function Dialog({ open, onClose, title, description, children, footer, sheet = true, wide = false, dismissible = true }: DialogProps) {
+  const { t } = useTranslation('common')
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const descId = useId()
@@ -77,7 +79,7 @@ export function Dialog({ open, onClose, title, description, children, footer, sh
               <h1 id={titleId} className="text-lg sm:text-xl font-bold">{title}</h1>
               {description && <p id={descId} className="text-sm text-muted mt-1">{description}</p>}
             </div>
-            <button type="button" className="icon-btn icon-btn-sm -mr-1" onClick={() => ref.current?.close()} aria-label="Cerrar">
+            <button type="button" className="icon-btn icon-btn-sm -mr-1" onClick={() => ref.current?.close()} aria-label={t('actions.close')}>
               <X className="size-5" aria-hidden />
             </button>
           </div>
@@ -234,6 +236,11 @@ interface CoverProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
   icon?: ReactNode
 }
 
+/** Miniatura de vídeo 4:3 de YouTube con el vídeo 16:9 en el centro y franjas negras arriba y abajo. */
+function letterboxed(src: string): boolean {
+  return /i\.ytimg\.com\/vi(_webp)?\/[^/]+\/(hqdefault|sddefault|0)\.(jpg|webp)/.test(src)
+}
+
 /** Imagen con dimensiones explícitas (evita CLS), carga diferida y placeholder. */
 export function Cover({ src, size = 160, rounded = 'rounded-xl', priority = false, icon, className = '', alt = '', ...rest }: CoverProps) {
   const [failed, setFailed] = useState(false)
@@ -245,7 +252,7 @@ export function Cover({ src, size = 160, rounded = 'rounded-xl', priority = fals
       </div>
     )
   }
-  return (
+  const img = (
     <img
       src={src}
       alt={alt}
@@ -256,17 +263,24 @@ export function Cover({ src, size = 160, rounded = 'rounded-xl', priority = fals
       fetchPriority={priority ? 'high' : undefined}
       referrerPolicy="no-referrer"
       onError={() => setFailed(true)}
-      className={`object-cover aspect-square bg-surface2 ${rounded} ${className}`}
+      className={letterboxed(src) ? 'block size-full object-cover scale-[1.34]' : `object-cover aspect-square bg-surface2 ${rounded} ${className}`}
       {...rest}
     />
   )
+  // Miniaturas 4:3 de vídeos de YouTube (hqdefault/sddefault/0.jpg) con franjas negras: recortarlas
+  // en un contenedor cuadrado que no dependa de las proporciones de la imagen
+  if (letterboxed(src)) {
+    return <span className={`block overflow-hidden aspect-square bg-black ${rounded} ${className}`}>{img}</span>
+  }
+  return img
 }
 
 // ================= Skeletons =================
 
 export function SkeletonRows({ count = 8 }: { count?: number }) {
+  const { t } = useTranslation('common')
   return (
-    <div className="space-y-2" aria-busy="true" aria-label="Cargando">
+    <div className="space-y-2" aria-busy="true" aria-label={t('states.loading')}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 p-2">
           <div className="skeleton size-12 rounded-lg" />
@@ -282,8 +296,9 @@ export function SkeletonRows({ count = 8 }: { count?: number }) {
 }
 
 export function SkeletonCards({ count = 6 }: { count?: number }) {
+  const { t } = useTranslation('common')
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" aria-busy="true" aria-label="Cargando">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" aria-busy="true" aria-label={t('states.loading')}>
       {Array.from({ length: count }).map((_, i) => (
         <div key={i} className="space-y-2">
           <div className="skeleton aspect-square rounded-2xl" />
@@ -296,8 +311,9 @@ export function SkeletonCards({ count = 6 }: { count?: number }) {
 }
 
 export function SkeletonHero() {
+  const { t } = useTranslation('common')
   return (
-    <div className="flex flex-col sm:flex-row gap-6 items-center sm:items-end mb-8" aria-busy="true" aria-label="Cargando">
+    <div className="flex flex-col sm:flex-row gap-6 items-center sm:items-end mb-8" aria-busy="true" aria-label={t('states.loading')}>
       <div className="skeleton size-48 rounded-3xl" />
       <div className="flex-1 w-full space-y-3">
         <div className="skeleton h-3 w-20" />
@@ -310,9 +326,10 @@ export function SkeletonHero() {
 }
 
 /** Indicador de actividad accesible (respeta reduced motion). */
-export function Spinner({ className = 'size-5', label = 'Cargando' }: { className?: string; label?: string }) {
+export function Spinner({ className = 'size-5', label }: { className?: string; label?: string }) {
+  const { t } = useTranslation('common')
   return (
-    <svg className={`spin text-accent ${className}`} viewBox="0 0 24 24" role="img" aria-label={label}>
+    <svg className={`spin text-accent ${className}`} viewBox="0 0 24 24" role="img" aria-label={label ?? t('states.loading')}>
       <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.2" strokeWidth="3" />
       <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
     </svg>
@@ -333,10 +350,11 @@ export function EmptyState({ icon, title, children, action }: { icon?: ReactNode
 }
 
 export function ErrorBox({ children, onRetry }: { children: ReactNode; onRetry?: () => void }) {
+  const { t } = useTranslation('common')
   return (
     <div role="alert" className="rounded-2xl border border-danger/40 bg-danger/10 text-fg p-4 text-sm flex items-center gap-3">
       <span className="flex-1">{children}</span>
-      {onRetry && <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>Reintentar</button>}
+      {onRetry && <button type="button" className="btn btn-secondary btn-sm" onClick={onRetry}>{t('actions.retry')}</button>}
     </div>
   )
 }

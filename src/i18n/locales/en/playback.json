@@ -1,0 +1,41 @@
+{
+  "speed": {
+    "label": "Playback speed",
+    "value": "{{rate}}×",
+    "valueText": "Speed {{rate}}×",
+    "normal": "Normal",
+    "rememberPodcast": "Remembered for this podcast",
+    "rememberEpisode": "Remembered for this episode",
+    "notRemembered": "Only for this song",
+    "changed": "Speed: {{rate}}×"
+  },
+  "silence": {
+    "label": "Skip silences",
+    "description": "Speeds through long pauses in podcasts to save time.",
+    "saved": "Time saved: {{time}}",
+    "unavailable": "Requires audio processing (Settings › Playback)"
+  },
+  "vocal": {
+    "unavailable": "Vocals can't be reduced without audio processing turned on"
+  },
+  "later": {
+    "title": "Listen later",
+    "subtitle_one": "{{count}} item · synced across your devices",
+    "subtitle_other": "{{count}} items · synced across your devices",
+    "add": "Listen later",
+    "remove": "Remove from Listen later",
+    "added": "Saved to Listen later",
+    "removed": "Removed from Listen later",
+    "playAll": "Play all",
+    "resume": "Resume",
+    "clear": "Clear list",
+    "clearTitle": "Clear Listen later?",
+    "clearBody": "Every item will be removed from the list on all your devices.",
+    "cleared": "List cleared",
+    "emptyTitle": "Nothing saved yet",
+    "emptyBody": "Use “Listen later” in a song's or episode's menu to save it here and resume it from any device.",
+    "episodes": "Episodes",
+    "songs": "Songs",
+    "addedAgo": "Saved {{ago}}"
+  }
+}

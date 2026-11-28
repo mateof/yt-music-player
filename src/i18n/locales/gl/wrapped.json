@@ -1,0 +1,118 @@
+{
+  "title": "O teu resumo",
+  "subtitle": "O que escoitaches nesta aplicación, calculado co teu historial no servidor.",
+  "playTrack": "Reproducir {{title}}, de {{artist}}",
+  "plays_one": "{{value}} reprodución",
+  "plays_other": "{{value}} reproducións",
+  "playsShort": "{{value}} rep.",
+  "playsUnit": "reproducións",
+  "minutesShort_one": "{{value}} minuto",
+  "minutesShort_other": "{{value}} minutos",
+  "intro": {
+    "eyebrow": "O teu resumo musical",
+    "year": "O teu {{year}} en música",
+    "all": "Todo o que escoitaches",
+    "month": "Os teus últimos 30 días",
+    "week": "A túa última semana",
+    "body": "Repasamos as túas cancións, artistas e momentos favoritos."
+  },
+  "minutes": {
+    "title": "Minutos escoitados",
+    "lead": "Escoitaches",
+    "unit_one": "minuto de música",
+    "unit_other": "minutos de música",
+    "days": "Iso son {{value}} días seguidos de música.",
+    "plays": "Reproducións",
+    "tracks": "Cancións distintas",
+    "artists": "Artistas"
+  },
+  "topTrack": {
+    "title": "A túa canción favorita",
+    "lead": "A canción que máis soou"
+  },
+  "topTracks": {
+    "title": "As túas cancións máis escoitadas"
+  },
+  "topArtists": {
+    "title": "Os teus artistas favoritos",
+    "lead": "O teu artista número un"
+  },
+  "topAlbums": {
+    "title": "Os teus álbums favoritos"
+  },
+  "months": {
+    "title": "O teu mes",
+    "lead": "O mes no que máis música escoitaches",
+    "caption": "Reproducións por mes"
+  },
+  "hours": {
+    "title": "O teu momento do día",
+    "peak": "Ás {{hour}}",
+    "caption": "Reproducións por hora do día",
+    "moment": {
+      "night": "Es de escoitar música de madrugada",
+      "morning": "As túas mañás teñen banda sonora",
+      "afternoon": "A música acompáñate pola tarde",
+      "evening": "O teu é a música pola noite"
+    }
+  },
+  "weekdays": {
+    "peak": "O teu día favorito: {{day}}",
+    "caption": "Reproducións por día da semana"
+  },
+  "streak": {
+    "title": "Racha máis longa",
+    "lead": "A túa racha máis longa escoitando música",
+    "unit_one": "día seguido",
+    "unit_other": "días seguidos"
+  },
+  "first": {
+    "title": "A túa primeira canción",
+    "lead": "Todo comezou o {{date}} con"
+  },
+  "outro": {
+    "title": "Grazas por escoitar!",
+    "body": "Comparte o teu resumo ou volve escoitar as túas favoritas."
+  },
+  "actions": {
+    "play": "Reproducir",
+    "playTop": "Reproducir as túas favoritas",
+    "share": "Compartir imaxe",
+    "stories": "Ver como historias"
+  },
+  "stories": {
+    "label": "O teu resumo en historias",
+    "roledescription": "historias",
+    "slide": "historia",
+    "position": "{{current}} de {{total}}",
+    "announce": "Historia {{current}} de {{total}}: {{title}}",
+    "pause": "Pausar as historias",
+    "resume": "Retomar as historias",
+    "close": "Pechar",
+    "previous": "Historia anterior",
+    "next": "Historia seguinte"
+  },
+  "period": {
+    "label": "Período",
+    "years": "Anos",
+    "recent": "Recentes",
+    "all": "Desde sempre",
+    "month": "Últimos 30 días",
+    "week": "Última semana"
+  },
+  "share": {
+    "subtitle": "O meu resumo musical",
+    "subtitleName": "O resumo musical de {{name}}",
+    "downloaded": "Imaxe descargada",
+    "failed": "Non se puido crear a imaxe"
+  },
+  "empty": {
+    "title": "Aínda non hai nada que resumir",
+    "body": "Non hai escoitas neste período. Activa a sincronización co servidor en Axustes e escoita música para ver o teu resumo.",
+    "action": "Ir ao Inicio"
+  },
+  "unavailable": {
+    "title": "O teu servidor non ten estatísticas",
+    "body": "Actualiza o servidor á versión 1.3.0 ou posterior para ver o teu resumo anual."
+  }
+}

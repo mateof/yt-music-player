@@ -1,0 +1,73 @@
+{
+  "appName": "YT Music Player",
+  "documentTitle": "{{title}} · YT Music Player",
+  "language": {
+    "label": "Language",
+    "description": "Interface language. Your browser's language is used by default."
+  },
+  "actions": {
+    "cancel": "Cancel",
+    "close": "Close",
+    "save": "Save",
+    "delete": "Delete",
+    "retry": "Retry",
+    "copy": "Copy",
+    "confirm": "Confirm",
+    "play": "Play",
+    "addToQueue": "Add to queue",
+    "download": "Download",
+    "refresh": "Refresh",
+    "back": "Back"
+  },
+  "states": {
+    "loading": "Loading",
+    "copied": "Copied to clipboard",
+    "copyFailed": "Couldn't copy",
+    "notSupported": "Your browser doesn't support this feature"
+  },
+  "errors": {
+    "generic": "Something went wrong",
+    "unauthorized": "Unauthorized: check your access token",
+    "forbidden": "Only an administrator can do this",
+    "network": "Couldn't connect to the server"
+  },
+  "toast": {
+    "region": "Notifications",
+    "heading": "Notices",
+    "close": "Close notice",
+    "withActions": "{{message}}. Actions available"
+  },
+  "themes": {
+    "red": {
+      "name": "YT Red"
+    },
+    "ocean": {
+      "name": "Ocean"
+    },
+    "forest": {
+      "name": "Forest"
+    },
+    "sunset": {
+      "name": "Sunset"
+    },
+    "violet": {
+      "name": "Violet"
+    },
+    "rose": {
+      "name": "Rose"
+    },
+    "amoled": {
+      "name": "AMOLED black",
+      "description": "Pure black, ideal for OLED screens"
+    },
+    "contrast": {
+      "name": "High contrast",
+      "description": "Maximum legibility"
+    }
+  },
+  "connection": {
+    "ok": "Connection successful",
+    "okVersion": "Connection successful (server v{{version}})",
+    "badToken": "Connected, but the access token is invalid or missing"
+  }
+}

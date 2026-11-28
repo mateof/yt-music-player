@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   Cast, Heart, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX,
 } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { getErrorMessage, rateSong, formatTime } from '../../services/api'
 import { useApp } from '../../context/AppContext'
@@ -9,6 +10,7 @@ import { Menu, MenuItem, MenuSeparator, Slider, Spinner } from '../../ui/primiti
 import { toast } from '../../ui/toast'
 
 export function PlayPauseButton({ size = 'md' }: { size?: 'md' | 'lg' }) {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   const { isPlaying, isLoading } = p.playback
   const cls = size === 'lg' ? 'size-16 [&_svg]:size-7' : 'size-11 [&_svg]:size-5'
@@ -18,14 +20,15 @@ export function PlayPauseButton({ size = 'md' }: { size?: 'md' | 'lg' }) {
       onClick={p.togglePlay}
       disabled={!p.current}
       className={`relative grid place-items-center rounded-full bg-fg text-bg shadow-soft transition-[scale,opacity] hover:scale-105 active:scale-95 disabled:opacity-40 ${cls}`}
-      aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
+      aria-label={isPlaying ? t('controls.pause') : t('controls.play')}
     >
-      {isLoading && isPlaying ? <Spinner className="size-6 !text-bg" label="Preparando audio" /> : isPlaying ? <Pause className="fill-current" aria-hidden /> : <Play className="fill-current ml-0.5" aria-hidden />}
+      {isLoading && isPlaying ? <Spinner className="size-6 !text-bg" label={t('preparing')} /> : isPlaying ? <Pause className="fill-current" aria-hidden /> : <Play className="fill-current ml-0.5" aria-hidden />}
     </button>
   )
 }
 
 export function TransportControls({ size = 'md', showShuffleRepeat = true }: { size?: 'md' | 'lg'; showShuffleRepeat?: boolean }) {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   const { queue } = p
   const big = size === 'lg'
@@ -33,15 +36,15 @@ export function TransportControls({ size = 'md', showShuffleRepeat = true }: { s
   return (
     <div className={`flex items-center justify-center ${big ? 'gap-4 sm:gap-6' : 'gap-1 sm:gap-2'}`}>
       {showShuffleRepeat && (
-        <button type="button" className={btn} onClick={p.toggleShuffle} aria-pressed={queue.shuffle} aria-label="Aleatorio" title="Aleatorio">
+        <button type="button" className={btn} onClick={p.toggleShuffle} aria-pressed={queue.shuffle} aria-label={t('controls.shuffle')} title={t('controls.shuffle')}>
           <Shuffle aria-hidden />
         </button>
       )}
-      <button type="button" className={btn} onClick={p.previous} disabled={!p.hasPrevious} aria-label="Anterior" title="Anterior (Mayús+←)">
+      <button type="button" className={btn} onClick={p.previous} disabled={!p.hasPrevious} aria-label={t('controls.previous')} title={t('controls.previousHint')}>
         <SkipBack className="fill-current" aria-hidden />
       </button>
       <PlayPauseButton size={size} />
-      <button type="button" className={btn} onClick={p.next} disabled={!p.hasNext} aria-label="Siguiente" title="Siguiente (Mayús+→)">
+      <button type="button" className={btn} onClick={p.next} disabled={!p.hasNext} aria-label={t('controls.next')} title={t('controls.nextHint')}>
         <SkipForward className="fill-current" aria-hidden />
       </button>
       {showShuffleRepeat && (
@@ -50,8 +53,8 @@ export function TransportControls({ size = 'md', showShuffleRepeat = true }: { s
           className={btn}
           onClick={p.cycleRepeat}
           aria-pressed={queue.repeat !== 'off'}
-          aria-label={queue.repeat === 'one' ? 'Repetir una' : queue.repeat === 'all' ? 'Repetir todo' : 'Repetir desactivado'}
-          title="Repetir"
+          aria-label={queue.repeat === 'one' ? t('controls.repeatOne') : queue.repeat === 'all' ? t('controls.repeatAll') : t('controls.repeatOff')}
+          title={t('controls.repeat')}
         >
           {queue.repeat === 'one' ? <Repeat1 aria-hidden /> : <Repeat aria-hidden />}
         </button>
@@ -62,8 +65,12 @@ export function TransportControls({ size = 'md', showShuffleRepeat = true }: { s
 
 /** Barra de progreso: arrastrar no salta hasta soltar (evita peticiones Range en cada píxel). */
 export function ProgressBar({ compact = false }: { compact?: boolean }) {
+  const { t } = useTranslation('player')
   const p = usePlayer()
-  const { currentTime, duration } = p.playback
+  const { currentTime } = p.playback
+  // Antes de cargar el audio, usar la duración conocida de la canción para mostrar el total
+  const known = p.current?.kind === 'remote' ? p.current.song.durationSeconds : p.current?.track.durationSeconds
+  const duration = p.playback.duration > 0 ? p.playback.duration : known || 0
   const [dragValue, setDragValue] = useState<number | null>(null)
   const max = isFinite(duration) && duration > 0 ? duration : 0
   const value = dragValue ?? Math.min(currentTime, max || currentTime)
@@ -85,8 +92,8 @@ export function ProgressBar({ compact = false }: { compact?: boolean }) {
         onPointerUp={commitSeek}
         onKeyUp={commitSeek}
         onBlur={commitSeek}
-        label="Posición"
-        valueText={`${formatTime(value)} de ${formatTime(max)}`}
+        label={t('controls.position')}
+        valueText={t('controls.positionValue', { current: formatTime(value), total: formatTime(max) })}
         disabled={!p.current || !max}
         className="flex-1"
       />
@@ -96,21 +103,23 @@ export function ProgressBar({ compact = false }: { compact?: boolean }) {
 }
 
 export function VolumeControl({ className = '' }: { className?: string }) {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   const { volume, muted } = p.playback
   const v = muted ? 0 : volume
   const Icon = v === 0 ? VolumeX : v < 0.5 ? Volume1 : Volume2
   return (
     <div className={`flex items-center gap-1 ${className}`}>
-      <button type="button" className="icon-btn icon-btn-sm" onClick={p.toggleMute} aria-label={muted ? 'Activar sonido' : 'Silenciar'} aria-pressed={muted} title="Silenciar (M)">
+      <button type="button" className="icon-btn icon-btn-sm" onClick={p.toggleMute} aria-label={muted ? t('controls.unmute') : t('controls.mute')} aria-pressed={muted} title={t('controls.muteHint')}>
         <Icon className="size-5" aria-hidden />
       </button>
-      <Slider min={0} max={100} value={Math.round(v * 100)} onChange={(n) => p.setVolume(n / 100)} label="Volumen" valueText={`${Math.round(v * 100)} %`} className="w-24" />
+      <Slider min={0} max={100} value={Math.round(v * 100)} onChange={(n) => p.setVolume(n / 100)} label={t('controls.volume')} valueText={t('controls.volumeValue', { percent: Math.round(v * 100) })} className="w-24" />
     </div>
   )
 }
 
 export function LikeButton({ className = 'icon-btn icon-btn-sm' }: { className?: string }) {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   const app = useApp()
   const song = p.currentSong
@@ -125,22 +134,23 @@ export function LikeButton({ className = 'icon-btn icon-btn-sm' }: { className?:
       await rateSong(song.videoId, next)
     } catch (e) {
       p.setRating(song.videoId, rating)
-      toast(getErrorMessage(e, 'No se pudo valorar la canción'), 'error')
+      toast(getErrorMessage(e, t('errors.rate')), 'error')
     }
   }
   return (
-    <button type="button" className={className} onClick={toggle} aria-pressed={liked} aria-label={liked ? 'Quitar de Me gusta' : 'Me gusta'} title="Me gusta">
+    <button type="button" className={className} onClick={toggle} aria-pressed={liked} aria-label={liked ? t('controls.unlike') : t('controls.like')} title={t('controls.like')}>
       <Heart className={`size-5 ${liked ? 'fill-current text-accent' : ''}`} aria-hidden />
     </button>
   )
 }
 
 export function CastButton({ className = 'icon-btn icon-btn-sm' }: { className?: string }) {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   if (!p.castSupported || p.castState === 'unavailable') return null
   const connected = p.castState === 'connected'
   return (
-    <button type="button" className={className} onClick={() => p.promptCast()} aria-pressed={connected} aria-label={connected ? 'Enviando a otro dispositivo' : 'Enviar a un dispositivo (Chromecast/AirPlay)'} title="Enviar a un dispositivo">
+    <button type="button" className={className} onClick={() => p.promptCast()} aria-pressed={connected} aria-label={connected ? t('cast.connected') : t('cast.prompt')} title={t('cast.title')}>
       <Cast className={`size-5 ${connected ? 'text-accent' : ''} ${p.castState === 'connecting' ? 'animate-pulse' : ''}`} aria-hidden />
     </button>
   )
@@ -158,29 +168,30 @@ function useCountdown(endsAt: number | null): string {
 }
 
 export function SleepTimerMenu() {
+  const { t } = useTranslation('player')
   const p = usePlayer()
-  const t = p.sleepTimer
-  const remaining = useCountdown(t.mode === 'time' ? t.endsAt : null)
-  const active = t.mode !== 'off'
+  const timer = p.sleepTimer
+  const remaining = useCountdown(timer.mode === 'time' ? timer.endsAt : null)
+  const active = timer.mode !== 'off'
   return (
     <Menu
-      label="Temporizador de apagado"
+      label={t('sleep.label')}
       triggerClassName={`icon-btn icon-btn-sm ${active ? 'text-accent' : ''}`}
-      trigger={<span className="relative"><Moon className="size-5" aria-hidden />{active && <span className="sr-only">activo</span>}</span>}
+      trigger={<span className="relative"><Moon className="size-5" aria-hidden />{active && <span className="sr-only">{t('sleep.active')}</span>}</span>}
     >
       {(close) => (
         <>
           <p className="px-3 py-1.5 text-xs text-muted">
-            {t.mode === 'time' ? `Se detendrá en ${remaining}` : t.mode === 'end' ? 'Se detendrá al final de la canción' : 'Detener la reproducción…'}
+            {timer.mode === 'time' ? t('sleep.stopsIn', { time: remaining }) : timer.mode === 'end' ? t('sleep.stopsAtEnd') : t('sleep.stop')}
           </p>
           {[15, 30, 45, 60, 90].map((m) => (
-            <MenuItem key={m} onClick={() => { p.setSleepTimer(m); toast(`Temporizador: ${m} min`); close() }}>{m} minutos</MenuItem>
+            <MenuItem key={m} onClick={() => { p.setSleepTimer(m); toast(t('sleep.toastMinutes', { count: m })); close() }}>{t('sleep.minutes', { count: m })}</MenuItem>
           ))}
-          <MenuItem onClick={() => { p.setSleepTimer('end'); toast('Se detendrá al terminar la canción'); close() }} checked={t.mode === 'end'}>Al final de la canción</MenuItem>
+          <MenuItem onClick={() => { p.setSleepTimer('end'); toast(t('sleep.toastEnd')); close() }} checked={timer.mode === 'end'}>{t('sleep.endOfSong')}</MenuItem>
           {active && (
             <>
               <MenuSeparator />
-              <MenuItem onClick={() => { p.setSleepTimer(null); close() }}>Desactivar</MenuItem>
+              <MenuItem onClick={() => { p.setSleepTimer(null); close() }}>{t('sleep.off')}</MenuItem>
             </>
           )}
         </>

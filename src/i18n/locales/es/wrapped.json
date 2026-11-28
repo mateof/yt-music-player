@@ -1,0 +1,118 @@
+{
+  "title": "Tu resumen",
+  "subtitle": "Lo que has escuchado en esta app, calculado con tu historial en el servidor.",
+  "playTrack": "Reproducir {{title}}, de {{artist}}",
+  "plays_one": "{{value}} reproducción",
+  "plays_other": "{{value}} reproducciones",
+  "playsShort": "{{value}} rep.",
+  "playsUnit": "reproducciones",
+  "minutesShort_one": "{{value}} minuto",
+  "minutesShort_other": "{{value}} minutos",
+  "intro": {
+    "eyebrow": "Tu resumen musical",
+    "year": "Tu {{year}} en música",
+    "all": "Todo lo que has escuchado",
+    "month": "Tus últimos 30 días",
+    "week": "Tu última semana",
+    "body": "Repasamos tus canciones, artistas y momentos favoritos."
+  },
+  "minutes": {
+    "title": "Minutos escuchados",
+    "lead": "Has escuchado",
+    "unit_one": "minuto de música",
+    "unit_other": "minutos de música",
+    "days": "Eso son {{value}} días seguidos de música.",
+    "plays": "Reproducciones",
+    "tracks": "Canciones distintas",
+    "artists": "Artistas"
+  },
+  "topTrack": {
+    "title": "Tu canción favorita",
+    "lead": "La canción que más ha sonado"
+  },
+  "topTracks": {
+    "title": "Tus canciones más escuchadas"
+  },
+  "topArtists": {
+    "title": "Tus artistas favoritos",
+    "lead": "Tu artista número uno"
+  },
+  "topAlbums": {
+    "title": "Tus álbumes favoritos"
+  },
+  "months": {
+    "title": "Tu mes",
+    "lead": "El mes en el que más música escuchaste",
+    "caption": "Reproducciones por mes"
+  },
+  "hours": {
+    "title": "Tu momento del día",
+    "peak": "A las {{hour}}",
+    "caption": "Reproducciones por hora del día",
+    "moment": {
+      "night": "Eres de escuchar música de madrugada",
+      "morning": "Tus mañanas tienen banda sonora",
+      "afternoon": "La música te acompaña por la tarde",
+      "evening": "Lo tuyo es la música por la noche"
+    }
+  },
+  "weekdays": {
+    "peak": "Tu día favorito: {{day}}",
+    "caption": "Reproducciones por día de la semana"
+  },
+  "streak": {
+    "title": "Racha más larga",
+    "lead": "Tu racha más larga escuchando música",
+    "unit_one": "día seguido",
+    "unit_other": "días seguidos"
+  },
+  "first": {
+    "title": "Tu primera canción",
+    "lead": "Todo empezó el {{date}} con"
+  },
+  "outro": {
+    "title": "¡Gracias por escuchar!",
+    "body": "Comparte tu resumen o vuelve a escuchar tus favoritas."
+  },
+  "actions": {
+    "play": "Reproducir",
+    "playTop": "Reproducir tus favoritas",
+    "share": "Compartir imagen",
+    "stories": "Ver como historias"
+  },
+  "stories": {
+    "label": "Tu resumen en historias",
+    "roledescription": "historias",
+    "slide": "historia",
+    "position": "{{current}} de {{total}}",
+    "announce": "Historia {{current}} de {{total}}: {{title}}",
+    "pause": "Pausar las historias",
+    "resume": "Reanudar las historias",
+    "close": "Cerrar",
+    "previous": "Historia anterior",
+    "next": "Historia siguiente"
+  },
+  "period": {
+    "label": "Periodo",
+    "years": "Años",
+    "recent": "Recientes",
+    "all": "Desde siempre",
+    "month": "Últimos 30 días",
+    "week": "Última semana"
+  },
+  "share": {
+    "subtitle": "Mi resumen musical",
+    "subtitleName": "El resumen musical de {{name}}",
+    "downloaded": "Imagen descargada",
+    "failed": "No se ha podido crear la imagen"
+  },
+  "empty": {
+    "title": "Aún no hay nada que resumir",
+    "body": "No hay escuchas en este periodo. Activa la sincronización con el servidor en Ajustes y escucha música para ver tu resumen.",
+    "action": "Ir a Inicio"
+  },
+  "unavailable": {
+    "title": "Tu servidor no tiene estadísticas",
+    "body": "Actualiza el servidor a la versión 1.3.0 o posterior para ver tu resumen anual."
+  }
+}

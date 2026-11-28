@@ -1,0 +1,118 @@
+{
+  "title": "Your recap",
+  "subtitle": "What you've listened to in this app, worked out from your history on the server.",
+  "playTrack": "Play {{title}} by {{artist}}",
+  "plays_one": "{{value}} play",
+  "plays_other": "{{value}} plays",
+  "playsShort": "{{value}} plays",
+  "playsUnit": "plays",
+  "minutesShort_one": "{{value}} minute",
+  "minutesShort_other": "{{value}} minutes",
+  "intro": {
+    "eyebrow": "Your music recap",
+    "year": "Your {{year}} in music",
+    "all": "Everything you've listened to",
+    "month": "Your last 30 days",
+    "week": "Your last week",
+    "body": "A look back at your favourite songs, artists and moments."
+  },
+  "minutes": {
+    "title": "Minutes listened",
+    "lead": "You listened to",
+    "unit_one": "minute of music",
+    "unit_other": "minutes of music",
+    "days": "That's {{value}} days of non-stop music.",
+    "plays": "Plays",
+    "tracks": "Different songs",
+    "artists": "Artists"
+  },
+  "topTrack": {
+    "title": "Your favourite song",
+    "lead": "The song you played the most"
+  },
+  "topTracks": {
+    "title": "Your most played songs"
+  },
+  "topArtists": {
+    "title": "Your favourite artists",
+    "lead": "Your number one artist"
+  },
+  "topAlbums": {
+    "title": "Your favourite albums"
+  },
+  "months": {
+    "title": "Your month",
+    "lead": "The month you listened to the most music",
+    "caption": "Plays per month"
+  },
+  "hours": {
+    "title": "Your time of day",
+    "peak": "At {{hour}}",
+    "caption": "Plays per hour of the day",
+    "moment": {
+      "night": "You're a late-night listener",
+      "morning": "Your mornings have a soundtrack",
+      "afternoon": "Music keeps you company in the afternoon",
+      "evening": "Evenings are your music time"
+    }
+  },
+  "weekdays": {
+    "peak": "Your favourite day: {{day}}",
+    "caption": "Plays per day of the week"
+  },
+  "streak": {
+    "title": "Longest streak",
+    "lead": "Your longest listening streak",
+    "unit_one": "day in a row",
+    "unit_other": "days in a row"
+  },
+  "first": {
+    "title": "Your first song",
+    "lead": "It all started on {{date}} with"
+  },
+  "outro": {
+    "title": "Thanks for listening!",
+    "body": "Share your recap or play your favourites again."
+  },
+  "actions": {
+    "play": "Play",
+    "playTop": "Play your favourites",
+    "share": "Share image",
+    "stories": "View as stories"
+  },
+  "stories": {
+    "label": "Your recap as stories",
+    "roledescription": "stories",
+    "slide": "story",
+    "position": "{{current}} of {{total}}",
+    "announce": "Story {{current}} of {{total}}: {{title}}",
+    "pause": "Pause the stories",
+    "resume": "Resume the stories",
+    "close": "Close",
+    "previous": "Previous story",
+    "next": "Next story"
+  },
+  "period": {
+    "label": "Period",
+    "years": "Years",
+    "recent": "Recent",
+    "all": "All time",
+    "month": "Last 30 days",
+    "week": "Last week"
+  },
+  "share": {
+    "subtitle": "My music recap",
+    "subtitleName": "{{name}}'s music recap",
+    "downloaded": "Image downloaded",
+    "failed": "Couldn't create the image"
+  },
+  "empty": {
+    "title": "Nothing to recap yet",
+    "body": "There's no listening in this period. Turn on server sync in Settings and listen to some music to see your recap.",
+    "action": "Go to Home"
+  },
+  "unavailable": {
+    "title": "Your server doesn't have stats",
+    "body": "Update the server to version 1.3.0 or later to see your yearly recap."
+  }
+}

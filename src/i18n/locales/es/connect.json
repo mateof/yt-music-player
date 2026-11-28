@@ -1,0 +1,71 @@
+{
+  "defaultName": "{{browser}} en {{os}}",
+  "anotherDevice": "otro dispositivo",
+  "platform": {
+    "browser": "Navegador",
+    "device": "dispositivo"
+  },
+  "kind": {
+    "web": "Navegador",
+    "pwa": "App instalada",
+    "android": "Android"
+  },
+  "status": {
+    "connecting": "Conectando…",
+    "open": "Conectado",
+    "reconnecting": "Sin conexión con Connect, reintentando…",
+    "offline": "Sin red: Connect se reconectará al volver",
+    "reconnected": "Connect conectado de nuevo"
+  },
+  "actions": {
+    "play": "Reproducir"
+  },
+  "picker": {
+    "label": "Reproduciendo en…",
+    "labelRemote": "Controlando {{name}}",
+    "title": "Reproduciendo en…",
+    "thisDevice": "Este dispositivo",
+    "playing": "Sonando",
+    "paused": "En pausa",
+    "idle": "Sin reproducir",
+    "empty": "Abre la app en otro dispositivo con la misma cuenta para verlo aquí.",
+    "stopControlling": "Dejar de controlar"
+  },
+  "remote": {
+    "region": "Control remoto de {{name}}",
+    "controlling": "Controlando {{name}}",
+    "backHere": "Volver a este dispositivo",
+    "nothing": "No suena nada",
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "position": "Posición",
+    "positionValue": "{{position}} de {{duration}}",
+    "volume": "Volumen",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido"
+  },
+  "toast": {
+    "transferredTo": "Reproduciendo en {{name}}",
+    "transferredHere": "Ahora suena aquí lo que sonaba en {{name}}",
+    "nothingToTransfer": "El otro dispositivo no tiene nada que reproducir",
+    "tapToPlay": "El navegador ha bloqueado la reproducción automática",
+    "targetGone": "El dispositivo que controlabas se ha desconectado",
+    "notConnected": "Connect no está conectado",
+    "error": "Error de Connect"
+  },
+  "settings": {
+    "title": "Connect",
+    "description": "Controla la reproducción desde otros dispositivos con tu cuenta y pásala de uno a otro.",
+    "nameLabel": "Nombre de este dispositivo",
+    "nameHint": "Así lo verás en el selector «Reproduciendo en…» de tus otros dispositivos.",
+    "save": "Guardar",
+    "saved": "Nombre del dispositivo guardado",
+    "devices_one": "{{count}} dispositivo conectado",
+    "devices_other": "{{count}} dispositivos conectados",
+    "noDevices": "No hay dispositivos conectados.",
+    "thisDevice": "Este",
+    "connectedSince": "conectado {{when}}"
+  }
+}

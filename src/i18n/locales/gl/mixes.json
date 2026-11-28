@@ -1,0 +1,47 @@
+{
+  "title": "As túas mesturas",
+  "subtitle": "Listas feitas a partir do que escoitas. Actualízanse cada hora.",
+  "wrappedLink": "O teu resumo anual",
+  "play": "Reproducir {{title}}",
+  "shuffleLabel": "Reproducir {{title}} en orde aleatoria",
+  "meta_one": "{{count}} canción · {{duration}}",
+  "meta_other": "{{count}} cancións · {{duration}}",
+  "actions": {
+    "play": "Reproducir",
+    "shuffle": "Aleatorio",
+    "show": "Ver cancións",
+    "hide": "Agochar cancións"
+  },
+  "shelf": {
+    "title": "As túas mesturas",
+    "seeAll": "Ver todas"
+  },
+  "kinds": {
+    "on-repeat": {
+      "title": "En bucle",
+      "description": "O que máis escoitaches nos últimos 30 días"
+    },
+    "rediscover": {
+      "title": "Redescobre",
+      "description": "Cancións que escoitabas moito e que hai tempo que non soan"
+    },
+    "discover": {
+      "title": "Descobre",
+      "description": "Novidades a partir dos teus artistas favoritos"
+    },
+    "time-of-day": {
+      "title": "Para as {{hour}}",
+      "description": "O que adoitas escoitar a esta hora"
+    }
+  },
+  "empty": {
+    "title": "Aínda non hai mesturas",
+    "body": "Escoita música un tempo coa sincronización co servidor activada e aparecerán aquí."
+  },
+  "unavailable": {
+    "title": "O teu servidor non ten mesturas",
+    "body": "Actualiza o servidor á versión 1.3.0 ou posterior para ver mesturas e estatísticas."
+  },
+  "metaCount_one": "{{count}} canción",
+  "metaCount_other": "{{count}} cancións"
+}

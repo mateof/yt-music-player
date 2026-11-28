@@ -48,6 +48,13 @@ export class AudioEngine {
   private fading = false
   castState: CastState = 'unavailable'
   private castWatchId: number | null = null
+  // Velocidad elegida por el usuario y, mientras hay silencio, la velocidad temporal de "saltar silencios"
+  private rate = 1
+  private silenceRate: number | null = null
+  // Reducción de voz (cancelación del canal central): mezcla seca/húmeda antes del EQ
+  private dryGain: GainNode | null = null
+  private wetGain: GainNode | null = null
+  private vocalReduction = false
 
   constructor(processing: boolean) {
     this.processingWanted = processing
@@ -158,11 +165,40 @@ export class AudioEngine {
       eq[eq.length - 1].connect(master)
       master.connect(analyser)
       analyser.connect(ctx.destination)
+      // Etapa previa al EQ: seca (normal) o "karaoke" (L−R + graves del centro)
+      const pre = ctx.createGain()
+      const dry = ctx.createGain()
+      const wet = ctx.createGain()
+      pre.connect(dry)
+      dry.connect(eq[0])
+      const splitter = ctx.createChannelSplitter(2)
+      const left = ctx.createGain()
+      const right = ctx.createGain()
+      right.gain.value = -1
+      const side = ctx.createGain()
+      side.channelCount = 1
+      side.channelCountMode = 'explicit'
+      pre.connect(splitter)
+      splitter.connect(left, 0)
+      splitter.connect(right, 1)
+      left.connect(side)
+      right.connect(side)
+      side.connect(wet)
+      // Conservar el bombo y el bajo (suelen ir al centro) con un paso bajo de la mezcla
+      const bass = ctx.createBiquadFilter()
+      bass.type = 'lowpass'
+      bass.frequency.value = 160
+      pre.connect(bass)
+      bass.connect(wet)
+      wet.connect(eq[0])
+      this.dryGain = dry
+      this.wetGain = wet
+      this.applyVocalReduction()
       for (const slot of this.slots) {
         const src = ctx.createMediaElementSource(slot.el)
         const g = ctx.createGain()
         src.connect(g)
-        g.connect(eq[0])
+        g.connect(pre)
         slot.gain = g
         slot.el.volume = 1
         slot.el.muted = false
@@ -182,6 +218,7 @@ export class AudioEngine {
     this.processingWanted = on
     this.applyEq()
     this.applyGains()
+    this.applyVocalReduction()
   }
 
   private applyEq(): void {
@@ -195,6 +232,58 @@ export class AudioEngine {
     this.eqEnabled = enabled
     this.eqGains = gains.slice()
     this.applyEq()
+  }
+
+  // ---------- Velocidad y reducción de voz ----------
+  /** Velocidad de reproducción (0.5–3), sin cambiar el tono. */
+  setPlaybackRate(rate: number): void {
+    this.rate = Math.max(0.5, Math.min(3, rate || 1))
+    this.applyRate()
+  }
+
+  /** Velocidad temporal mientras se detecta silencio (null = volver a la normal). */
+  setSilenceRate(rate: number | null): void {
+    this.silenceRate = rate
+    this.applyRate()
+  }
+
+  get playbackRate(): number {
+    return this.rate
+  }
+
+  get effectiveRate(): number {
+    return this.silenceRate ? Math.max(this.rate, this.silenceRate) : this.rate
+  }
+
+  private applyRate(): void {
+    const r = this.effectiveRate
+    for (const s of this.slots) {
+      const el = s.el as HTMLAudioElement & { preservesPitch?: boolean; webkitPreservesPitch?: boolean }
+      el.preservesPitch = true
+      el.webkitPreservesPitch = true
+      el.defaultPlaybackRate = r
+      if (el.playbackRate !== r) el.playbackRate = r
+    }
+  }
+
+  /** Reducción de voz por cancelación del canal central (solo con el grafo Web Audio). */
+  setVocalReduction(on: boolean): boolean {
+    this.vocalReduction = on
+    if (on) this.ensureGraph()
+    this.applyVocalReduction()
+    return !on || this.dryGain !== null
+  }
+
+  get vocalReductionActive(): boolean {
+    return this.vocalReduction && this.dryGain !== null && this.processingWanted
+  }
+
+  private applyVocalReduction(): void {
+    if (!this.dryGain || !this.wetGain || !this.ctx) return
+    const on = this.vocalReduction && this.processingWanted
+    const t = this.ctx.currentTime
+    this.dryGain.gain.setTargetAtTime(on ? 0 : 1, t, 0.05)
+    this.wetGain.gain.setTargetAtTime(on ? 1 : 0, t, 0.05)
   }
 
   setCrossfade(seconds: number): void {
@@ -250,6 +339,7 @@ export class AudioEngine {
     this.applyGains()
     slot.el.src = url
     slot.el.load()
+    this.applyRate()
     if (opts.autoplay) this.play()
   }
 
@@ -269,6 +359,7 @@ export class AudioEngine {
     idle.el.src = url
     idle.el.preload = 'auto'
     idle.el.load()
+    this.applyRate()
     this.applyGains()
   }
 
@@ -294,6 +385,7 @@ export class AudioEngine {
       // ignorar
     }
     this.applyGains()
+    this.applyRate()
     this.emit('meta', now.el.duration)
     if (autoplay) this.play()
     this.emit('swapped')
@@ -454,7 +546,7 @@ export class AudioEngine {
       wk.webkitShowPlaybackTargetPicker()
       return
     }
-    throw new Error('Cast no disponible en este navegador')
+    throw new Error('Remote playback not available in this browser')
   }
 
   dispose(): void {

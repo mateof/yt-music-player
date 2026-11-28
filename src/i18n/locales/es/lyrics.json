@@ -1,0 +1,27 @@
+{
+  "translate": {
+    "button": "Traducir",
+    "hide": "Ocultar traducción",
+    "detecting": "Detectando el idioma…",
+    "downloading": "Descargando el modelo de traducción… {{percent}}",
+    "translating": "Traduciendo… {{done}} de {{total}}",
+    "same": "La letra ya está en {{language}}",
+    "unavailable": "Este navegador no puede traducir de {{source}} a {{target}}",
+    "undetected": "No se pudo detectar el idioma de la letra",
+    "error": "No se pudo traducir la letra",
+    "gesture": "Pulsa de nuevo «Traducir» para descargar el modelo",
+    "from": "Traducido de {{source}} en tu dispositivo"
+  },
+  "karaoke": {
+    "open": "Modo karaoke",
+    "title": "Karaoke",
+    "exit": "Salir del karaoke",
+    "vocal": "Reducir la voz",
+    "vocalHint": "Cancela el canal central, donde suele ir la voz. Funciona mejor con grabaciones de estudio en estéreo.",
+    "noSynced": "El karaoke necesita una letra sincronizada",
+    "loading": "Cargando la letra…",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "instrumental": "♪"
+  }
+}

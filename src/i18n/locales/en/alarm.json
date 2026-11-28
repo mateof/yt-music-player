@@ -1,0 +1,95 @@
+{
+  "title": "Alarm clock",
+  "subtitle": "Wake up to your music: choose the time, the days and what you want to hear.",
+  "new": "New alarm",
+  "listLabel": "Alarms",
+  "ringsIn": "Rings in {{time}}",
+  "snoozedIn": "Snoozed: rings in {{time}}",
+  "off": "Off",
+  "test": "Test the {{time}} alarm",
+  "testShort": "Test now",
+  "edit": "Edit the {{time}} alarm",
+  "editShort": "Edit",
+  "delete": "Delete the {{time}} alarm",
+  "deleteShort": "Delete",
+  "enabled": "{{time}} alarm on",
+  "limits": {
+    "title": "It only works while the app is open",
+    "body": "Browsers don't let a website play sound once it's closed. Keep the app open (ideally installed and in the foreground) and the device charging: if the system suspends the tab or the screen turns off, the alarm may be late or not ring at all.",
+    "autoplay": "Some browsers block audio until you've touched the page: if that happens, you'll see a big button to start playback."
+  },
+  "empty": {
+    "title": "You have no alarms",
+    "body": "Create an alarm to wake up to a playlist, your liked songs, a mix or your downloads."
+  },
+  "days": {
+    "once": "Once",
+    "everyDay": "Every day",
+    "weekdays": "Weekdays",
+    "weekend": "Weekend"
+  },
+  "source": {
+    "liked": "Liked songs",
+    "groupLibrary": "Your library",
+    "groupMixes": "Your mixes",
+    "groupLocal": "Server downloads"
+  },
+  "options": {
+    "title": "Options",
+    "notifications": "Notifications",
+    "notificationsHint": "We'll send you a notification when the alarm goes off.",
+    "notificationsOn": "On: you'll get a notification when it rings.",
+    "notificationsDenied": "Blocked in this browser. You can allow them in the site settings.",
+    "notificationsUnsupported": "This browser doesn't support notifications.",
+    "allow": "Allow",
+    "wakeLock": "Keep the screen on",
+    "wakeLockHint": "While there are active alarms and this app is visible, the screen won't turn off (uses more battery).",
+    "wakeLockUnsupported": "This browser can't keep the screen on."
+  },
+  "editor": {
+    "newTitle": "New alarm",
+    "editTitle": "Edit alarm",
+    "time": "Time",
+    "days": "Repeat",
+    "source": "What will play",
+    "loadingSources": "Loading lists",
+    "loginHint": "Connect YouTube Music to choose your playlists and liked songs.",
+    "noSources": "There's no music available for the alarm",
+    "shuffle": "Shuffle",
+    "volume": "Final volume: {{value}}",
+    "volumeLabel": "Final volume",
+    "fade": "Fade in: {{value}}",
+    "fadeLabel": "Volume fade-in duration",
+    "fadeOff": "no fade",
+    "label": "Name (optional)",
+    "labelPlaceholder": "Work, gym…",
+    "cancel": "Cancel",
+    "save": "Save"
+  },
+  "toast": {
+    "created": "Alarm created",
+    "saved": "Alarm saved"
+  },
+  "confirmDelete": {
+    "title": "Delete the alarm?",
+    "body": "The {{time}} alarm will be deleted.",
+    "confirm": "Delete"
+  },
+  "notification": {
+    "title": "Alarm · {{time}}",
+    "body": "It's time. Open the app to stop or snooze it."
+  },
+  "ringing": {
+    "title": "It's time!",
+    "loading": "Getting the music ready…",
+    "emptySource": "The chosen list is empty.",
+    "loadFailed": "Couldn't load the music.",
+    "beeping": "A beep is playing instead.",
+    "blocked": "The browser didn't let the audio start on its own.",
+    "play": "Play",
+    "stop": "Stop",
+    "snooze_one": "Snooze {{count}} minute",
+    "snooze_other": "Snooze {{count}} min",
+    "keepListening": "Keep listening"
+  }
+}

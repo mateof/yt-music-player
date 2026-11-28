@@ -1,0 +1,97 @@
+{
+  "privacy": {
+    "label": "Privacy",
+    "PRIVATE": "Private",
+    "UNLISTED": "Unlisted",
+    "PUBLIC": "Public"
+  },
+  "songs_one": "{{count}} song",
+  "songs_other": "{{count}} songs",
+  "createError": "Couldn't create the playlist",
+  "addToPlaylist": {
+    "title": "Add to playlist",
+    "new": "New playlist",
+    "newPlaceholder": "New playlist…",
+    "create": "Create",
+    "done": "Added",
+    "added": "Added to \"{{title}}\"",
+    "created": "Playlist \"{{title}}\" created with the song",
+    "loadError": "Couldn't load your playlists",
+    "addError": "Couldn't add the song"
+  },
+  "saveQueue": {
+    "title": "Save queue as playlist",
+    "subtitle_one": "{{count}} YouTube Music song (local tracks are not included).",
+    "subtitle_other": "{{count}} YouTube Music songs (local tracks are not included).",
+    "name": "Name",
+    "defaultName": "Queue from {{date}}",
+    "description": "Created from the YT Music Player queue",
+    "created_one": "Playlist \"{{title}}\" created with {{count}} song",
+    "created_other": "Playlist \"{{title}}\" created with {{count}} songs"
+  },
+  "schedule": {
+    "title": "Schedule downloads",
+    "descPodcast": "Automatically downloads new episodes to the server.",
+    "descPlaylist": "Automatically downloads new songs from this playlist to the server.",
+    "folder": "Folder on the server",
+    "frequency": "Frequency",
+    "maxEpisodes": "Most recent episodes to keep",
+    "runNow": "Run now",
+    "runNowDesc": "Starts the first download straight away.",
+    "submit": "Schedule",
+    "created": "Schedule created: \"{{name}}\"",
+    "createError": "Couldn't create the schedule",
+    "intervals": {
+      "h1": "Every hour",
+      "h6": "Every 6 hours",
+      "h12": "Every 12 hours",
+      "h24": "Every day",
+      "h72": "Every 3 days",
+      "h168": "Every week"
+    }
+  },
+  "login": {
+    "title": "Connect YouTube Music",
+    "description": "Required for your library, playlists, likes and podcasts. Credentials are only stored on your server.",
+    "pasteFirst": "Paste the cookies or headers copied from music.youtube.com",
+    "saved": "YouTube Music session saved",
+    "error": "Couldn't sign in",
+    "extConnected": "Connected with the extension",
+    "restored": "Previous session restored",
+    "restoreError": "Couldn't restore the previous session",
+    "extDetected": "Extension detected",
+    "extHelp": "The extension will send your music.youtube.com session straight to the server (it will ask you to confirm).",
+    "extConnect": "Connect with the extension",
+    "extPending": "Confirm in the tab the extension opened…",
+    "restore": "Restore previous session",
+    "pasteLabel": "Paste cookies or headers",
+    "pastePlaceholder": "Cookie: SAPISID=…; __Secure-3PAPISID=…\n— or the JSON exported by Cookie-Editor / EditThisCookie —",
+    "pasteHelp": "Accepts full request headers, the cookie string or the Cookie-Editor/EditThisCookie JSON.",
+    "save": "Save session",
+    "desktop": {
+      "title": "From a computer (DevTools)",
+      "step1": "Open <link>music.youtube.com</link> while signed in.",
+      "step2": "Open the developer tools (F12) → Network tab.",
+      "step3": "Filter by <code>browse</code>, pick a request to music.youtube.com and copy the request headers (or just the <code>Cookie</code> value).",
+      "step4": "Paste them above and press Save."
+    },
+    "mobile": {
+      "title": "From a phone or without copying cookies",
+      "install": "Install the YT Music Player Connect extension",
+      "installHelp": "(desktop Chrome, Edge and Firefox, and Firefox for Android). With it, the \"Connect with the extension\" button will appear here.",
+      "firefoxTitle": "Firefox for Android + Cookie-Editor",
+      "step1": "Install Firefox and the Cookie-Editor extension.",
+      "step2": "Open music.youtube.com and sign in.",
+      "step3": "Cookie-Editor → Export → JSON or \"Header string\".",
+      "step4": "Paste it here. On Android you can also use Share → YT Music Player (if you have the app installed).",
+      "tip": "<strong>Tip:</strong> sign in in a private/incognito window, copy the cookies and close the window <em>without signing out</em>. That way the cookies last much longer because the browser doesn't rotate them."
+    },
+    "extTimeout": "The extension didn't respond in time",
+    "google": "Sign in with Google",
+    "googleHelp": "Google's sign-in page opens inside the app. When you finish, your YouTube Music session is sent to your server and removed from the phone.",
+    "googleCancelled": "Sign-in cancelled",
+    "googleError": "Couldn't sign in with Google",
+    "googleSaved": "YouTube Music session saved on the server",
+    "googleRejected": "The server didn't accept the session"
+  }
+}

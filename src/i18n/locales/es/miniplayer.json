@@ -1,0 +1,14 @@
+{
+  "open": "Abrir el mini reproductor flotante",
+  "close": "Cerrar el mini reproductor",
+  "title": "Mini reproductor",
+  "windowTitle": "{{title}} · Mini reproductor",
+  "nothing": "No suena nada",
+  "failed": "No se pudo abrir el mini reproductor",
+  "play": "Reproducir",
+  "pause": "Pausar",
+  "previous": "Anterior",
+  "next": "Siguiente",
+  "position": "Posición",
+  "positionValue": "{{current}} de {{total}}"
+}

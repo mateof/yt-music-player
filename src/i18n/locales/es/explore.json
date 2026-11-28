@@ -1,0 +1,21 @@
+{
+  "title": "Explorar",
+  "eyebrow": "Descubrir",
+  "charts": "Listas de éxitos",
+  "country": "País",
+  "topSongs": "Top canciones",
+  "topVideos": "Top vídeos",
+  "playlists": "Listas",
+  "topArtists": "Top artistas",
+  "subscribers": "{{value}} suscriptores",
+  "trendUp": "Sube",
+  "trendDown": "Baja",
+  "newReleases": "Novedades",
+  "trending": "Tendencias",
+  "seePlaylist": "Ver lista",
+  "moodsTitle": "Estados de ánimo y momentos",
+  "moods": "Estados de ánimo",
+  "genres": "Géneros",
+  "newVideos": "Vídeos nuevos",
+  "noPlaylists": "Sin playlists"
+}

@@ -1,0 +1,117 @@
+{
+  "preparing": "Preparando o audio…",
+  "bar": {
+    "openNowPlaying": "Abrir Soando agora",
+    "fullscreen": "Pantalla completa"
+  },
+  "nowPlaying": {
+    "title": "Soando agora",
+    "close": "Pechar Soando agora",
+    "fromAlbum": "Do álbum {{album}}",
+    "fromDownloads": "Descargas · {{playlist}}"
+  },
+  "tabs": {
+    "label": "Paneis",
+    "lyrics": "Letra",
+    "queue": "Cola",
+    "eq": "Ecualizador",
+    "eqShort": "EQ",
+    "closePanel": "Pechar o panel"
+  },
+  "controls": {
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "shuffle": "Aleatorio",
+    "previous": "Anterior",
+    "previousHint": "Anterior (Maiús+←)",
+    "next": "Seguinte",
+    "nextHint": "Seguinte (Maiús+→)",
+    "repeat": "Repetir",
+    "repeatOne": "Repetir unha",
+    "repeatAll": "Repetir todo",
+    "repeatOff": "Repetir desactivado",
+    "position": "Posición",
+    "positionValue": "{{current}} de {{total}}",
+    "mute": "Silenciar",
+    "unmute": "Activar o son",
+    "muteHint": "Silenciar (M)",
+    "volume": "Volume",
+    "volumeValue": "{{percent}} %",
+    "like": "Gústame",
+    "unlike": "Quitar de Gústame"
+  },
+  "cast": {
+    "title": "Enviar a un dispositivo",
+    "prompt": "Enviar a un dispositivo (Chromecast/AirPlay)",
+    "connected": "Enviando a outro dispositivo",
+    "toastConnected": "Reproducindo noutro dispositivo",
+    "processingWarning": "O audio pasa polo procesado (EQ/normalización): o dispositivo remoto recibirá o audio sen procesar.",
+    "notFound": "Non se atoparon dispositivos para enviar o audio",
+    "unsupported": "Non se pode enviar o audio a outro dispositivo desde este navegador"
+  },
+  "sleep": {
+    "label": "Temporizador de apagado",
+    "active": "activo",
+    "stopsIn": "Deterase en {{time}}",
+    "stopsAtEnd": "Deterase ao final da canción",
+    "stop": "Deter a reprodución…",
+    "minutes_one": "{{count}} minuto",
+    "minutes_other": "{{count}} minutos",
+    "toastMinutes_one": "Temporizador: {{count}} min",
+    "toastMinutes_other": "Temporizador: {{count}} min",
+    "endOfSong": "Ao final da canción",
+    "toastEnd": "Deterase ao rematar a canción",
+    "off": "Desactivar",
+    "toastStopped": "Temporizador: reprodución detida"
+  },
+  "lyrics": {
+    "none": "Sen letra",
+    "error": "Non se puido cargar a letra.",
+    "unavailable": "Esta canción non ten letra dispoñible.",
+    "synced": "Letra sincronizada"
+  },
+  "queue": {
+    "emptyTitle": "A cola está baleira",
+    "emptyBody": "Reproduce unha canción ou engade cancións con \"Engadir á cola\".",
+    "save": "Gardar como lista",
+    "clear": "Baleirar",
+    "cleared": "Cola baleirada",
+    "close": "Pechar a cola",
+    "listLabel": "Cancións na cola",
+    "reorder": "Reordenar {{title}}",
+    "moveUp": "Subir {{title}}",
+    "moveDown": "Baixar {{title}}",
+    "remove": "Quitar {{title}} da cola",
+    "removed": "{{title}} quitada da cola",
+    "moved": "{{title}} movida á posición {{position}} de {{total}}"
+  },
+  "eq": {
+    "needsProcessing": "Activa \"Procesado de audio\" en Axustes → Reprodución para usalo.",
+    "description": "Axusta graves, medios e agudos.",
+    "presetsLabel": "Predefinidos do ecualizador",
+    "custom": "Personalizado",
+    "presets": {
+      "flat": "Plano",
+      "bass": "Graves",
+      "treble": "Agudos",
+      "vocal": "Voz",
+      "rock": "Rock",
+      "pop": "Pop",
+      "electronic": "Electrónica",
+      "acoustic": "Acústico"
+    },
+    "db": "{{value}} dB",
+    "band": "Banda de {{freq}} Hz"
+  },
+  "errors": {
+    "playback": "Erro ao reproducir o audio",
+    "rate": "Non se puido valorar a canción"
+  },
+  "toast": {
+    "skippedSegment": "Saltada unha parte non musical ({{seconds}} s)"
+  },
+  "device": {
+    "generic": "Dispositivo",
+    "browser": "Navegador"
+  }
+}

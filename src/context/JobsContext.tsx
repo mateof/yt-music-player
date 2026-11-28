@@ -17,7 +17,7 @@ const JobsContext = createContext<JobsApi | null>(null)
 
 export function useJobs(): JobsApi {
   const ctx = useContext(JobsContext)
-  if (!ctx) throw new Error('useJobs debe usarse dentro de <JobsProvider>')
+  if (!ctx) throw new Error('useJobs must be used inside <JobsProvider>')
   return ctx
 }
 

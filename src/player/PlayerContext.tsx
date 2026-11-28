@@ -10,6 +10,11 @@ import { clearPosition, getSavedPosition, isLongForm, savePosition, syncPosition
 import { AudioEngine, CastState } from './audioEngine'
 import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSettings'
 import { toast } from '../ui/toast'
+import { LaterServerFields, laterServerFields, mergeListenLaterFromServer } from '../features/playback/listenLater'
+import { clampRate, getRememberedRate, rememberRate } from '../features/playback/rates'
+import { usePlaybackPrefs } from '../features/playback/prefs'
+import { useSilenceSkipper } from '../features/playback/useSilenceSkipper'
+import i18n from '../i18n'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -37,7 +42,7 @@ interface PersistedState {
 }
 
 /** Estado que se guarda en el servidor para continuar en otro dispositivo. */
-interface ServerPlayerState {
+interface ServerPlayerState extends LaterServerFields {
   queue: QueueState
   currentTime: number
   updated_at: string
@@ -82,8 +87,8 @@ function trimQueue(q: QueueState): QueueState {
 
 function deviceName(): string {
   const ua = navigator.userAgent
-  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Dispositivo'
-  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navegador'
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : i18n.t('player:device.generic')
+  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : i18n.t('player:device.browser')
   return `${br} · ${os}`
 }
 
@@ -125,13 +130,23 @@ export interface PlayerApi {
   isCurrentSong: (song: Song) => boolean
   isCurrentLocal: (playlist: string, filename: string) => boolean
   promptCast: () => Promise<void>
+
+  // v1.3.0: velocidad, saltar silencios y reducción de voz (karaoke)
+  playbackRate: number
+  setPlaybackRate: (rate: number) => void
+  /** Segundos ahorrados saltando silencios en esta sesión. */
+  silenceSaved: number
+  /** El procesado Web Audio está activado (necesario para saltar silencios y reducir la voz). */
+  canProcessAudio: boolean
+  vocalReduction: boolean
+  setVocalReduction: (on: boolean) => void
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
 
 export function usePlayer(): PlayerApi {
   const ctx = useContext(PlayerContext)
-  if (!ctx) throw new Error('usePlayer debe usarse dentro de <PlayerProvider>')
+  if (!ctx) throw new Error('usePlayer must be used inside <PlayerProvider>')
   return ctx
 }
 
@@ -242,6 +257,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       currentTime: Math.round(engine.currentTime || playbackRef.current.currentTime || 0),
       updated_at: new Date().toISOString(),
       device: deviceName(),
+      // Conservar la lista "Escuchar más tarde", que vive en el mismo documento
+      ...laterServerFields(),
     }
     putServerState(payload).catch(() => undefined)
   }, [engine])
@@ -267,7 +284,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlayback((p) => ({ ...p, isPlaying: false, isLoading: false }))
         return
       }
-      setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))
+      setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))
     })
   }, [engine])
 
@@ -408,7 +425,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
               } else {
                 engine.seek(seg.end)
               }
-              toast(`Saltada una parte no musical (${Math.round(seg.end - seg.start)} s)`, 'info', { timeout: 3000 })
+              toast(i18n.t('player:toast.skippedSegment', { seconds: Math.round(seg.end - seg.start) }), 'info', { timeout: 3000 })
             }
           }
         }
@@ -448,7 +465,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
       engine.on('ready', () => setPlayback((p) => ({ ...p, isLoading: false }))),
-      engine.on('error', () => setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))),
+      engine.on('error', () => setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))),
       engine.on('nearend', () => {
         // Crossfade: empezar la siguiente antes de que acabe la actual
         const s = settingsRef.current
@@ -499,7 +516,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('cast', (s) => {
         setCastState(s as CastState)
-        if (s === 'connected') toast('Reproduciendo en otro dispositivo', 'success')
+        if (s === 'connected') toast(i18n.t('player:cast.toastConnected'), 'success')
       }),
     ]
     return () => offs.forEach((off) => off())
@@ -519,6 +536,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       if (cancelled) return
       serverStateReadyRef.current = true
       const st = remote.state
+      mergeListenLaterFromServer(st)
       if (!st || !st.queue || !Array.isArray(st.queue.items) || st.queue.items.length === 0) return
       const remoteAt = new Date(st.updated_at || remote.updated_at || 0).getTime()
       const localAt = loadPersisted()?.savedAt ?? 0
@@ -689,7 +707,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const id = window.setTimeout(() => {
       engine.pause()
       setSleepTimerState({ mode: 'off' })
-      toast('Temporizador: reproducción detenida', 'info')
+      toast(i18n.t('player:sleep.toastStopped'), 'info')
     }, ms)
     return () => window.clearTimeout(id)
   }, [engine, sleepTimer])
@@ -700,21 +718,46 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const promptCast = useCallback(async () => {
     if (engine.hasGraph) {
-      toast('El audio pasa por el procesado (EQ/normalización): el dispositivo remoto recibirá el audio sin procesar.', 'info', { timeout: 6000 })
+      toast(i18n.t('player:cast.processingWarning'), 'info', { timeout: 6000 })
     }
     try {
       await engine.promptCast()
     } catch (e) {
       const name = e instanceof DOMException ? e.name : ''
       if (name === 'NotAllowedError' || name === 'AbortError') return
-      toast(name === 'NotFoundError' ? 'No se encontraron dispositivos para enviar el audio' : 'No se puede enviar el audio a otro dispositivo desde este navegador', 'error')
+      toast(name === 'NotFoundError' ? i18n.t('player:cast.notFound') : i18n.t('player:cast.unsupported'), 'error')
     }
   }, [engine])
 
   // ---------- Derivados ----------
   const current = Q.currentItem(queue)
+
+  // ---------- Velocidad (recordada por podcast/episodio), saltar silencios y reducción de voz ----------
+  const [playbackRate, setRateState] = useState(1)
+  useEffect(() => {
+    const r = getRememberedRate(Q.currentItem(queueRef.current))
+    setRateState(r)
+    engine.setPlaybackRate(r)
+  }, [engine, current?.uid])
+
+  const setPlaybackRate = useCallback((rate: number) => {
+    const r = clampRate(rate)
+    setRateState(r)
+    engine.setPlaybackRate(r)
+    rememberRate(Q.currentItem(queueRef.current), r)
+  }, [engine])
+
+  const [playbackPrefs] = usePlaybackPrefs()
+  const silenceSaved = useSilenceSkipper(engine, playbackPrefs.skipSilence && settings.processing && !!current, playback.isPlaying, playback.volume, playback.muted)
+
+  const [vocalReduction, setVocalState] = useState(false)
+  const setVocalReduction = useCallback((on: boolean) => {
+    const ok = engine.setVocalReduction(on)
+    setVocalState(on && ok)
+    if (on && !ok) toast(i18n.t('playback:vocal.unavailable'), 'error')
+  }, [engine])
   const currentSong = current?.kind === 'remote' ? current.song : null
-  const currentLocal = current?.kind === 'local' ? { playlist: current.playlist, track: current.track } : null
+  const currentLocal = useMemo(() => (current?.kind === 'local' ? { playlist: current.playlist, track: current.track } : null), [current])
 
   const isCurrentSong = useCallback((song: Song) => currentSong?.videoId === song.videoId, [currentSong])
   const isCurrentLocal = useCallback(
@@ -784,11 +827,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const { duration, currentTime } = playback
     if (!isFinite(duration) || duration <= 0) return
     try {
-      navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate: 1 })
+      navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate })
     } catch {
       // ignorar
     }
-  }, [playback.duration, Math.floor(playback.currentTime / 5)]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [playback.duration, playbackRate, Math.floor(playback.currentTime / 5)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Atajos de teclado ----------
   useEffect(() => {
@@ -872,6 +915,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     isCurrentSong,
     isCurrentLocal,
     promptCast,
+    playbackRate,
+    setPlaybackRate,
+    silenceSaved,
+    canProcessAudio: settings.processing,
+    vocalReduction,
+    setVocalReduction,
   }
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>

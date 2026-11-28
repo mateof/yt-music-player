@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { AudioLines, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
 import { useTheme } from '../../theme/theme'
@@ -15,6 +16,10 @@ import { QueuePanel } from './QueuePanel'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
+import { DevicePicker } from '../../features/connect/DevicePicker'
+import { SpeedMenu } from '../../features/playback/SpeedMenu'
+import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
+import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 
 type Tab = 'lyrics' | 'queue' | 'eq'
 
@@ -23,6 +28,7 @@ type Tab = 'lyrics' | 'queue' | 'eq'
  * Fondo desenfocado animado a partir de la carátula y paneles de letra/cola/ecualizador.
  */
 export function NowPlaying() {
+  const { t } = useTranslation('player')
   const p = usePlayer()
   const app = useApp()
   const theme = useTheme()
@@ -38,10 +44,11 @@ export function NowPlaying() {
     if (!open && d.open) d.close()
   }, [open])
 
+  const curKind = p.current?.kind
   useLayoutEffect(() => {
-    if (open && p.current?.kind === 'remote' && tab === 'eq') return
-    if (open && p.current?.kind !== 'remote' && tab === 'lyrics') setTab('queue')
-  }, [open, p.current, tab])
+    if (open && curKind === 'remote' && tab === 'eq') return
+    if (open && curKind !== 'remote' && tab === 'lyrics') setTab('queue')
+  }, [open, curKind, tab])
 
   const close = () => withViewTransition(() => app.setNowPlayingOpen(false))
   const cur = p.current
@@ -51,7 +58,7 @@ export function NowPlaying() {
     <dialog
       ref={ref}
       className="now-playing"
-      aria-label="Ahora suena"
+      aria-label={t('nowPlaying.title')}
       onClose={() => app.nowPlayingOpen && app.setNowPlayingOpen(false)}
       onCancel={(e) => { e.preventDefault(); close() }}
     >
@@ -65,22 +72,22 @@ export function NowPlaying() {
 
           <div className="relative z-10 flex h-full flex-col px-4 sm:px-8 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]">
             <div className="flex items-center gap-2 h-12">
-              <button type="button" className="icon-btn" onClick={close} aria-label="Cerrar Ahora suena" autoFocus>
+              <button type="button" className="icon-btn" onClick={close} aria-label={t('nowPlaying.close')} autoFocus>
                 <ChevronDown className="size-6" aria-hidden />
               </button>
               <p className="flex-1 text-center text-xs font-semibold uppercase tracking-[0.14em] text-muted truncate">
-                {cur.kind === 'remote' ? (cur.song.album?.name ? `Del álbum ${cur.song.album.name}` : 'Ahora suena') : `Descargas · ${cur.playlist}`}
+                {cur.kind === 'remote' ? (cur.song.album?.name ? t('nowPlaying.fromAlbum', { album: cur.song.album.name }) : t('nowPlaying.title')) : t('nowPlaying.fromDownloads', { playlist: cur.playlist })}
               </p>
               {cur.kind === 'remote' ? <SongActionsMenu song={cur.song} triggerClassName="icon-btn" /> : <span className="size-10" />}
             </div>
 
-            <div className="flex-1 min-h-0 grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-center py-4">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-6 lg:gap-12 items-center py-4">
               {/* Columna principal */}
-              <div className="flex flex-col items-center justify-center min-h-0 gap-6 max-w-xl w-full mx-auto">
-                <div className="relative w-full max-w-[min(26rem,70vw,46dvh)]" style={{ viewTransitionName: 'now-cover' }}>
-                  <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />
+              <div className="flex flex-col items-center justify-center min-h-0 min-w-0 gap-6 max-w-xl w-full mx-auto [@media(orientation:landscape)_and_(max-height:540px)]:flex-row [@media(orientation:landscape)_and_(max-height:540px)]:max-w-none [@media(orientation:landscape)_and_(max-height:540px)]:gap-6">
+                <div className="relative w-full max-w-[min(26rem,70vw,46dvh)] [@media(orientation:landscape)_and_(max-height:540px)]:max-w-[min(60dvh,40vw)] shrink-0" style={{ viewTransitionName: 'now-cover' }}>
+                  <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full h-auto max-w-full aspect-square object-cover shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />
                 </div>
-                <div className="w-full">
+                <div className="w-full min-w-0">
                   <div className="flex items-start gap-3">
                     <div className="min-w-0 flex-1">
                       <h1 className="text-2xl sm:text-3xl font-extrabold truncate">{Q.itemTitle(cur)}</h1>
@@ -94,11 +101,15 @@ export function NowPlaying() {
                   </div>
                   <div className="mt-4"><ProgressBar /></div>
                   <div className="mt-3"><TransportControls size="lg" /></div>
-                  <div className="mt-4 flex items-center justify-between gap-2">
-                    <VolumeControl />
-                    <div className="flex items-center gap-1">
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+                    <VolumeControl className="max-sm:hidden" />
+                    <div className="flex flex-wrap items-center justify-center gap-1 max-sm:w-full max-sm:justify-between">
+                      {cur.kind === 'remote' && <ListenLaterButton song={cur.song} />}
+                      <SpeedMenu />
                       <SleepTimerMenu />
+                      <MiniPlayerButton />
                       <CastButton />
+                      <DevicePicker className="icon-btn" />
                     </div>
                   </div>
                   {p.playback.error && <p className="mt-3 text-sm text-danger" role="alert">{p.playback.error}</p>}
@@ -135,19 +146,20 @@ function PanelContent({ tab, cur }: { tab: Tab; cur: QueueItem }) {
 }
 
 function MobilePanels({ cur }: { cur: QueueItem }) {
+  const { t } = useTranslation('player')
   const [mobileTab, setMobileTab] = useState<Tab | null>(null)
   return (
     <div className="lg:hidden">
       <div className="flex justify-center gap-2 pt-1">
-        {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={mobileTab === 'lyrics'} onClick={() => setMobileTab(mobileTab === 'lyrics' ? null : 'lyrics')}><Mic2 className="size-4" aria-hidden /> Letra</button>}
-        <button type="button" className="chip" aria-pressed={mobileTab === 'queue'} onClick={() => setMobileTab(mobileTab === 'queue' ? null : 'queue')}><ListMusic className="size-4" aria-hidden /> Cola</button>
-        <button type="button" className="chip" aria-pressed={mobileTab === 'eq'} onClick={() => setMobileTab(mobileTab === 'eq' ? null : 'eq')}><SlidersHorizontal className="size-4" aria-hidden /> EQ</button>
+        {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={mobileTab === 'lyrics'} onClick={() => setMobileTab(mobileTab === 'lyrics' ? null : 'lyrics')}><Mic2 className="size-4" aria-hidden /> {t('tabs.lyrics')}</button>}
+        <button type="button" className="chip" aria-pressed={mobileTab === 'queue'} onClick={() => setMobileTab(mobileTab === 'queue' ? null : 'queue')}><ListMusic className="size-4" aria-hidden /> {t('tabs.queue')}</button>
+        <button type="button" className="chip" aria-pressed={mobileTab === 'eq'} onClick={() => setMobileTab(mobileTab === 'eq' ? null : 'eq')}><SlidersHorizontal className="size-4" aria-hidden /> {t('tabs.eqShort')}</button>
       </div>
       {mobileTab && (
         <div className="fixed inset-x-0 bottom-0 z-20 h-[72dvh] glass-strong rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <Tabs tab={mobileTab} setTab={setMobileTab} hasLyrics={cur.kind === 'remote'} />
-            <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label="Cerrar panel"><ChevronDown className="size-5" aria-hidden /></button>
+            <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>
           </div>
           <div className="flex-1 min-h-0"><PanelContent tab={mobileTab} cur={cur} /></div>
         </div>
@@ -157,13 +169,14 @@ function MobilePanels({ cur }: { cur: QueueItem }) {
 }
 
 function Tabs({ tab, setTab, hasLyrics }: { tab: Tab; setTab: (t: Tab) => void; hasLyrics: boolean }) {
+  const { t } = useTranslation('player')
   const items: Array<{ id: Tab; label: string; icon: typeof Mic2 }> = [
-    ...(hasLyrics ? [{ id: 'lyrics' as Tab, label: 'Letra', icon: Mic2 }] : []),
-    { id: 'queue', label: 'Cola', icon: ListMusic },
-    { id: 'eq', label: 'Ecualizador', icon: AudioLines },
+    ...(hasLyrics ? [{ id: 'lyrics' as Tab, label: t('tabs.lyrics'), icon: Mic2 }] : []),
+    { id: 'queue', label: t('tabs.queue'), icon: ListMusic },
+    { id: 'eq', label: t('tabs.eq'), icon: AudioLines },
   ]
   return (
-    <div role="tablist" aria-label="Paneles" className="flex gap-1.5">
+    <div role="tablist" aria-label={t('tabs.label')} className="flex gap-1.5">
       {items.map((it) => (
         <button key={it.id} type="button" role="tab" aria-selected={tab === it.id} className="chip" onClick={() => setTab(it.id)}>
           <it.icon className="size-4" aria-hidden /> {it.label}

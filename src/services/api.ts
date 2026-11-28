@@ -1,4 +1,6 @@
 import axios, { AxiosInstance } from 'axios'
+import { formatBytes as fmtBytes, timeAgo as fmtTimeAgo } from '../i18n/format'
+import i18n from '../i18n'
 
 const STORAGE_KEY = 'yt-music-backend-url'
 const TOKEN_KEY = 'yt-music-api-token'
@@ -30,6 +32,20 @@ export function getApiToken(): string {
 }
 
 let api: AxiosInstance = createApiInstance(getBackendUrl())
+
+/** Instancia axios actual (cambia al guardar otra URL o token). */
+export function getApi(): AxiosInstance {
+  return api
+}
+
+/** Cliente para otro servidor sin token (p. ej. invitados de una fiesta). */
+export function createPublicClient(baseURL: string, headers: Record<string, string> = {}): AxiosInstance {
+  return axios.create({ baseURL: normalizeUrl(baseURL), headers, timeout: 15000 })
+}
+
+export function normalizeBackendUrl(url: string): string {
+  return normalizeUrl(url)
+}
 
 export function setBackendUrl(url: string): void {
   const cleanUrl = normalizeUrl(url)
@@ -79,7 +95,13 @@ export interface HealthInfo {
   ytdlp_version?: string
   auth_required: boolean
   multi_user?: boolean
+  /** v1.3.0+: funciones activas en el servidor. Si falta, el servidor es antiguo. */
+  features?: string[]
 }
+
+/** Funciones opcionales del servidor que anuncia /api/health (contrato v1.3.0). */
+export type Feature = 'connect' | 'party' | 'import' | 'feeds' | 'recognize' | 'stats' | 'status' | 'backups' | 'passkeys'
+
 
 export async function getHealth(): Promise<HealthInfo> {
   const response = await api.get<HealthInfo>('/api/health', { timeout: 5000 })
@@ -102,14 +124,14 @@ export async function testConnection(url: string, token?: string): Promise<{ ok:
         await testApi.get('/api/auth/status', { timeout: 5000 })
       } catch (e) {
         if (axios.isAxiosError(e) && e.response?.status === 401) {
-          return { ok: false, message: 'Conectado, pero el token de acceso es invalido o falta' }
+          return { ok: false, message: i18n.t('common:connection.badToken') }
         }
         throw e
       }
     }
-    return { ok: true, message: health ? `Conexion exitosa (backend v${health.version})` : 'Conexion exitosa' }
+    return { ok: true, message: health ? i18n.t('common:connection.okVersion', { version: health.version }) : i18n.t('common:connection.ok') }
   } catch {
-    return { ok: false, message: 'No se pudo conectar al servidor' }
+    return { ok: false, message: i18n.t('common:errors.network') }
   }
 }
 
@@ -682,6 +704,8 @@ export async function clearCache(): Promise<{ success: boolean; deleted: number;
 export const OFFLINE_AUDIO_CACHE = 'offline-audio'
 
 export function isOfflineSupported(): boolean {
+  // La app Android no usa service worker (ver src/native/platform.ts)
+  if (document.documentElement.dataset.native) return false
   return typeof caches !== 'undefined' && 'serviceWorker' in navigator
 }
 
@@ -735,13 +759,13 @@ export function hiResThumb(url: string | null | undefined, size = 544): string |
   return url
 }
 
-export function getErrorMessage(e: unknown, fallback = 'Ha ocurrido un error'): string {
+export function getErrorMessage(e: unknown, fallback: string = i18n.t('common:errors.generic')): string {
   if (axios.isAxiosError(e)) {
     const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail
     if (typeof detail === 'string') return detail
-    if (e.response?.status === 401) return 'No autorizado: revisa el token de acceso'
-    if (e.response?.status === 403) return 'Solo un administrador puede hacer esto'
-    if (!e.response) return 'No se pudo conectar con el servidor'
+    if (e.response?.status === 401) return i18n.t('common:errors.unauthorized')
+    if (e.response?.status === 403) return i18n.t('common:errors.forbidden')
+    if (!e.response) return i18n.t('common:errors.network')
   }
   return e instanceof Error && e.message ? e.message : fallback
 }
@@ -856,6 +880,8 @@ export async function testNotifications(): Promise<{ success: boolean; message: 
 export interface ServerSettings {
   sponsorblock_downloads: boolean
   default_country: string
+  /** v1.3.0 (feeds): escribir <carpeta>.m3u8 al terminar cada descarga */
+  write_m3u?: boolean
 }
 
 export async function getServerSettings(): Promise<ServerSettings> {
@@ -1207,10 +1233,7 @@ export async function getStorageEstimate(): Promise<{ usage: number; quota: numb
 // ============ Formato ============
 
 export function formatBytes(n: number): string {
-  if (n < 1024) return `${n} B`
-  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`
-  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
-  return `${(n / 1024 ** 3).toFixed(2)} GB`
+  return fmtBytes(n)
 }
 
 export function formatTime(seconds: number | null | undefined): string {
@@ -1222,12 +1245,5 @@ export function formatTime(seconds: number | null | undefined): string {
 }
 
 export function timeAgo(iso: string | null | undefined): string {
-  if (!iso) return '—'
-  const diff = (Date.now() - new Date(iso).getTime()) / 1000
-  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
-  const abs = Math.abs(diff)
-  if (abs < 60) return rtf.format(-Math.round(diff), 'second')
-  if (abs < 3600) return rtf.format(-Math.round(diff / 60), 'minute')
-  if (abs < 86400) return rtf.format(-Math.round(diff / 3600), 'hour')
-  return rtf.format(-Math.round(diff / 86400), 'day')
+  return fmtTimeAgo(iso)
 }

@@ -1,0 +1,27 @@
+{
+  "translate": {
+    "button": "Translate",
+    "hide": "Hide translation",
+    "detecting": "Detecting language…",
+    "downloading": "Downloading the translation model… {{percent}}",
+    "translating": "Translating… {{done}} of {{total}}",
+    "same": "The lyrics are already in {{language}}",
+    "unavailable": "This browser can't translate from {{source}} to {{target}}",
+    "undetected": "Couldn't detect the language of the lyrics",
+    "error": "Couldn't translate the lyrics",
+    "gesture": "Press “Translate” again to download the model",
+    "from": "Translated from {{source}} on your device"
+  },
+  "karaoke": {
+    "open": "Karaoke mode",
+    "title": "Karaoke",
+    "exit": "Exit karaoke",
+    "vocal": "Reduce vocals",
+    "vocalHint": "Cancels the center channel, where vocals usually sit. Works best with stereo studio recordings.",
+    "noSynced": "Karaoke needs synced lyrics",
+    "loading": "Loading lyrics…",
+    "play": "Play",
+    "pause": "Pause",
+    "instrumental": "♪"
+  }
+}

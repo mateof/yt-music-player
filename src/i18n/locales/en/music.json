@@ -1,0 +1,38 @@
+{
+  "moreOptions": "More options",
+  "moreOptionsFor": "More options for {{title}}",
+  "playTitle": "Play {{title}}",
+  "pauseTitle": "Pause {{title}}",
+  "video": "Video",
+  "listened": "{{percent}}% listened",
+  "noSongs": "No songs",
+  "menu": {
+    "playNext": "Play next",
+    "addToQueue": "Add to queue",
+    "startRadio": "Start radio",
+    "like": "Like",
+    "unlike": "Remove from Liked",
+    "addToPlaylist": "Add to playlist…",
+    "goToArtist": "Go to artist",
+    "goToAlbum": "Go to album",
+    "downloadMp3": "Download MP3",
+    "saveOffline": "Save for offline",
+    "removeOffline": "Remove from offline",
+    "removeFromPlaylist": "Remove from playlist"
+  },
+  "toast": {
+    "liked": "Added to \"Liked\"",
+    "unliked": "Removed from \"Liked\"",
+    "offlineRemoved": "Removed from offline",
+    "offlineSaving": "Saving \"{{title}}\" for offline…",
+    "offlineSaved": "\"{{title}}\" available offline",
+    "playNext": "Playing next",
+    "queued": "Added to queue",
+    "mp3": "Preparing the MP3… the download will start in a few seconds"
+  },
+  "errors": {
+    "rate": "Couldn't rate the song",
+    "offline": "Couldn't save for offline",
+    "radio": "Couldn't start the radio"
+  }
+}
