@@ -498,7 +498,8 @@ function CreateCard({ parsed, songs, onRestart }: { parsed: ParsedImport; songs:
   const { t } = useTranslation('importer')
   const app = useApp()
   const player = usePlayer()
-  const [title, setTitle] = useState(parsed.name || t('create.defaultName'))
+  // Para texto/CSV el servidor propone un nombre genérico en español: usar el del idioma de la interfaz
+  const [title, setTitle] = useState((parsed.source === 'text' || parsed.source === 'csv' ? '' : parsed.name) || t('create.defaultName'))
   const [privacy, setPrivacy] = useState<Privacy>('PRIVATE')
   const [busy, setBusy] = useState<'yt' | 'server' | null>(null)
   const [created, setCreated] = useState<{ id: string; title: string } | null>(null)
