@@ -5,10 +5,13 @@ import App from './App'
 import { PlayerProvider } from './player/PlayerContext'
 import { ThemeProvider } from './theme/theme'
 import { initInstallCapture } from './pwa/install'
+import { initNativeApp } from './native/platform'
 import './index.css'
 
 // Capturar beforeinstallprompt antes de montar React para no perderlo
 initInstallCapture()
+// App Android (Capacitor): Media Session nativa y sin service worker
+initNativeApp()
 
 // Polyfill del atributo popover solo donde falta (Safari iOS < 18.3, navegadores antiguos)
 if (!Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover')) {

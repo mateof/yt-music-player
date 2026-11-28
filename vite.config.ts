@@ -7,9 +7,10 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 
 const BASE = '/yt-music-player/'
 
-export default defineConfig({
-  // Base URL para GitHub Pages (nombre del repositorio)
-  base: BASE,
+// `vite build --mode capacitor` (npm run build:android): app Android con rutas relativas y sin service worker
+export default defineConfig(({ mode }) => ({
+  // Base URL para GitHub Pages (nombre del repositorio); relativa en la app nativa
+  base: mode === 'capacitor' ? './' : BASE,
   define: {
     __APP_VERSION__: JSON.stringify(pkg.version),
   },
@@ -20,6 +21,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      disable: mode === 'capacitor',
       strategies: 'injectManifest',
       srcDir: 'src',
       filename: 'sw.ts',
@@ -79,4 +81,4 @@ export default defineConfig({
     port: 5174,
     host: '0.0.0.0',
   },
-})
+}))

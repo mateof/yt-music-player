@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  El servidor del reproductor suele estar en la LAN por http (192.168.x.x, 10.x.x.x, nombre.local…).
+  Network Security Config no admite rangos de IP (solo nombres de host exactos o subdominios),
+  así que no se puede limitar el texto plano a "IPs privadas": se permite en la configuración base.
+  HTTPS sigue siendo lo recomendado fuera de casa. Se confía además en CAs instaladas por el usuario
+  para servidores con certificado propio.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+    <!-- Google/YouTube siempre por HTTPS (login) -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">google.com</domain>
+        <domain includeSubdomains="true">youtube.com</domain>
+        <domain includeSubdomains="true">googlevideo.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
