@@ -95,12 +95,14 @@ export function formatDuration(totalSeconds: number, style: 'long' | 'short' | '
   const sec = s % 60
   const parts: Record<string, number> = {}
   if (h) parts.hours = h
-  if (m || (!h && !withSeconds)) parts.minutes = m
-  if (withSeconds && (sec || (!h && !m))) parts.seconds = sec
+  if (m) parts.minutes = m
+  // Menos de un minuto: mostrar segundos aunque no se pidan (DurationFormat omite las unidades a cero)
+  if ((withSeconds && sec) || (!h && !m)) parts.seconds = sec
   const DF = (Intl as unknown as { DurationFormat?: DurationFormatCtor }).DurationFormat
   if (DF) {
     try {
-      return new DF(intlLocale(), { style }).format(parts)
+      const out = new DF(intlLocale(), { style }).format(parts)
+      if (out) return out
     } catch {
       // continuar con el formato alternativo
     }
