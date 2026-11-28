@@ -79,7 +79,8 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
 - **Tu resumen anual** *(servidor 1.3)*: historias a pantalla completa con tus canciones, artistas, minutos y
   gráficos por meses y horas; se comparte como imagen
 - **Reconocer canción** *(servidor 1.3)*: graba ~10 s con el micrófono y la busca en YouTube Music para
-  reproducirla o añadirla a una playlist (nueva o existente). Requiere `ACOUSTID_API_KEY` en el servidor
+  reproducirla o añadirla a una playlist (nueva o existente). Requiere una clave de AcoustID: un administrador la
+  pone en Ajustes → Servidor (servidor 1.3.2) o con `ACOUSTID_API_KEY`
 - **Canciones relacionadas** al final de cada playlist, con «+» para añadirlas si la lista es tuya
 - **Modo fiesta** *(servidor 1.3)*: crea una fiesta, comparte el QR y los invitados proponen y votan
   canciones desde el móvil sin cuenta (`#/party/CÓDIGO?server=…`); la cola se reproduce sola por votos
@@ -95,7 +96,8 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
 - **Programaciones**: descargas periódicas de playlists y de los últimos episodios de podcasts, con
   notificaciones por ntfy/Telegram
 - Descargas locales con etiquetas ID3 y carátulas; ZIP; borrar
-- **Apps Subsonic** (Symfonium, Feishin, DSub, Substreamer, Amperfy…): Ajustes → Apps de música
+- **Apps Subsonic** (Symfonium, Feishin, DSub, Substreamer, Amperfy…): Ajustes → Apps de música. Con el
+  servidor 1.3.2 también aparecen tus playlists de YouTube Music y «Me gusta», en streaming
 - **Multiusuario**: cada usuario con su token, su sesión de YouTube Music, historial y scrobbling
 - Aviso cuando caducan las cookies de YouTube Music; menú de cuenta con desconexión confirmada y "Deshacer"
 - **M3U y RSS** *(servidor 1.3)*: descarga la playlist `.m3u8` (Jellyfin, Navidrome, Plex) o copia la URL del

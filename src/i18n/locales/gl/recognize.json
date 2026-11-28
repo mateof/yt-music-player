@@ -43,7 +43,7 @@
   },
   "unavailable": {
     "title": "O teu servidor aínda non recoñece cancións",
-    "body": "Para activalo, consegue unha clave gratuíta en acoustid.org/new-application, ponla na variable ACOUSTID_API_KEY do servidor (por exemplo no docker-compose) e reinícialo. A imaxe Docker xa inclúe o demais."
+    "body": "Un administrador pode activalo en Axustes → Servidor → «Recoñecer canción», pegando unha clave gratuíta de AcoustID (acoustid.org/new-application). En servidores anteriores á 1.3.2, coa variable ACOUSTID_API_KEY."
   },
   "errors": {
     "title": "Non se puido recoñecer",

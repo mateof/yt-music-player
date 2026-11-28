@@ -134,7 +134,7 @@
     "copied": "{{label}} copiado",
     "copyLabel": "Copiar {{label}}",
     "title": "Apps de música (Subsonic)",
-    "description": "Escucha la biblioteca descargada en el servidor con apps como Symfonium, Feishin, DSub, Substreamer o Amperfy. Cada carpeta del servidor aparece como playlist.",
+    "description": "Escucha en apps como Symfonium, Feishin, DSub, Substreamer o Amperfy la biblioteca descargada en el servidor (cada carpeta aparece como playlist) y, con el servidor 1.3.2 o posterior, también tus playlists de YouTube Music en streaming.",
     "server": "Servidor",
     "user": "Usuario",
     "password": "Contraseña",
@@ -184,7 +184,25 @@
     "clearConfirm": "¿Vaciar la caché?",
     "clear": "Vaciar",
     "cleared": "Caché vaciada: {{freed}} liberados",
-    "clearBody": "Las próximas reproducciones tardarán un poco más en empezar."
+    "clearBody": "Las próximas reproducciones tardarán un poco más en empezar.",
+    "recognize": {
+      "title": "Reconocer canción (AcoustID)",
+      "description": "Para que «Reconocer canción» funcione, el servidor necesita una clave gratuita de AcoustID.",
+      "getKey": "Conseguir una clave",
+      "label": "Clave de AcoustID",
+      "placeholder": "Pega aquí la clave de AcoustID",
+      "replacePlaceholder": "Nueva clave (para sustituir la actual)",
+      "save": "Guardar clave",
+      "remove": "Quitar",
+      "active": "Activo con la clave {{hint}}",
+      "inactive": "Desactivado: falta la clave.",
+      "noChromaprint": "Hay clave, pero al servidor le falta Chromaprint (la imagen Docker ya lo incluye).",
+      "fromEnv": "La clave está fijada con la variable ACOUSTID_API_KEY del servidor; cámbiala ahí.",
+      "saved": "Clave guardada: ya puedes reconocer canciones",
+      "savedNoChromaprint": "Clave guardada, pero al servidor le falta Chromaprint",
+      "removed": "Clave de AcoustID quitada",
+      "unsupported": "Tu servidor es anterior a la 1.3.2: actualízalo para poner la clave desde aquí, o usa la variable ACOUSTID_API_KEY."
+    }
   },
   "notifications": {
     "saved": "Notificaciones guardadas",

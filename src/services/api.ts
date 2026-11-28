@@ -892,6 +892,26 @@ export async function saveServerSettings(s: Partial<ServerSettings>): Promise<Se
   return (await api.put<ServerSettings>('/api/settings/server', s)).data
 }
 
+// ============ Reconocimiento: clave de AcoustID (servidor 1.3.2, administradores) ============
+
+export interface RecognizeSettings {
+  configured: boolean
+  /** La clave viene de la variable ACOUSTID_API_KEY (no se puede cambiar desde aquí) */
+  from_env: boolean
+  /** Primeros caracteres de la clave guardada */
+  key_hint: string | null
+  chromaprint: boolean
+  available: boolean
+}
+
+export async function getRecognizeSettings(): Promise<RecognizeSettings> {
+  return (await api.get<RecognizeSettings>('/api/settings/recognize')).data
+}
+
+export async function saveRecognizeKey(apiKey: string): Promise<RecognizeSettings> {
+  return (await api.put<RecognizeSettings>('/api/settings/recognize', { api_key: apiKey })).data
+}
+
 // ============ Subsonic (1) ============
 
 export interface SubsonicInfo {

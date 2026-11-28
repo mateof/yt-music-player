@@ -7,7 +7,7 @@ import {
 import {
   CacheStats, NotificationSettings, ScrobblingSettings, ServerSettings, SubsonicInfo,
   cleanupCache, clearCache, disconnectLastfm, getApiToken, getBackendUrl, getCacheStats, getErrorMessage,
-  getLastfmAuthUrl, getNotificationSettings, getScrobbling, getServerSettings, getSubsonicInfo, isMixedContent, regenerateSubsonicPassword,
+  getLastfmAuthUrl, getNotificationSettings, getRecognizeSettings, getScrobbling, getServerSettings, saveRecognizeKey, RecognizeSettings, getSubsonicInfo, isMixedContent, regenerateSubsonicPassword,
   saveCacheSettings, saveNotificationSettings, saveScrobbling, saveServerSettings, setApiToken, setBackendUrl, testConnection, testNotifications, timeAgo,
 } from '../services/api'
 import { useApp } from '../context/AppContext'
@@ -47,7 +47,7 @@ const SECTIONS = [
 
 function Card({ id, title, description, children, icon: Icon }: { id: string; title: string; description?: ReactNode; children: ReactNode; icon: typeof Server }) {
   return (
-    <section id={`settings-${id}`} aria-labelledby={`h-${id}`} className="card p-5 sm:p-6 scroll-mt-24">
+    <section id={`settings-${id}`} aria-labelledby={`h-${id}`} className="card p-5 sm:p-6 scroll-mt-24 min-w-0">
       <div className="flex items-start gap-3 mb-4">
         <span className="grid place-items-center size-10 rounded-xl bg-accent/12 text-accent shrink-0" aria-hidden><Icon className="size-5" /></span>
         <div>
@@ -432,6 +432,7 @@ function ServerSection() {
           </div>
         </div>
       )}
+      <RecognizeKeySettings />
       {stats && (
         <div className="mt-4 pt-4 border-t border-line/50">
           <h3 className="font-semibold">{t('server.cache')}</h3>
@@ -463,6 +464,74 @@ function ServerSection() {
         {t('server.clearBody')}
       </ConfirmDialog>
     </Card>
+  )
+}
+
+/** Clave de AcoustID para «Reconocer canción» (antes solo con la variable de entorno). */
+function RecognizeKeySettings() {
+  const { t } = useTranslation('settings')
+  const app = useApp()
+  const [state, setState] = useState<RecognizeSettings | null>(null)
+  const [unsupported, setUnsupported] = useState(false)
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    getRecognizeSettings().then(setState).catch(() => setUnsupported(true))
+  }, [])
+
+  const save = async (value: string) => {
+    setBusy(true)
+    try {
+      const r = await saveRecognizeKey(value)
+      setState(r)
+      setKey('')
+      app.refreshBackend()
+      toast(value ? (r.available ? t('server.recognize.saved') : t('server.recognize.savedNoChromaprint')) : t('server.recognize.removed'), value && !r.available ? 'error' : 'success')
+    } catch (e) {
+      toast(getErrorMessage(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="mt-4 pt-4 border-t border-line/50">
+      <h3 className="font-semibold">{t('server.recognize.title')}</h3>
+      <p className="text-sm text-muted mt-0.5">
+        {t('server.recognize.description')}{' '}
+        <a href="https://acoustid.org/new-application" target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2">{t('server.recognize.getKey')}</a>
+      </p>
+      {unsupported ? (
+        <p className="text-sm text-warning mt-2">{t('server.recognize.unsupported')}</p>
+      ) : state && (
+        <>
+          <p className={`text-sm mt-2 ${state.available ? 'text-success' : 'text-muted'}`}>
+            {state.available ? t('server.recognize.active', { hint: state.key_hint ?? '' }) : state.configured ? t('server.recognize.noChromaprint') : t('server.recognize.inactive')}
+          </p>
+          {state.from_env ? (
+            <p className="text-xs text-subtle mt-1">{t('server.recognize.fromEnv')}</p>
+          ) : (
+            <form className="mt-3 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); if (key.trim()) save(key.trim()) }}>
+              <label htmlFor="srv-acoustid" className="sr-only">{t('server.recognize.label')}</label>
+              <input
+                id="srv-acoustid"
+                className="input font-mono min-w-0 flex-1 basis-48"
+                type="password"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={state.configured ? t('server.recognize.replacePlaceholder') : t('server.recognize.placeholder')}
+                value={key}
+                onChange={(e) => setKey(e.target.value)}
+                maxLength={64}
+              />
+              <button type="submit" className="btn btn-primary" disabled={busy || !key.trim()}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('server.recognize.save')}</button>
+              {state.configured && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => save('')}>{t('server.recognize.remove')}</button>}
+            </form>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 
@@ -541,7 +610,7 @@ export function SettingsView() {
           </a>
         ))}
       </nav>
-      <div className="grid gap-6 max-w-4xl">
+      <div className="grid grid-cols-1 gap-6 max-w-4xl">
         <ConnectionSection />
         <AppearanceSection />
         <PlaybackSection />
