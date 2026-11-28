@@ -16,6 +16,19 @@ export default defineConfig({
   build: {
     // Navegadores con soporte de nesting CSS, :has(), etc.; el resto recibe CSS transformado por esbuild
     cssTarget: ['chrome111', 'edge111', 'firefox115', 'safari16.4'],
+    rollupOptions: {
+      output: {
+        // Separar dependencias y textos en español: cambian menos que la app y se cachean aparte
+        manualChunks(id) {
+          if (id.includes('/src/i18n/locales/es/')) return 'locale-es'
+          if (!id.includes('node_modules')) return undefined
+          if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return 'vendor-react'
+          if (/node_modules\/(i18next|react-i18next)\//.test(id)) return 'vendor-i18n'
+          if (/node_modules\/(axios|lucide-react)\//.test(id)) return 'vendor'
+          return undefined
+        },
+      },
+    },
   },
   plugins: [
     react(),
