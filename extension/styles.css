@@ -21,7 +21,14 @@ body {
 }
 
 main { padding: 16px; display: grid; gap: 12px; }
-.popup main { width: min(360px, 100vw); }
+.popup main { width: 100%; }
+/* El popup de Chrome/Edge se dimensiona según el contenido y su viewport
+   empieza casi a 0, así que min(…, 100vw) lo dejaba estrechísimo: fijamos
+   el ancho en escritorio. En móvil (Firefox Android) el popup es una página
+   completa y ocupa todo el ancho. */
+@media (pointer: fine), (min-width: 600px) {
+  body.popup { width: 400px; }
+}
 .page main { max-width: 520px; margin: 8vh auto; }
 
 h1 { font-size: 1.15rem; margin: 0; display: flex; align-items: center; gap: 8px; }
