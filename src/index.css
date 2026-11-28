@@ -257,17 +257,18 @@ input[type='range'].slider:focus-visible {
 input[type='range'].slider.vertical {
   writing-mode: vertical-lr;
   direction: rtl;
-  inline-size: 1.5rem;
-  block-size: 9rem;
+  /* En modo vertical el eje en línea es el alto y el de bloque el ancho */
+  inline-size: 9rem;
+  block-size: 1.5rem;
 }
 input[type='range'].slider.vertical::-webkit-slider-runnable-track {
-  inline-size: var(--slider-track-size);
-  block-size: 100%;
+  inline-size: 100%;
+  block-size: var(--slider-track-size);
   background: linear-gradient(to top, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
 }
 input[type='range'].slider.vertical::-webkit-slider-thumb {
-  margin-block-start: 0;
-  margin-inline-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  margin-inline-start: 0;
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
 }
 
 /* ================= Diálogos nativos ================= */
