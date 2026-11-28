@@ -1,1 +1,56 @@
-{}
+{
+  "title": "Reconocer canción",
+  "subtitle": "Acerca el móvil o el ordenador a la música y escucharemos unos segundos para decirte qué suena.",
+  "recorder": "Grabadora",
+  "start": "Escuchar",
+  "retry": "Volver a escuchar",
+  "cancel": "Cancelar",
+  "hint": "Pulsa «Escuchar» con la música sonando cerca del micrófono.",
+  "requesting": "Pidiendo permiso para usar el micrófono…",
+  "listening": "Escuchando… mantén el dispositivo cerca de la música",
+  "uploading": "Identificando la canción…",
+  "progressLabel": "Progreso de la grabación",
+  "progressText": "{{seconds}} de {{total}} segundos",
+  "pausedPlayer": "Hemos pausado tu reproducción mientras escuchamos.",
+  "privacy": "La grabación se envía a tu servidor, que la compara con AcoustID, y no se guarda.",
+  "announce": {
+    "found": "Canción reconocida: {{title}}, de {{artist}}"
+  },
+  "result": {
+    "eyebrow": "Está sonando",
+    "album": "Álbum: {{album}}",
+    "score": "Coincidencia: {{value}}",
+    "notOnYouTube": "No la hemos encontrado en YouTube Music."
+  },
+  "actions": {
+    "play": "Reproducir",
+    "playNext": "Reproducir a continuación",
+    "addToQueue": "Añadir a la cola",
+    "addToPlaylist": "Añadir a playlist…",
+    "search": "Buscarla"
+  },
+  "toast": {
+    "playNext": "Sonará a continuación",
+    "queued": "Añadida a la cola"
+  },
+  "notFound": {
+    "title": "No hemos reconocido la canción",
+    "body": "Prueba otra vez más cerca del altavoz, con menos ruido o en otra parte de la canción."
+  },
+  "notConfigured": {
+    "title": "El reconocimiento no está configurado",
+    "body": "El servidor necesita fpcalc (Chromaprint) y la variable ACOUSTID_API_KEY para reconocer canciones."
+  },
+  "unavailable": {
+    "title": "Tu servidor no permite reconocer canciones",
+    "body": "Actualiza el servidor a la versión 1.3.0 o posterior y configura ACOUSTID_API_KEY y fpcalc."
+  },
+  "errors": {
+    "title": "No se ha podido reconocer",
+    "permission": "No tenemos permiso para usar el micrófono. Actívalo en los ajustes del sitio del navegador.",
+    "noDevice": "No se ha encontrado ningún micrófono.",
+    "insecure": "El micrófono solo funciona en páginas seguras (HTTPS).",
+    "unsupported": "Este navegador no permite grabar audio.",
+    "failed": "La grabación ha fallado. Inténtalo de nuevo."
+  }
+}

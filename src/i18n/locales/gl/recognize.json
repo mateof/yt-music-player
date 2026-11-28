@@ -1,1 +1,56 @@
-{}
+{
+  "title": "Recoñecer canción",
+  "subtitle": "Achega o móbil ou o ordenador á música e escoitaremos uns segundos para dicirche que soa.",
+  "recorder": "Gravadora",
+  "start": "Escoitar",
+  "retry": "Volver escoitar",
+  "cancel": "Cancelar",
+  "hint": "Preme «Escoitar» coa música soando preto do micrófono.",
+  "requesting": "Pedindo permiso para usar o micrófono…",
+  "listening": "Escoitando… mantén o dispositivo preto da música",
+  "uploading": "Identificando a canción…",
+  "progressLabel": "Progreso da gravación",
+  "progressText": "{{seconds}} de {{total}} segundos",
+  "pausedPlayer": "Puxemos en pausa a túa reprodución mentres escoitamos.",
+  "privacy": "A gravación envíase ao teu servidor, que a compara con AcoustID, e non se garda.",
+  "announce": {
+    "found": "Canción recoñecida: {{title}}, de {{artist}}"
+  },
+  "result": {
+    "eyebrow": "Está soando",
+    "album": "Álbum: {{album}}",
+    "score": "Coincidencia: {{value}}",
+    "notOnYouTube": "Non a atopamos en YouTube Music."
+  },
+  "actions": {
+    "play": "Reproducir",
+    "playNext": "Reproducir a continuación",
+    "addToQueue": "Engadir á cola",
+    "addToPlaylist": "Engadir a unha lista…",
+    "search": "Buscala"
+  },
+  "toast": {
+    "playNext": "Soará a continuación",
+    "queued": "Engadida á cola"
+  },
+  "notFound": {
+    "title": "Non recoñecemos a canción",
+    "body": "Proba outra vez máis preto do altofalante, con menos ruído ou noutra parte da canción."
+  },
+  "notConfigured": {
+    "title": "O recoñecemento non está configurado",
+    "body": "O servidor necesita fpcalc (Chromaprint) e a variable ACOUSTID_API_KEY para recoñecer cancións."
+  },
+  "unavailable": {
+    "title": "O teu servidor non permite recoñecer cancións",
+    "body": "Actualiza o servidor á versión 1.3.0 ou posterior e configura ACOUSTID_API_KEY e fpcalc."
+  },
+  "errors": {
+    "title": "Non se puido recoñecer",
+    "permission": "Non temos permiso para usar o micrófono. Actívao na configuración do sitio do navegador.",
+    "noDevice": "Non se atopou ningún micrófono.",
+    "insecure": "O micrófono só funciona en páxinas seguras (HTTPS).",
+    "unsupported": "Este navegador non permite gravar son.",
+    "failed": "A gravación fallou. Téntao de novo."
+  }
+}

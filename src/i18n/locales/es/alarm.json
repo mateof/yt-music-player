@@ -1,1 +1,95 @@
-{}
+{
+  "title": "Despertador",
+  "subtitle": "Despiértate con tu música: elige hora, días y qué quieres escuchar.",
+  "new": "Nueva alarma",
+  "listLabel": "Alarmas",
+  "ringsIn": "Sonará dentro de {{time}}",
+  "snoozedIn": "Pospuesta: sonará dentro de {{time}}",
+  "off": "Desactivada",
+  "test": "Probar la alarma de las {{time}}",
+  "testShort": "Probar ahora",
+  "edit": "Editar la alarma de las {{time}}",
+  "editShort": "Editar",
+  "delete": "Eliminar la alarma de las {{time}}",
+  "deleteShort": "Eliminar",
+  "enabled": "Alarma de las {{time}} activada",
+  "limits": {
+    "title": "Solo funciona con la app abierta",
+    "body": "El navegador no deja que una web suene con la app cerrada. Déjala abierta (mejor instalada y en primer plano) y el dispositivo cargando: si el sistema suspende la pestaña o la pantalla se apaga, la alarma puede retrasarse o no sonar.",
+    "autoplay": "Algunos navegadores bloquean el audio si no has tocado la página: si pasa, verás un botón grande para empezar a reproducir."
+  },
+  "empty": {
+    "title": "No tienes alarmas",
+    "body": "Crea una alarma para despertarte con una playlist, tus «Me gusta», un mix o tus descargas."
+  },
+  "days": {
+    "once": "Una vez",
+    "everyDay": "Todos los días",
+    "weekdays": "Entre semana",
+    "weekend": "Fin de semana"
+  },
+  "source": {
+    "liked": "Canciones que me gustan",
+    "groupLibrary": "Tu biblioteca",
+    "groupMixes": "Tus mixes",
+    "groupLocal": "Descargas del servidor"
+  },
+  "options": {
+    "title": "Opciones",
+    "notifications": "Notificaciones",
+    "notificationsHint": "Te avisamos con una notificación cuando suene la alarma.",
+    "notificationsOn": "Activadas: recibirás una notificación cuando suene.",
+    "notificationsDenied": "Bloqueadas en este navegador. Puedes permitirlas en los ajustes del sitio.",
+    "notificationsUnsupported": "Este navegador no admite notificaciones.",
+    "allow": "Permitir",
+    "wakeLock": "Mantener la pantalla encendida",
+    "wakeLockHint": "Mientras haya alarmas activas y esta app esté visible, la pantalla no se apagará (gasta más batería).",
+    "wakeLockUnsupported": "Este navegador no permite mantener la pantalla encendida."
+  },
+  "editor": {
+    "newTitle": "Nueva alarma",
+    "editTitle": "Editar alarma",
+    "time": "Hora",
+    "days": "Repetir",
+    "source": "Qué sonará",
+    "loadingSources": "Cargando listas",
+    "loginHint": "Conecta YouTube Music para elegir tus playlists y tus «Me gusta».",
+    "noSources": "No hay ninguna música disponible para la alarma",
+    "shuffle": "Orden aleatorio",
+    "volume": "Volumen final: {{value}}",
+    "volumeLabel": "Volumen final",
+    "fade": "Subida progresiva: {{value}}",
+    "fadeLabel": "Duración de la subida progresiva del volumen",
+    "fadeOff": "sin subida",
+    "label": "Nombre (opcional)",
+    "labelPlaceholder": "Trabajo, gimnasio…",
+    "cancel": "Cancelar",
+    "save": "Guardar"
+  },
+  "toast": {
+    "created": "Alarma creada",
+    "saved": "Alarma guardada"
+  },
+  "confirmDelete": {
+    "title": "¿Eliminar la alarma?",
+    "body": "Se eliminará la alarma de las {{time}}.",
+    "confirm": "Eliminar"
+  },
+  "notification": {
+    "title": "Despertador · {{time}}",
+    "body": "Es la hora. Abre la app para pararla o posponerla."
+  },
+  "ringing": {
+    "title": "¡Es la hora!",
+    "loading": "Preparando la música…",
+    "emptySource": "La lista elegida está vacía.",
+    "loadFailed": "No se ha podido cargar la música.",
+    "beeping": "Suena un aviso en su lugar.",
+    "blocked": "El navegador no ha dejado empezar el audio solo.",
+    "play": "Reproducir",
+    "stop": "Parar",
+    "snooze_one": "Posponer {{count}} minuto",
+    "snooze_other": "Posponer {{count}} min",
+    "keepListening": "Seguir escuchando"
+  }
+}
