@@ -41,5 +41,7 @@
   "unavailable": {
     "title": "Tu servidor no tiene mixes",
     "body": "Actualiza el servidor a la versión 1.3.0 o posterior para ver mixes y estadísticas."
-  }
+  },
+  "metaCount_one": "{{count}} canción",
+  "metaCount_other": "{{count}} canciones"
 }

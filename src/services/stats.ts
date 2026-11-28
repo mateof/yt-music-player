@@ -56,7 +56,8 @@ export function toSong(s: Partial<Song> & { videoId: string }): Song {
     videoId: s.videoId,
     title: s.title || '',
     artist: s.artist || '',
-    thumbnail: s.thumbnail ?? null,
+    // Algunos mixes (radio) llegan sin miniatura: la de YouTube existe para cualquier vídeo
+    thumbnail: s.thumbnail ?? `https://i.ytimg.com/vi/${encodeURIComponent(s.videoId)}/mqdefault.jpg`,
     duration: s.duration ?? null,
     durationSeconds: s.durationSeconds ?? 0,
   }

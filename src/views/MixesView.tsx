@@ -64,7 +64,7 @@ export function MixesView() {
                   <div className="min-w-0 flex-1">
                     <h2 id={`mix-h-${m.id}`} className="text-xl font-bold truncate">{txt.title}</h2>
                     <p className="text-sm text-muted line-clamp-2">{txt.description}</p>
-                    <p className="text-xs text-subtle mt-1">{t('meta', { count: m.tracks.length, duration: formatDuration(totalDuration(m.tracks)) })}</p>
+                    <p className="text-xs text-subtle mt-1">{totalDuration(m.tracks) > 0 ? t('meta', { count: m.tracks.length, duration: formatDuration(totalDuration(m.tracks)) }) : t('metaCount', { count: m.tracks.length })}</p>
                     <div className="flex flex-wrap gap-2 mt-3">
                       <button type="button" className="btn btn-primary btn-sm" onClick={() => player.playSongs(m.tracks, 0)} aria-label={t('play', { title: txt.title })}>
                         <Play className="size-4 fill-current" aria-hidden /> {t('actions.play')}

@@ -68,7 +68,7 @@ function TopResult({ item, data }: { item: SearchItem; data: SearchAll }) {
     </>
   )
   return (
-    <div className="group relative card p-5 hover:bg-surface2/80 transition-colors">
+    <div className="group relative card p-5 min-w-0 max-w-full hover:bg-surface2/80 transition-colors">
       {isSong ? (
         <button type="button" className="block text-left w-full" onClick={() => player.playSongs([item as never, ...data.songs.filter((s) => s.videoId !== (item as { videoId: string }).videoId)], 0)}>{body}</button>
       ) : (
@@ -105,15 +105,15 @@ function Results({ q, filter }: { q: string; filter: FilterId }) {
   return (
     <div>
       {filter === 'all' && (d.top || d.songs.length > 0) && (
-        <div className="grid lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 mb-10 items-start">
+        <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 mb-10 items-start">
           {d.top && (
-            <section aria-labelledby="top-result">
+            <section aria-labelledby="top-result" className="min-w-0">
               <h2 id="top-result" className="section-title mb-4">{t('topResult')}</h2>
               <TopResult item={d.top} data={d} />
             </section>
           )}
           {d.songs.length > 0 && (
-            <section aria-labelledby="songs-h">
+            <section aria-labelledby="songs-h" className="min-w-0">
               <h2 id="songs-h" className="section-title mb-4">{t('filter.songs')}</h2>
               <SongList songs={d.songs.slice(0, 5)} contextLabel={t('filter.songs')} />
             </section>

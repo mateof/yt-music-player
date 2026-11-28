@@ -41,5 +41,7 @@
   "unavailable": {
     "title": "O teu servidor non ten mesturas",
     "body": "Actualiza o servidor á versión 1.3.0 ou posterior para ver mesturas e estatísticas."
-  }
+  },
+  "metaCount_one": "{{count}} canción",
+  "metaCount_other": "{{count}} cancións"
 }
