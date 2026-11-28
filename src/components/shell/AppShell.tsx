@@ -1,0 +1,308 @@
+import { ReactNode, useEffect, useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import {
+  CalendarClock, Cloud, Compass, Download, FolderDown, History, Home, Library, Menu as MenuIcon,
+  Moon, Palette, Podcast, Search, Settings, Sun, TriangleAlert, Users, WifiOff, X,
+} from 'lucide-react'
+import { useApp } from '../../context/AppContext'
+import { useJobs } from '../../context/JobsContext'
+import { usePlayer } from '../../player/PlayerContext'
+import { THEMES, useTheme } from '../../theme/theme'
+import { isMixedContent, timeAgo } from '../../services/api'
+import { TLink } from '../../ui/navigation'
+import { Menu, MenuItem, MenuSeparator } from '../../ui/primitives'
+import { toast } from '../../ui/toast'
+import { usePwaInstall } from '../../pwa/install'
+import { SearchBox } from './SearchBox'
+import { AccountMenu } from '../AccountMenu'
+import { currentCover } from '../player/PlayerBar'
+
+interface NavItem {
+  to: string
+  label: string
+  icon: typeof Home
+  match: (p: string) => boolean
+  auth?: boolean
+  admin?: boolean
+}
+
+const PRIMARY: NavItem[] = [
+  { to: '/', label: 'Inicio', icon: Home, match: (p) => p === '/' },
+  { to: '/search', label: 'Buscar', icon: Search, match: (p) => p.startsWith('/search') },
+  { to: '/explore', label: 'Explorar', icon: Compass, match: (p) => p.startsWith('/explore') || p.startsWith('/mood') },
+  { to: '/library', label: 'Biblioteca', icon: Library, match: (p) => p.startsWith('/library'), auth: true },
+  { to: '/podcasts', label: 'Podcasts', icon: Podcast, match: (p) => p.startsWith('/podcasts') || p.startsWith('/podcast/') || p.startsWith('/channel'), auth: true },
+]
+
+const SECONDARY: NavItem[] = [
+  { to: '/recent', label: 'Escuchado recientemente', icon: History, match: (p) => p.startsWith('/recent') },
+  { to: '/local', label: 'Descargas del servidor', icon: FolderDown, match: (p) => p.startsWith('/local') },
+  { to: '/offline', label: 'Sin conexión', icon: WifiOff, match: (p) => p.startsWith('/offline') },
+  { to: '/downloads', label: 'Actividad de descargas', icon: Cloud, match: (p) => p.startsWith('/downloads') },
+  { to: '/schedules', label: 'Programaciones', icon: CalendarClock, match: (p) => p.startsWith('/schedules'), admin: true },
+  { to: '/users', label: 'Usuarios', icon: Users, match: (p) => p.startsWith('/users'), admin: true },
+  { to: '/settings', label: 'Ajustes', icon: Settings, match: (p) => p.startsWith('/settings') },
+]
+
+function NavLinkItem({ item, compact = false }: { item: NavItem; compact?: boolean }) {
+  const { pathname } = useLocation()
+  const app = useApp()
+  const jobs = useJobs()
+  const active = item.match(pathname)
+  const needsLogin = item.auth && !app.isAuthenticated && !app.checkingAuth
+  const badge = item.to === '/downloads' && jobs.activeCount > 0 ? jobs.activeCount : null
+  return (
+    <TLink
+      to={item.to}
+      aria-current={active ? 'page' : undefined}
+      onClick={(e) => {
+        if (needsLogin) {
+          e.preventDefault()
+          app.requestLogin()
+        }
+      }}
+      className={`group flex items-center gap-3 rounded-xl px-3 ${compact ? 'py-2' : 'py-2.5'} text-sm font-semibold transition-colors ${active ? 'bg-accent/12 text-fg' : 'text-muted hover:text-fg hover:bg-surface2/70'}`}
+    >
+      <item.icon className={`size-5 shrink-0 ${active ? 'text-accent' : ''}`} aria-hidden />
+      <span className="truncate flex-1">{item.label}</span>
+      {badge && <span className="badge bg-accent text-on-accent">{badge}</span>}
+    </TLink>
+  )
+}
+
+function Sidebar() {
+  const app = useApp()
+  return (
+    <aside className="hidden md:flex fixed inset-y-0 left-0 z-30 w-[var(--sidebar-w)] flex-col gap-2 p-3 pb-[calc(var(--player-h)+1.5rem)] border-r border-line/50 bg-surface/40">
+      <TLink to="/" className="flex items-center gap-2.5 px-3 h-12 mb-2 rounded-xl" aria-label="YT Music Player, inicio">
+        <span className="grid place-items-center size-9 rounded-xl text-white shadow-glow" style={{ background: 'var(--brand-gradient)' }} aria-hidden>
+          <svg viewBox="0 0 24 24" className="size-5" fill="currentColor"><path d="M9 7.5v9l7-4.5-7-4.5z" /></svg>
+        </span>
+        <span className="font-display text-lg font-extrabold tracking-tight">YT Music <span className="text-gradient">Player</span></span>
+      </TLink>
+      <nav aria-label="Principal" className="space-y-0.5">
+        {PRIMARY.map((i) => <NavLinkItem key={i.to} item={i} />)}
+      </nav>
+      <div className="h-px bg-line/50 my-2 mx-3" />
+      <nav aria-label="Más" className="space-y-0.5 overflow-y-auto no-scrollbar">
+        {SECONDARY.filter((i) => !i.admin || app.isAdmin).map((i) => <NavLinkItem key={i.to} item={i} compact />)}
+      </nav>
+    </aside>
+  )
+}
+
+function MobileTabBar() {
+  const [moreOpen, setMoreOpen] = useState(false)
+  const { pathname } = useLocation()
+  const app = useApp()
+  useEffect(() => setMoreOpen(false), [pathname])
+  const items = PRIMARY.slice(0, 4)
+  const moreActive = !items.some((i) => i.match(pathname))
+  return (
+    <>
+      <nav aria-label="Principal" className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-strong border-t border-line/60 pb-[env(safe-area-inset-bottom)]">
+        <ul className="grid grid-cols-5 h-[var(--tabbar-h)]">
+          {items.map((item) => {
+            const active = item.match(pathname)
+            return (
+              <li key={item.to}>
+                <TLink
+                  to={item.to}
+                  aria-current={active ? 'page' : undefined}
+                  onClick={(e) => { if (item.auth && !app.isAuthenticated && !app.checkingAuth) { e.preventDefault(); app.requestLogin() } }}
+                  className={`flex h-full flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? 'text-fg' : 'text-subtle'}`}
+                >
+                  <span className={`grid place-items-center h-7 w-12 rounded-full transition-colors ${active ? 'bg-accent/15 text-accent' : ''}`}><item.icon className="size-5" aria-hidden /></span>
+                  {item.label}
+                </TLink>
+              </li>
+            )
+          })}
+          <li>
+            <button type="button" onClick={() => setMoreOpen(true)} aria-expanded={moreOpen} className={`flex h-full w-full flex-col items-center justify-center gap-1 text-[11px] font-semibold ${moreActive ? 'text-fg' : 'text-subtle'}`}>
+              <span className={`grid place-items-center h-7 w-12 rounded-full ${moreActive ? 'bg-accent/15 text-accent' : ''}`}><MenuIcon className="size-5" aria-hidden /></span>
+              Más
+            </button>
+          </li>
+        </ul>
+      </nav>
+      {moreOpen && (
+        <div className="md:hidden fixed inset-0 z-50" role="presentation">
+          <button type="button" className="absolute inset-0 bg-[var(--c-scrim)]" aria-label="Cerrar menú" onClick={() => setMoreOpen(false)} />
+          <div className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-elevated border-t border-line/60 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift" role="dialog" aria-label="Más secciones">
+            <div className="flex items-center justify-between mb-2">
+              <h2 className="font-bold">Más</h2>
+              <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMoreOpen(false)} aria-label="Cerrar"><X className="size-5" aria-hidden /></button>
+            </div>
+            <nav aria-label="Más secciones" className="grid gap-0.5">
+              {[PRIMARY[4], ...SECONDARY].filter((i) => !i.admin || app.isAdmin).map((i) => <NavLinkItem key={i.to} item={i} />)}
+            </nav>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function ThemeMenu() {
+  const t = useTheme()
+  return (
+    <Menu label="Tema" trigger={<Palette className="size-5" aria-hidden />}>
+      {(close) => (
+        <div className="w-64">
+          <button type="button" role="menuitem" className="menu-item" onClick={() => { t.toggleScheme() }}>
+            {t.resolvedDark ? <Sun className="size-4 text-muted" aria-hidden /> : <Moon className="size-4 text-muted" aria-hidden />}
+            <span className="flex-1">{t.resolvedDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}</span>
+            {t.scheme === 'system' && <span className="text-[10px] text-subtle">Sistema</span>}
+          </button>
+          <MenuSeparator />
+          <p className="px-3 pt-1 pb-2 text-xs font-semibold text-muted">Color</p>
+          <div className="grid grid-cols-4 gap-2 px-3 pb-2">
+            {THEMES.map((th) => (
+              <button
+                key={th.id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={t.theme === th.id && !t.dynamic}
+                title={th.name}
+                aria-label={th.name}
+                onClick={() => { t.setTheme(th.id); t.setDynamic(false) }}
+                className={`size-11 rounded-full border-2 transition-[scale] hover:scale-105 ${t.theme === th.id && !t.dynamic ? 'border-fg' : 'border-transparent'}`}
+                style={{ background: th.swatch }}
+              />
+            ))}
+          </div>
+          <MenuItem icon={<Palette />} checked={t.dynamic} onClick={() => { t.setDynamic(!t.dynamic) }}>Color dinámico (carátula)</MenuItem>
+          <MenuSeparator />
+          <MenuItem icon={<Settings />} onClick={() => { close(); window.location.hash = '#/settings?section=appearance' }}>Más opciones de apariencia</MenuItem>
+        </div>
+      )}
+    </Menu>
+  )
+}
+
+function Header() {
+  const { pathname } = useLocation()
+  const { canInstall, install } = usePwaInstall()
+  const jobs = useJobs()
+  const [scrolled, setScrolled] = useState(false)
+
+  // Fallback de la cabecera compacta donde no hay scroll-driven animations
+  useEffect(() => {
+    if (CSS.supports('(animation-timeline: scroll()) and (animation-range: 0% 100%)')) return
+    const on = () => setScrolled(window.scrollY > 24)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+
+  return (
+    <header className={`app-header sticky top-0 z-30 h-[var(--header-h)] pt-[env(safe-area-inset-top)] box-content ${scrolled ? 'is-scrolled' : ''}`}>
+      <div className="h-full flex items-center gap-2 px-4 sm:px-6">
+        <TLink to="/" className="md:hidden flex items-center gap-2 mr-1 min-w-0" aria-label="YT Music Player, inicio">
+          <span className="grid place-items-center size-8 rounded-lg text-white shrink-0" style={{ background: 'var(--brand-gradient)' }} aria-hidden>
+            <svg viewBox="0 0 24 24" className="size-4" fill="currentColor"><path d="M9 7.5v9l7-4.5-7-4.5z" /></svg>
+          </span>
+          <span className="font-display font-extrabold tracking-tight truncate">YT Music</span>
+        </TLink>
+        {/* En móvil la búsqueda está en su pestaña; en escritorio, siempre a mano */}
+        <div className="hidden md:block flex-1 max-w-xl">
+          {pathname !== '/search' && <SearchBox />}
+        </div>
+        <div className="flex items-center gap-0.5 ml-auto">
+          {canInstall && (
+            <button type="button" className="btn btn-secondary btn-sm max-sm:px-2.5" onClick={() => install()} aria-label="Instalar app">
+              <Download className="size-4" aria-hidden /> <span className="hidden sm:inline">Instalar app</span>
+            </button>
+          )}
+          {jobs.activeCount > 0 && (
+            <TLink to="/downloads" className="icon-btn relative" aria-label={`${jobs.activeCount} descargas en curso`} title="Descargas en curso">
+              <Cloud className="size-5 animate-pulse" aria-hidden />
+              <span className="absolute top-1 right-1 badge bg-accent text-on-accent px-1.5 py-0 text-[10px]">{jobs.activeCount}</span>
+            </TLink>
+          )}
+          <ThemeMenu />
+          <AccountMenu />
+        </div>
+      </div>
+    </header>
+  )
+}
+
+function Banners() {
+  const app = useApp()
+  const player = usePlayer()
+  const offer = player.resumeOffer
+  const [dismissedExpired, setDismissedExpired] = useState(false)
+  return (
+    <div className="space-y-3 px-4 sm:px-6 empty:hidden">
+      {app.authStatus?.expired && !dismissedExpired && (
+        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm">
+          <TriangleAlert className="size-5 text-warning shrink-0" aria-hidden />
+          <p className="flex-1 min-w-48"><strong>Las cookies de YouTube Music han caducado.</strong> Tu biblioteca y las programaciones dejarán de funcionar hasta que vuelvas a conectar.</p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={app.requestLogin}>Volver a conectar</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={async () => { const r = await app.checkCookies(); if (r?.authenticated) toast('Las cookies vuelven a funcionar', 'success') }}>Comprobar ahora</button>
+          <button type="button" className="icon-btn icon-btn-sm" onClick={() => setDismissedExpired(true)} aria-label="Ocultar aviso"><X className="size-4" aria-hidden /></button>
+        </div>
+      )}
+      {isMixedContent(app.backendUrl) && (
+        <div role="alert" className="flex items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm">
+          <TriangleAlert className="size-5 text-warning shrink-0" aria-hidden />
+          <p className="flex-1">Esta página usa HTTPS y el servidor HTTP: el navegador bloquea las peticiones. Pon el backend detrás de HTTPS.</p>
+          <TLink to="/settings" className="btn btn-secondary btn-sm">Ajustes</TLink>
+        </div>
+      )}
+      {app.healthError && !isMixedContent(app.backendUrl) && (
+        <div role="alert" className="flex items-center gap-3 rounded-2xl border border-danger/40 bg-danger/10 p-3 text-sm">
+          <TriangleAlert className="size-5 text-danger shrink-0" aria-hidden />
+          <p className="flex-1">No se puede conectar con el servidor <code className="text-xs">{app.backendUrl}</code>.</p>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={app.refreshBackend}>Reintentar</button>
+          <TLink to="/settings" className="btn btn-ghost btn-sm">Configurar</TLink>
+        </div>
+      )}
+      {offer && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-accent/40 bg-accent/10 p-3 text-sm">
+          <History className="size-5 text-accent shrink-0" aria-hidden />
+          <p className="flex-1 min-w-48">
+            <strong>Continuar donde lo dejaste</strong>: {offer.title} · {offer.subtitle}
+            <span className="text-muted"> ({offer.device ? `${offer.device}, ` : ''}{timeAgo(offer.updatedAt)})</span>
+          </p>
+          <button type="button" className="btn btn-primary btn-sm" onClick={offer.apply}>Continuar</button>
+          <button type="button" className="icon-btn icon-btn-sm" onClick={offer.dismiss} aria-label="Descartar"><X className="size-4" aria-hidden /></button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const player = usePlayer()
+  const theme = useTheme()
+  const { pathname } = useLocation()
+  const cover = currentCover(player)
+
+  useEffect(() => {
+    theme.setCoverForDynamic(cover)
+  }, [cover, theme])
+
+  // Al cambiar de ruta, volver arriba
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [pathname])
+
+  return (
+    <>
+      <div className="ambient-bg" aria-hidden />
+      <a href="#main" className="sr-only-focusable fixed top-2 left-2 z-[100] btn btn-primary">Saltar al contenido</a>
+      <Sidebar />
+      <div className="md:pl-[var(--sidebar-w)] min-h-dvh">
+        <Header />
+        <Banners />
+        <main id="main" className="vt-main px-4 sm:px-6 pt-4 pb-[calc(var(--player-h)+var(--tabbar-h)+3rem+env(safe-area-inset-bottom))] md:pb-[calc(var(--player-h)+3rem)] max-w-[110rem]">
+          {children}
+        </main>
+      </div>
+      <MobileTabBar />
+    </>
+  )
+}

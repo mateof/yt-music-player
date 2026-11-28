@@ -1,0 +1,109 @@
+import { useEffect, useState } from 'react'
+
+/** Ajustes de reproducción (persistidos en localStorage y compartidos entre componentes). */
+
+export const EQ_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const
+
+export const EQ_PRESETS: Record<string, { name: string; gains: number[] }> = {
+  flat: { name: 'Plano', gains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  bass: { name: 'Graves', gains: [6, 5, 4, 2, 0, 0, 0, 0, 0, 0] },
+  treble: { name: 'Agudos', gains: [0, 0, 0, 0, 0, 1, 2, 4, 5, 6] },
+  vocal: { name: 'Voz', gains: [-2, -2, -1, 1, 3, 4, 3, 1, 0, -1] },
+  rock: { name: 'Rock', gains: [5, 4, 2, -1, -2, -1, 2, 3, 4, 4] },
+  pop: { name: 'Pop', gains: [-1, 1, 3, 4, 3, 0, -1, -1, 1, 2] },
+  electronic: { name: 'Electrónica', gains: [5, 4, 1, 0, -2, 1, 0, 2, 4, 5] },
+  acoustic: { name: 'Acústico', gains: [3, 3, 2, 1, 1, 1, 2, 2, 2, 1] },
+}
+
+export interface AudioSettings {
+  /** Enrutar el audio por Web Audio (necesario para normalización, EQ, crossfade suave y visualizador). */
+  processing: boolean
+  normalize: boolean
+  /** Segundos de fundido entre canciones (0 = desactivado). */
+  crossfade: number
+  /** Precargar la siguiente canción para empalmarla sin hueco. */
+  gapless: boolean
+  eqEnabled: boolean
+  eqPreset: string
+  eqGains: number[]
+  /** Saltar partes no musicales (SponsorBlock). */
+  sponsorBlock: boolean
+  /** Sincronizar posiciones, historial y cola con el servidor. */
+  syncServer: boolean
+}
+
+const KEY = 'yt-music-audio-settings'
+const EVENT = 'audio-settings-changed'
+
+/** En iOS el contexto de Web Audio se suspende con la pantalla bloqueada: por defecto desactivado. */
+export function isIOS(): boolean {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+}
+
+export const DEFAULT_AUDIO_SETTINGS: AudioSettings = {
+  processing: typeof navigator !== 'undefined' ? !isIOS() : true,
+  normalize: true,
+  crossfade: 0,
+  gapless: true,
+  eqEnabled: false,
+  eqPreset: 'flat',
+  eqGains: EQ_PRESETS.flat.gains,
+  sponsorBlock: true,
+  syncServer: true,
+}
+
+let current: AudioSettings = load()
+
+function load(): AudioSettings {
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<AudioSettings>
+    const merged = { ...DEFAULT_AUDIO_SETTINGS, ...raw }
+    if (!Array.isArray(merged.eqGains) || merged.eqGains.length !== EQ_FREQUENCIES.length) merged.eqGains = EQ_PRESETS.flat.gains
+    merged.crossfade = Math.max(0, Math.min(12, Number(merged.crossfade) || 0))
+    return merged
+  } catch {
+    return { ...DEFAULT_AUDIO_SETTINGS }
+  }
+}
+
+export function getAudioSettings(): AudioSettings {
+  return current
+}
+
+export function updateAudioSettings(changes: Partial<AudioSettings>): AudioSettings {
+  current = { ...current, ...changes }
+  try {
+    localStorage.setItem(KEY, JSON.stringify(current))
+  } catch {
+    // ignorar
+  }
+  window.dispatchEvent(new Event(EVENT))
+  return current
+}
+
+export function useAudioSettings(): [AudioSettings, (changes: Partial<AudioSettings>) => void] {
+  const [s, setS] = useState(current)
+  useEffect(() => {
+    const on = () => setS(current)
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === KEY) {
+        current = load()
+        setS(current)
+      }
+    }
+    window.addEventListener(EVENT, on)
+    window.addEventListener('storage', onStorage)
+    return () => {
+      window.removeEventListener(EVENT, on)
+      window.removeEventListener('storage', onStorage)
+    }
+  }, [])
+  return [s, updateAudioSettings]
+}
+
+/** Ganancia lineal para normalizar a partir del loudnessDb de YouTube. */
+export function normalizationGain(loudnessDb: number | null | undefined, canBoost: boolean): number {
+  if (loudnessDb === null || loudnessDb === undefined || !isFinite(loudnessDb)) return 1
+  const g = 10 ** (-loudnessDb / 20)
+  return Math.max(0.25, Math.min(canBoost ? 1.5 : 1, g))
+}

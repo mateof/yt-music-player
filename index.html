@@ -1,18 +1,27 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="red">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Esquema de color: "light dark" = seguir al sistema; el script siguiente aplica la preferencia guardada -->
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Solo para evitar el parpadeo del tema al cargar (FOUC). El resto de la lógica vive en src/theme.
+      try {
+        var d = document.documentElement
+        document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem('yt-color-scheme') || 'light dark'
+        d.dataset.theme = localStorage.getItem('yt-theme') || 'red'
+        if (localStorage.getItem('yt-dynamic-color') === '1') d.dataset.dynamic = ''
+        var dyn = localStorage.getItem('yt-dynamic-hc')
+        if (dyn) { var p = dyn.split(','); d.style.setProperty('--dyn-h', p[0]); d.style.setProperty('--dyn-c', p[1]) }
+        if (localStorage.getItem('yt-effects') === 'off') d.dataset.effects = 'off'
+      } catch (e) {}
+    </script>
     <title>YT Music Player</title>
-
-    <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-
-    <!-- Meta tags para SEO y redes sociales -->
-    <meta name="description" content="Reproductor de musica de YouTube Music con interfaz moderna" />
-    <meta name="theme-color" content="#DC2626" />
-
-    <!-- PWA -->
+    <meta name="description" content="Reproductor de música de YouTube Music con interfaz moderna" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f5f5" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141012" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />

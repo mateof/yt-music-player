@@ -1,0 +1,227 @@
+/*
+ * Tokens de diseño.
+ *
+ * - Esquema claro/oscuro: `color-scheme` en :root sigue al <meta name="color-scheme">,
+ *   que el usuario puede fijar (light | dark | light dark = sistema).
+ * - Tema/acento: html[data-theme] fija el tono (hue) y croma del acento; las superficies
+ *   se tiñen ligeramente con el mismo tono.
+ * - Color dinámico: html[data-dynamic] usa el color dominante de la carátula actual
+ *   (--dyn-h / --dyn-c, que actualiza JS).
+ * Todos los colores se definen en OKLCH con pares claro/oscuro resueltos con light-dark().
+ */
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name='color-scheme'][content='dark']) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name='color-scheme'][content='light']) {
+    color-scheme: light;
+  }
+
+  /* --- Tema por defecto: YT Rojo --- */
+  --accent-h: 25;
+  --accent-c: 0.21;
+  --tint: 0.012; /* cuánto se tiñen las superficies con el tono del acento */
+
+  --h: var(--accent-h);
+  --c: var(--accent-c);
+  --h2: calc(var(--h) + 40);
+
+  /* Pares claro / oscuro (se mantienen sueltos para el fallback sin light-dark()) */
+  --bg-light: oklch(98.4% calc(var(--tint) * 0.5) var(--h));
+  --bg-dark: oklch(14.5% var(--tint) var(--h));
+  --surface-light: oklch(100% 0 0);
+  --surface-dark: oklch(18.5% calc(var(--tint) * 1.2) var(--h));
+  --surface-2-light: oklch(95.6% var(--tint) var(--h));
+  --surface-2-dark: oklch(23% calc(var(--tint) * 1.4) var(--h));
+  --elevated-light: oklch(100% 0 0);
+  --elevated-dark: oklch(26.5% calc(var(--tint) * 1.5) var(--h));
+  --line-light: oklch(88.5% calc(var(--tint) * 1.2) var(--h));
+  --line-dark: oklch(33% calc(var(--tint) * 1.6) var(--h));
+  --fg-light: oklch(21% calc(var(--tint) * 1.5) var(--h));
+  --fg-dark: oklch(96.5% calc(var(--tint) * 0.4) var(--h));
+  --muted-light: oklch(44% calc(var(--tint) * 1.5) var(--h));
+  --muted-dark: oklch(76% calc(var(--tint) * 1.2) var(--h));
+  --subtle-light: oklch(56% var(--tint) var(--h));
+  --subtle-dark: oklch(62% var(--tint) var(--h));
+  --accent-light: oklch(53% var(--c) var(--h));
+  --accent-dark: oklch(70% calc(var(--c) * 0.95) var(--h));
+  --accent-strong-light: oklch(45% var(--c) var(--h));
+  --accent-strong-dark: oklch(78% calc(var(--c) * 0.85) var(--h));
+  --on-accent-light: oklch(99% 0 0);
+  --on-accent-dark: oklch(16% 0.02 var(--h));
+  --danger-light: oklch(52% 0.2 25);
+  --danger-dark: oklch(70% 0.17 25);
+  --success-light: oklch(50% 0.13 150);
+  --success-dark: oklch(76% 0.15 150);
+  --warning-light: oklch(55% 0.13 75);
+  --warning-dark: oklch(82% 0.14 85);
+
+  --c-bg: light-dark(var(--bg-light), var(--bg-dark));
+  --c-surface: light-dark(var(--surface-light), var(--surface-dark));
+  --c-surface-2: light-dark(var(--surface-2-light), var(--surface-2-dark));
+  --c-elevated: light-dark(var(--elevated-light), var(--elevated-dark));
+  --c-line: light-dark(var(--line-light), var(--line-dark));
+  --c-fg: light-dark(var(--fg-light), var(--fg-dark));
+  --c-muted: light-dark(var(--muted-light), var(--muted-dark));
+  --c-subtle: light-dark(var(--subtle-light), var(--subtle-dark));
+  --c-accent: light-dark(var(--accent-light), var(--accent-dark));
+  --c-accent-strong: light-dark(var(--accent-strong-light), var(--accent-strong-dark));
+  --c-on-accent: light-dark(var(--on-accent-light), var(--on-accent-dark));
+  --c-danger: light-dark(var(--danger-light), var(--danger-dark));
+  --c-success: light-dark(var(--success-light), var(--success-dark));
+  --c-warning: light-dark(var(--warning-light), var(--warning-dark));
+
+  --c-glass: color-mix(in oklab, var(--c-surface) 72%, transparent);
+  --c-glass-strong: color-mix(in oklab, var(--c-surface) 92%, transparent);
+  --c-scrim: light-dark(oklch(20% 0.02 var(--h) / 0.35), oklch(5% 0.01 var(--h) / 0.6));
+
+  /* Gradiente de marca (acento → tono vecino) */
+  --brand-gradient: linear-gradient(135deg, oklch(62% var(--c) var(--h)), oklch(62% var(--c) var(--h2)));
+  --ambient-1: light-dark(oklch(90% calc(var(--c) * 0.5) var(--h) / 0.55), oklch(32% calc(var(--c) * 0.6) var(--h) / 0.55));
+  --ambient-2: light-dark(oklch(92% calc(var(--c) * 0.4) var(--h2) / 0.45), oklch(28% calc(var(--c) * 0.5) var(--h2) / 0.45));
+
+  /* Forma y profundidad */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.875rem;
+  --radius-lg: 1.25rem;
+  --radius-xl: 1.75rem;
+  --shadow-soft: 0 1px 2px oklch(0% 0 0 / 0.06), 0 4px 16px -6px oklch(0% 0 0 / 0.18);
+  --shadow-lift: 0 2px 6px oklch(0% 0 0 / 0.08), 0 20px 48px -16px oklch(0% 0 0 / 0.35);
+
+  /* Layout */
+  --sidebar-w: 16.5rem;
+  --header-h: 4rem;
+  --player-h: 5.5rem;
+  --tabbar-h: 4rem;
+
+  /* Fallback para navegadores sin light-dark(): oscuro según el sistema o la preferencia guardada */
+  @supports not (color: light-dark(white, black)) {
+    --c-bg: var(--bg-light);
+    --c-surface: var(--surface-light);
+    --c-surface-2: var(--surface-2-light);
+    --c-elevated: var(--elevated-light);
+    --c-line: var(--line-light);
+    --c-fg: var(--fg-light);
+    --c-muted: var(--muted-light);
+    --c-subtle: var(--subtle-light);
+    --c-accent: var(--accent-light);
+    --c-accent-strong: var(--accent-strong-light);
+    --c-on-accent: var(--on-accent-light);
+    --c-danger: var(--danger-light);
+    --c-success: var(--success-light);
+    --c-warning: var(--warning-light);
+  }
+
+  accent-color: var(--c-accent);
+  --scrollbar-thumb: light-dark(oklch(60% var(--tint) var(--h)), oklch(48% calc(var(--tint) * 2) var(--h)));
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+@supports not (color: light-dark(white, black)) {
+  @media (prefers-color-scheme: dark) {
+    :root:not(:has(> head > meta[name='color-scheme'][content='light'])) {
+      --c-bg: var(--bg-dark);
+      --c-surface: var(--surface-dark);
+      --c-surface-2: var(--surface-2-dark);
+      --c-elevated: var(--elevated-dark);
+      --c-line: var(--line-dark);
+      --c-fg: var(--fg-dark);
+      --c-muted: var(--muted-dark);
+      --c-subtle: var(--subtle-dark);
+      --c-accent: var(--accent-dark);
+      --c-accent-strong: var(--accent-strong-dark);
+      --c-on-accent: var(--on-accent-dark);
+      --c-danger: var(--danger-dark);
+      --c-success: var(--success-dark);
+      --c-warning: var(--warning-dark);
+    }
+  }
+  :root:has(> head > meta[name='color-scheme'][content='dark']) {
+    --c-bg: var(--bg-dark);
+    --c-surface: var(--surface-dark);
+    --c-surface-2: var(--surface-2-dark);
+    --c-elevated: var(--elevated-dark);
+    --c-line: var(--line-dark);
+    --c-fg: var(--fg-dark);
+    --c-muted: var(--muted-dark);
+    --c-subtle: var(--subtle-dark);
+    --c-accent: var(--accent-dark);
+    --c-accent-strong: var(--accent-strong-dark);
+    --c-on-accent: var(--on-accent-dark);
+    --c-danger: var(--danger-dark);
+    --c-success: var(--success-dark);
+    --c-warning: var(--warning-dark);
+  }
+}
+
+/* --- Temas --- */
+:root[data-theme='ocean'] { --accent-h: 232; --accent-c: 0.16; }
+:root[data-theme='forest'] { --accent-h: 152; --accent-c: 0.14; }
+:root[data-theme='sunset'] { --accent-h: 48; --accent-c: 0.18; --h2: 5; }
+:root[data-theme='violet'] { --accent-h: 300; --accent-c: 0.2; }
+:root[data-theme='rose'] { --accent-h: 355; --accent-c: 0.19; }
+
+/* AMOLED: negro puro en oscuro (ahorra batería en pantallas OLED) */
+:root[data-theme='amoled'] {
+  --accent-h: 25;
+  --accent-c: 0.2;
+  --bg-dark: oklch(0% 0 0);
+  --surface-dark: oklch(9% 0 0);
+  --surface-2-dark: oklch(14% 0.004 var(--h));
+  --elevated-dark: oklch(17% 0.006 var(--h));
+  --line-dark: oklch(25% 0.008 var(--h));
+}
+
+/* Alto contraste: superficies neutras, bordes y texto con más contraste */
+:root[data-theme='contrast'] {
+  --accent-h: 250;
+  --accent-c: 0.2;
+  --tint: 0;
+  --bg-dark: oklch(0% 0 0);
+  --surface-dark: oklch(10% 0 0);
+  --surface-2-dark: oklch(16% 0 0);
+  --elevated-dark: oklch(20% 0 0);
+  --line-light: oklch(35% 0 0);
+  --line-dark: oklch(80% 0 0);
+  --fg-light: oklch(0% 0 0);
+  --fg-dark: oklch(100% 0 0);
+  --muted-light: oklch(25% 0 0);
+  --muted-dark: oklch(90% 0 0);
+  --subtle-light: oklch(32% 0 0);
+  --subtle-dark: oklch(84% 0 0);
+  --accent-light: oklch(42% 0.2 260);
+  --accent-dark: oklch(88% 0.17 95);
+  --accent-strong-light: oklch(34% 0.2 260);
+  --accent-strong-dark: oklch(94% 0.14 95);
+  --on-accent-dark: oklch(0% 0 0);
+}
+
+/* Color dinámico desde la carátula */
+:root[data-dynamic] {
+  --accent-h: var(--dyn-h, 25);
+  --accent-c: var(--dyn-c, 0.2);
+  transition: --dyn-h 0.9s ease, --dyn-c 0.9s ease;
+}
+
+@property --dyn-h {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 25;
+}
+@property --dyn-c {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0.2;
+}
+
+@media (prefers-contrast: more) {
+  :root:not([data-theme='contrast']) {
+    --line-light: oklch(60% 0.02 var(--h));
+    --line-dark: oklch(55% 0.02 var(--h));
+    --muted-light: oklch(35% 0.02 var(--h));
+    --muted-dark: oklch(85% 0.02 var(--h));
+  }
+}

@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv } from 'lucide-react'
+import {
+  ChannelInfo, Song, getChannelEpisodes, getChannelInfo, getErrorMessage, getLibraryChannels, getLibraryPodcasts,
+  getPodcastDetails, hiResThumb,
+} from '../services/api'
+import { usePlayer } from '../player/PlayerContext'
+import { useApp } from '../context/AppContext'
+import { useAsync } from '../ui/useAsync'
+import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
+import { CardGrid, MediaCard, SongList } from '../components/music'
+
+export function PodcastsView() {
+  const podcasts = useAsync(() => getLibraryPodcasts(200), [])
+  const channels = useAsync(() => getLibraryChannels(200), [])
+  return (
+    <div>
+      <PageTitle eyebrow="Tus suscripciones">Podcasts y canales</PageTitle>
+      <Section title={<span className="inline-flex items-center gap-2"><Mic className="size-5 text-accent" aria-hidden /> Mis programas</span>}>
+        {podcasts.error && <ErrorBox onRetry={podcasts.reload}>{podcasts.error}</ErrorBox>}
+        {podcasts.loading ? <SkeletonCards count={6} /> : (podcasts.data?.length ?? 0) === 0 ? (
+          <EmptyState icon={<PodcastIcon />} title="Sin podcasts">Suscríbete a podcasts en YouTube Music y aparecerán aquí.</EmptyState>
+        ) : (
+          <CardGrid>
+            {podcasts.data!.map((p, i) => (
+              <div key={p.podcastId} style={{ ['--i' as string]: i }}>
+                <MediaCard to={`/podcast/${encodeURIComponent(p.podcastId)}`} title={p.title} subtitle={p.author} image={hiResThumb(p.thumbnail, 300)} priority={i < 3} />
+              </div>
+            ))}
+          </CardGrid>
+        )}
+      </Section>
+      <Section title={<span className="inline-flex items-center gap-2"><Tv className="size-5 text-accent" aria-hidden /> Mis canales</span>}>
+        {channels.error && <ErrorBox onRetry={channels.reload}>{channels.error}</ErrorBox>}
+        {channels.loading ? <SkeletonCards count={6} /> : (channels.data?.length ?? 0) === 0 ? (
+          <EmptyState icon={<Tv />} title="Sin canales" />
+        ) : (
+          <CardGrid>
+            {channels.data!.map((c, i) => (
+              <div key={c.channelId} style={{ ['--i' as string]: i }}>
+                <MediaCard round to={`/channel/${encodeURIComponent(c.channelId)}`} title={c.title} subtitle="Canal" image={hiResThumb(c.thumbnail, 300)} />
+              </div>
+            ))}
+          </CardGrid>
+        )}
+      </Section>
+    </div>
+  )
+}
+
+function ShowHeader({ title, author, description, thumbnail, episodes, scheduleId, kind }: {
+  title: string; author?: string; description?: string; thumbnail: string | null; episodes: Song[]; scheduleId: string; kind: 'podcast' | 'channel'
+}) {
+  const player = usePlayer()
+  const app = useApp()
+  return (
+    <header className="flex flex-col sm:flex-row gap-6 items-center sm:items-end text-center sm:text-left mb-8">
+      <Cover src={hiResThumb(thumbnail, 480)} size={240} priority rounded={kind === 'channel' ? 'rounded-full' : 'rounded-3xl'} className="size-44 sm:size-52 shadow-lift" />
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{kind === 'channel' ? 'Canal' : 'Podcast'}</p>
+        <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold mt-1 outline-none">{title}</h1>
+        {author && <p className="text-sm text-muted mt-1">{author}</p>}
+        {description && <p className="text-sm text-muted mt-2 line-clamp-3 max-w-3xl">{description}</p>}
+        <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
+          {episodes[0] && <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(episodes, 0)}><Play className="size-5 fill-current" aria-hidden /> Último episodio</button>}
+          {app.isAdmin && (
+            <button type="button" className="btn btn-secondary h-12" onClick={() => app.openScheduleDraft({ type: 'podcast', source_id: scheduleId, name: title, max_episodes: 5 })}>
+              <CalendarClock className="size-4" aria-hidden /> Programar descargas
+            </button>
+          )}
+        </div>
+      </div>
+    </header>
+  )
+}
+
+export function PodcastView() {
+  const { podcastId = '' } = useParams<{ podcastId: string }>()
+  const res = useAsync(() => getPodcastDetails(podcastId), [podcastId])
+  if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
+  if (res.loading || !res.data) return <><SkeletonHero /><SkeletonRows count={8} /></>
+  const p = res.data
+  return (
+    <div>
+      <ShowHeader title={p.title} author={p.author} description={p.description} thumbnail={p.thumbnail} episodes={p.episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
+      <Section title="Episodios"><SongList songs={p.episodes} contextLabel="Episodios" emptyText="Sin episodios" /></Section>
+    </div>
+  )
+}
+
+export function ChannelView() {
+  const { channelId = '' } = useParams<{ channelId: string }>()
+  const [info, setInfo] = useState<ChannelInfo | null>(null)
+  const [episodes, setEpisodes] = useState<Song[]>([])
+  const [cont, setCont] = useState<string | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const sentinel = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError(null)
+    setEpisodes([])
+    Promise.all([getChannelInfo(channelId), getChannelEpisodes(channelId)])
+      .then(([i, e]) => {
+        if (cancelled) return
+        setInfo(i)
+        setEpisodes(e.episodes.map((ep) => ({ ...ep, artist: ep.artist || i.title })))
+        setCont(e.continuation)
+        setHasMore(e.hasMore)
+      })
+      .catch((e) => !cancelled && setError(getErrorMessage(e)))
+      .finally(() => !cancelled && setLoading(false))
+    return () => {
+      cancelled = true
+    }
+  }, [channelId])
+
+  const loadMore = async () => {
+    if (!cont || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const r = await getChannelEpisodes(channelId, cont)
+      setEpisodes((prev) => [...prev, ...r.episodes.map((ep) => ({ ...ep, artist: ep.artist || info?.title || '' }))])
+      setCont(r.continuation)
+      setHasMore(r.hasMore)
+    } catch {
+      setHasMore(false)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  // Scroll infinito
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !hasMore) return
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMore() }, { rootMargin: '400px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (error) return <ErrorBox>{error}</ErrorBox>
+  if (loading || !info) return <><SkeletonHero /><SkeletonRows count={8} /></>
+  return (
+    <div>
+      <ShowHeader title={info.title} description={info.description} thumbnail={info.thumbnail} episodes={episodes} scheduleId={channelId} kind="channel" />
+      <Section title="Episodios"><SongList songs={episodes} contextLabel="Episodios" /></Section>
+      <div ref={sentinel} className="flex justify-center py-6">
+        {loadingMore && <Spinner />}
+        {hasMore && !loadingMore && <button type="button" className="btn btn-secondary" onClick={loadMore}>Cargar más</button>}
+      </div>
+    </div>
+  )
+}

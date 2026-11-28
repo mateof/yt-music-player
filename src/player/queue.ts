@@ -49,11 +49,11 @@ export function itemKey(item: QueueItem): string {
 }
 
 export function itemTitle(item: QueueItem): string {
-  return item.kind === 'remote' ? item.song.title : item.track.title
+  return item.kind === 'remote' ? item.song.title : item.track.tagTitle || item.track.title
 }
 
 export function itemSubtitle(item: QueueItem): string {
-  return item.kind === 'remote' ? item.song.artist : item.playlist
+  return item.kind === 'remote' ? item.song.artist : item.track.artist || item.playlist
 }
 
 export function currentItem(state: QueueState): QueueItem | null {
