@@ -1,18 +1,13 @@
 import { useState, useEffect } from 'react'
-import { Podcast, Song, getPodcastDetails } from '../services/api'
-import { SongCard } from './SongCard'
+import { Podcast, getPodcastDetails } from '../services/api'
+import { SongList } from './SongList'
 
 interface PodcastViewProps {
   podcastId: string
   onBack: () => void
-  onPlay: (song: Song) => void
-  currentSong: Song | null
-  isPlaying: boolean
-  onAddToPlaylist?: (song: Song) => void
-  showAddToPlaylist?: boolean
 }
 
-export function PodcastView({ podcastId, onBack, onPlay, currentSong, isPlaying, onAddToPlaylist, showAddToPlaylist = false }: PodcastViewProps) {
+export function PodcastView({ podcastId, onBack }: PodcastViewProps) {
   const [podcast, setPodcast] = useState<Podcast | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -99,25 +94,7 @@ export function PodcastView({ podcastId, onBack, onPlay, currentSong, isPlaying,
         </h2>
       </div>
 
-      <div className="space-y-1">
-        {podcast.episodes.map((episode) => (
-          <div key={episode.videoId} className="relative">
-            <SongCard
-              song={episode}
-              isPlaying={isPlaying}
-              isCurrentSong={currentSong?.videoId === episode.videoId}
-              onPlay={onPlay}
-              onAddToPlaylist={onAddToPlaylist}
-              showAddToPlaylist={showAddToPlaylist}
-            />
-            {episode.date && (
-              <span className="absolute right-20 top-1/2 -translate-y-1/2 text-xs text-gray-500">
-                {episode.date}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
+      <SongList songs={podcast.episodes} extra={(ep) => ep.date} showActions />
 
       {podcast.episodes.length === 0 && (
         <div className="text-center py-8 text-gray-500">
