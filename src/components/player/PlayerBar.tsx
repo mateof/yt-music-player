@@ -8,6 +8,9 @@ import { TLink } from '../../ui/navigation'
 import { withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, PlayPauseButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { ArtistLinks } from '../music'
+import { useConnect } from '../../features/connect/ConnectProvider'
+import { RemoteBar } from '../../features/connect/RemoteBar'
+import { DevicePicker } from '../../features/connect/DevicePicker'
 
 export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
   const cur = p.current
@@ -20,7 +23,10 @@ export function currentCover(p: ReturnType<typeof usePlayer>): string | null {
 export function PlayerBar() {
   const p = usePlayer()
   const app = useApp()
+  const connect = useConnect()
   const cur = p.current
+  // Connect: controlando otro dispositivo → la barra muestra y controla su estado
+  if (connect.remote) return <RemoteBar />
   if (!cur) return null
 
   const open = () => withViewTransition(() => app.setNowPlayingOpen(true))
@@ -85,6 +91,7 @@ export function PlayerBar() {
             </button>
             <SleepTimerMenu />
             <CastButton />
+            <DevicePicker />
             <VolumeControl className="hidden lg:flex" />
             <button type="button" className="icon-btn icon-btn-sm" onClick={open} aria-label="Pantalla completa" title="Ahora suena">
               <Maximize2 className="size-4" aria-hidden />

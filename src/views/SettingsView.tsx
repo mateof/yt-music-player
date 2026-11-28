@@ -18,6 +18,8 @@ import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { PageTitle, Slider, Spinner, Switch, copyText } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
 import { toast } from '../ui/toast'
+import { ConnectSettings } from '../features/connect/ConnectSettings'
+import { MonitorSpeaker } from 'lucide-react'
 
 const SECTIONS = [
   { id: 'connection', label: 'Conexión', icon: Server },
@@ -27,6 +29,7 @@ const SECTIONS = [
   { id: 'scrobbling', label: 'Scrobbling', icon: Sparkles },
   { id: 'subsonic', label: 'Apps de música', icon: Link2 },
   { id: 'app', label: 'App', icon: AppWindow },
+  { id: 'connect', label: 'Connect', icon: MonitorSpeaker, feature: 'connect' },
   { id: 'server', label: 'Servidor', icon: HardDrive, admin: true },
   { id: 'notifications', label: 'Notificaciones', icon: Bell, admin: true },
 ] as const
@@ -480,7 +483,7 @@ export function SettingsView() {
     if (section) document.getElementById(`settings-${section}`)?.scrollIntoView({ block: 'start' })
   }, [section])
 
-  const visible = SECTIONS.filter((s) => !('admin' in s && s.admin) || app.isAdmin)
+  const visible = SECTIONS.filter((s) => (!('admin' in s && s.admin) || app.isAdmin) && (!('feature' in s) || app.hasFeature(s.feature)))
 
   return (
     <div>
@@ -500,6 +503,7 @@ export function SettingsView() {
         <ScrobblingSection />
         <SubsonicSection />
         <AppSection />
+        <ConnectSettings />
         {app.isAdmin && <ServerSection />}
         {app.isAdmin && <NotificationsSection />}
       </div>

@@ -1,1 +1,71 @@
-{}
+{
+  "defaultName": "{{browser}} on {{os}}",
+  "anotherDevice": "another device",
+  "platform": {
+    "browser": "Browser",
+    "device": "device"
+  },
+  "kind": {
+    "web": "Browser",
+    "pwa": "Installed app",
+    "android": "Android"
+  },
+  "status": {
+    "connecting": "Connecting…",
+    "open": "Connected",
+    "reconnecting": "Lost connection to Connect, retrying…",
+    "offline": "No network: Connect will reconnect when it's back",
+    "reconnected": "Connect is connected again"
+  },
+  "actions": {
+    "play": "Play"
+  },
+  "picker": {
+    "label": "Playing on…",
+    "labelRemote": "Controlling {{name}}",
+    "title": "Playing on…",
+    "thisDevice": "This device",
+    "playing": "Playing",
+    "paused": "Paused",
+    "idle": "Not playing",
+    "empty": "Open the app on another device with the same account to see it here.",
+    "stopControlling": "Stop controlling"
+  },
+  "remote": {
+    "region": "Remote control of {{name}}",
+    "controlling": "Controlling {{name}}",
+    "backHere": "Back to this device",
+    "nothing": "Nothing playing",
+    "prev": "Previous",
+    "next": "Next",
+    "play": "Play",
+    "pause": "Pause",
+    "position": "Position",
+    "positionValue": "{{position}} of {{duration}}",
+    "volume": "Volume",
+    "mute": "Mute",
+    "unmute": "Unmute"
+  },
+  "toast": {
+    "transferredTo": "Playing on {{name}}",
+    "transferredHere": "Now playing here what was playing on {{name}}",
+    "nothingToTransfer": "The other device has nothing to play",
+    "tapToPlay": "The browser blocked autoplay",
+    "targetGone": "The device you were controlling disconnected",
+    "notConnected": "Connect isn't connected",
+    "error": "Connect error"
+  },
+  "settings": {
+    "title": "Connect",
+    "description": "Control playback from your other devices with your account and move it between them.",
+    "nameLabel": "Name of this device",
+    "nameHint": "This is how it appears in the “Playing on…” picker on your other devices.",
+    "save": "Save",
+    "saved": "Device name saved",
+    "devices_one": "{{count}} connected device",
+    "devices_other": "{{count}} connected devices",
+    "noDevices": "No devices connected.",
+    "thisDevice": "This one",
+    "connectedSince": "connected {{when}}"
+  }
+}
