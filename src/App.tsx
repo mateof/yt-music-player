@@ -1,415 +1,123 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Routes, Route, Navigate, useNavigate, useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { SearchBar } from './components/SearchBar'
-import { SongList } from './components/SongList'
-import { Player } from './components/Player'
-import { Settings } from './components/Settings'
-import { PodcastView } from './components/PodcastView'
-import { LoginModal } from './components/LoginModal'
-import { AccountMenu } from './components/AccountMenu'
-import { LibraryView } from './components/LibraryView'
-import { UserPlaylistView } from './components/UserPlaylistView'
-import { LocalPlaylistsView } from './components/LocalPlaylistsView'
-import { LocalPlaylistDetailView } from './components/LocalPlaylistDetailView'
-import { AddToPlaylistModal } from './components/AddToPlaylistModal'
-import { PodcastsLibraryView } from './components/PodcastsLibraryView'
-import { ChannelView } from './components/ChannelView'
-import { AllPodcastsView } from './components/AllPodcastsView'
-import { AllChannelsView } from './components/AllChannelsView'
-import { ArtistView } from './components/ArtistView'
-import { AlbumView } from './components/AlbumView'
-import { DownloadsView } from './components/DownloadsView'
-import { Spinner } from './components/Spinner'
-import { UiApi, UiContext } from './context/UiContext'
-import { JobsProvider, useJobs } from './context/JobsContext'
-import { Job, Song, SearchType, searchSongs, getHome, getBackendUrl, getAuthStatus, isMixedContent } from './services/api'
+import { ComponentType, Suspense, lazy, useEffect } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AppProvider, useApp } from './context/AppContext'
+import { JobsProvider } from './context/JobsContext'
+import { AppShell } from './components/shell/AppShell'
+import { PlayerBar } from './components/player/PlayerBar'
+import { NowPlaying } from './components/player/NowPlaying'
+import { LoginDialog, setSharedLoginText } from './components/dialogs/LoginDialog'
+import { AddToPlaylistDialog, SaveQueueDialog, ScheduleDialog } from './components/dialogs/dialogs'
+import { Toaster } from './ui/Toaster'
+import { SkeletonRows, Spinner } from './ui/primitives'
+import { toast } from './ui/toast'
+import { Job } from './services/api'
+import { HomeView } from './views/HomeView'
+import { useLastfmCallback } from './views/lastfm'
 
-// Vista de Home/Search
-function HomeView({ onPodcastClick }: { onPodcastClick: (podcastId: string) => void }) {
-  const [searchParams] = useSearchParams()
-  const [songs, setSongs] = useState<Song[]>([])
-  const [isSearching, setIsSearching] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+// Vistas cargadas bajo demanda: el arranque solo descarga el shell y la portada
+const lazyNamed = <K extends string>(loader: () => Promise<Record<K, ComponentType<never>>>, name: K) =>
+  lazy(() => loader().then((m) => ({ default: m[name] as ComponentType<Record<string, unknown>> })))
+const SearchView = lazyNamed(() => import('./views/SearchView'), 'SearchView')
+const ExploreView = lazyNamed(() => import('./views/ExploreView'), 'ExploreView')
+const MoodView = lazyNamed(() => import('./views/ExploreView'), 'MoodView')
+const PlaylistView = lazyNamed(() => import('./views/PlaylistView'), 'PlaylistView') as ComponentType<{ owned?: boolean; liked?: boolean }>
+const AlbumView = lazyNamed(() => import('./views/BrowseViews'), 'AlbumView')
+const ArtistView = lazyNamed(() => import('./views/BrowseViews'), 'ArtistView')
+const LibraryView = lazyNamed(() => import('./views/BrowseViews'), 'LibraryView')
+const RecentView = lazyNamed(() => import('./views/BrowseViews'), 'RecentView')
+const ChannelView = lazyNamed(() => import('./views/PodcastViews'), 'ChannelView')
+const PodcastView = lazyNamed(() => import('./views/PodcastViews'), 'PodcastView')
+const PodcastsView = lazyNamed(() => import('./views/PodcastViews'), 'PodcastsView')
+const DownloadsView = lazyNamed(() => import('./views/LocalViews'), 'DownloadsView')
+const LocalPlaylistView = lazyNamed(() => import('./views/LocalViews'), 'LocalPlaylistView')
+const LocalView = lazyNamed(() => import('./views/LocalViews'), 'LocalView')
+const OfflineView = lazyNamed(() => import('./views/LocalViews'), 'OfflineView')
+const SchedulesView = lazyNamed(() => import('./views/AdminViews'), 'SchedulesView')
+const UsersView = lazyNamed(() => import('./views/AdminViews'), 'UsersView')
+const SettingsView = lazyNamed(() => import('./views/SettingsView'), 'SettingsView')
 
-  const query = searchParams.get('q') || ''
-  const type = (searchParams.get('type') as SearchType) || 'songs'
-
+/** Rutas que necesitan la sesión de YouTube Music: abre el login si falta. */
+function RequireAuth({ children }: { children: JSX.Element }) {
+  const app = useApp()
   useEffect(() => {
-    let cancelled = false
-    const loadContent = async () => {
-      setIsSearching(true)
-      setError(null)
-      try {
-        const results = query ? await searchSongs(query, type) : await getHome()
-        if (!cancelled) setSongs(results)
-      } catch {
-        if (!cancelled) {
-          setError(isMixedContent()
-            ? 'El navegador bloquea el backend HTTP desde esta pagina HTTPS. Revisa la configuracion del servidor.'
-            : 'Error al cargar contenido. Verifica la configuracion del servidor.')
-        }
-      } finally {
-        if (!cancelled) setIsSearching(false)
-      }
-    }
-    loadContent()
-    return () => {
-      cancelled = true
-    }
-  }, [query, type])
-
-  const typeLabel = type === 'podcasts' ? 'podcasts' : type === 'episodes' ? 'episodios' : 'canciones'
-
-  if (isSearching) {
-    return (
-      <div className="max-w-3xl mx-auto flex justify-center py-12">
-        <Spinner />
-      </div>
-    )
-  }
-
-  if (error) {
-    return (
-      <div className="max-w-3xl mx-auto mb-4 p-4 bg-red-900/50 border border-red-500 rounded-lg text-red-200">
-        {error}
-      </div>
-    )
-  }
-
-  return (
-    <>
-      <SongList
-        songs={songs}
-        onPodcastClick={onPodcastClick}
-        title={query ? `Resultados de ${typeLabel} para "${query}"` : 'Recomendaciones'}
-      />
-      {songs.length === 0 && (
-        <div className="max-w-3xl mx-auto text-center py-12 text-gray-500">
-          No se encontraron {typeLabel}. Intenta con otra busqueda.
-        </div>
-      )}
-    </>
-  )
-}
-
-function PodcastViewWrapper() {
-  const { podcastId } = useParams<{ podcastId: string }>()
-  const navigate = useNavigate()
-  if (!podcastId) return <Navigate to="/" replace />
-  return <PodcastView podcastId={podcastId} onBack={() => navigate(-1)} />
-}
-
-function LibraryViewWrapper() {
-  const navigate = useNavigate()
-  return (
-    <LibraryView
-      onPlaylistClick={(playlistId) => navigate(`/library/playlist/${encodeURIComponent(playlistId)}`)}
-      onLikedSongsClick={() => navigate('/library/liked')}
-      onBack={() => navigate('/')}
-    />
-  )
-}
-
-function PlaylistViewWrapper() {
-  const { playlistId } = useParams<{ playlistId: string }>()
-  const navigate = useNavigate()
-  return <UserPlaylistView playlistId={playlistId || null} onBack={() => navigate('/library')} />
-}
-
-function LocalViewWrapper() {
-  const navigate = useNavigate()
-  return (
-    <div className="max-w-3xl mx-auto">
-      <div className="flex items-center gap-4 mb-6">
-        <button onClick={() => navigate('/')} className="p-2 text-gray-400 hover:text-white transition-colors" aria-label="Volver">
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-          </svg>
-        </button>
-        <h1 className="text-2xl font-bold text-white">Descargas Locales</h1>
-      </div>
-      <LocalPlaylistsView onSelectPlaylist={(name) => navigate(`/local/${encodeURIComponent(name)}`)} />
-    </div>
-  )
-}
-
-function LocalPlaylistViewWrapper() {
-  const { playlistName } = useParams<{ playlistName: string }>()
-  const navigate = useNavigate()
-  if (!playlistName) return <Navigate to="/local" replace />
-  return <LocalPlaylistDetailView playlistName={playlistName} onBack={() => navigate('/local')} />
-}
-
-/** Redirige a inicio y pide login si la ruta requiere autenticación de YouTube Music. */
-function RequireAuth({ isAuthenticated, checking, onRequireLogin, children }: { isAuthenticated: boolean; checking: boolean; onRequireLogin: () => void; children: JSX.Element }) {
-  useEffect(() => {
-    if (!checking && !isAuthenticated) onRequireLogin()
-  }, [checking, isAuthenticated, onRequireLogin])
-  if (checking) return <div className="flex justify-center py-12"><Spinner /></div>
-  if (!isAuthenticated) return <Navigate to="/" replace />
+    if (!app.checkingAuth && !app.isAuthenticated) app.requestLogin()
+  }, [app.checkingAuth, app.isAuthenticated]) // eslint-disable-line react-hooks/exhaustive-deps
+  if (app.checkingAuth && !app.authStatus) return <div className="grid place-items-center py-20"><Spinner className="size-7" /></div>
+  if (!app.isAuthenticated) return <Navigate to="/" replace />
   return children
 }
 
-interface Toast {
-  id: number
-  message: string
-  kind: 'info' | 'error' | 'success'
-}
-
-function DownloadsIndicator() {
-  const { activeCount } = useJobs()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const active = location.pathname.startsWith('/downloads')
-  return (
-    <button
-      onClick={() => navigate('/downloads')}
-      className={`relative p-2 transition-colors ${active ? 'text-blue-400' : 'text-gray-400 hover:text-white'}`}
-      title="Descargas en el servidor"
-      aria-label="Descargas en el servidor"
-    >
-      <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-      </svg>
-      {activeCount > 0 && (
-        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-blue-500 text-white text-[10px] font-bold flex items-center justify-center animate-pulse">
-          {activeCount}
-        </span>
-      )}
-    </button>
-  )
-}
-
-function App() {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const [searchParams] = useSearchParams()
-
-  const [showSettings, setShowSettings] = useState(false)
-  const [showLogin, setShowLogin] = useState(false)
-  const [backendUrl, setBackendUrl] = useState(getBackendUrl())
-
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [checkingAuth, setCheckingAuth] = useState(true)
-
-  const [songToAdd, setSongToAdd] = useState<Song | null>(null)
-
-  const [toasts, setToasts] = useState<Toast[]>([])
-  const toastId = useRef(0)
-
-  const notify = useCallback((message: string, kind: Toast['kind'] = 'info') => {
-    toastId.current += 1
-    const id = toastId.current
-    setToasts((t) => [...t.slice(-3), { id, message, kind }])
-    window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500)
-  }, [])
-
-  const checkAuth = useCallback(async () => {
-    setCheckingAuth(true)
-    try {
-      const status = await getAuthStatus()
-      setIsAuthenticated(status.authenticated)
-    } catch {
-      setIsAuthenticated(false)
-    } finally {
-      setCheckingAuth(false)
-    }
-  }, [])
-
+/** Share target (Android): Cookie-Editor → Compartir → YT Music Player abre el login con el texto. */
+function useShareTarget() {
+  const app = useApp()
   useEffect(() => {
-    checkAuth()
-  }, [checkAuth])
-
-  const requestLogin = useCallback(() => setShowLogin(true), [])
-
-  const ui: UiApi = useMemo(() => ({
-    isAuthenticated,
-    requestLogin,
-    openAddToPlaylist: (song: Song) => {
-      if (!isAuthenticated) {
-        setShowLogin(true)
-        return
-      }
-      setSongToAdd(song)
-    },
-    notify,
-  }), [isAuthenticated, requestLogin, notify])
-
-  const onJobFinished = useCallback((job: Job) => {
-    if (job.status === 'completed') {
-      notify(`Descarga "${job.playlist_name}" completada: ${job.success} nuevas, ${job.skipped} ya existian, ${job.failed} fallidas`, job.failed ? 'error' : 'success')
-    } else if (job.status === 'failed') {
-      notify(`La descarga "${job.playlist_name}" ha fallado`, 'error')
+    const qs = new URLSearchParams(window.location.search)
+    // Según la especificación, en GET los parámetros compartidos sustituyen la query de `action`,
+    // así que `share-target=1` puede no llegar: detectar también title/text/url.
+    if (!qs.has('share-target') && !qs.has('text') && !qs.has('url') && !qs.has('title')) return
+    const text = [qs.get('title'), qs.get('text'), qs.get('url')].filter(Boolean).join('\n').trim()
+    window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash || '#/'}`)
+    if (text) {
+      setSharedLoginText(text)
+      app.requestLogin()
     }
-  }, [notify])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+}
 
-  const handleSearch = (query: string, type: SearchType) => {
-    navigate(`/?q=${encodeURIComponent(query)}&type=${type}`)
+function AppRoutes() {
+  useShareTarget()
+  useLastfmCallback()
+  const onJobFinished = (job: Job) => {
+    if (job.status === 'completed') toast(`Descarga "${job.playlist_name}": ${job.success} nuevas, ${job.skipped} ya estaban, ${job.failed} fallidas`, job.failed ? 'error' : 'success')
+    else if (job.status === 'failed') toast(`La descarga "${job.playlist_name}" ha fallado`, 'error')
   }
-
-  const handleSettingsSave = () => {
-    setBackendUrl(getBackendUrl())
-    navigate('/')
-    checkAuth()
-  }
-
-  const handleLoggedOut = () => {
-    setIsAuthenticated(false)
-    if (location.pathname.startsWith('/library') || location.pathname.startsWith('/podcasts')) {
-      navigate('/')
-    }
-  }
-
-  const isLibrary = location.pathname.startsWith('/library')
-  const isLocal = location.pathname.startsWith('/local')
-  const isPodcasts = location.pathname.startsWith('/podcasts') || location.pathname.startsWith('/channel')
-  const showSearchBar = location.pathname === '/'
-
-  const authed = (el: JSX.Element) => (
-    <RequireAuth isAuthenticated={isAuthenticated} checking={checkingAuth} onRequireLogin={requestLogin}>{el}</RequireAuth>
-  )
-
   return (
-    <UiContext.Provider value={ui}>
-      <JobsProvider onJobFinished={onJobFinished}>
-        <div className="min-h-screen bg-gray-900 pb-36">
-          <header className="bg-gradient-to-b from-red-900 to-gray-900 py-8 px-4">
-            <div className="max-w-3xl mx-auto">
-              <div className="flex items-center justify-between mb-6 gap-2">
-                <h1
-                  onClick={() => navigate('/')}
-                  className="text-2xl sm:text-3xl font-bold text-white cursor-pointer hover:text-red-400 transition-colors"
-                >
-                  YT Music
-                </h1>
-                <div className="flex items-center gap-0.5 sm:gap-2">
-                  <button
-                    onClick={() => navigate('/local')}
-                    className={`p-2 transition-colors ${isLocal ? 'text-green-400' : 'text-gray-400 hover:text-white'}`}
-                    title="Descargas Locales"
-                    aria-label="Descargas Locales"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
-                    </svg>
-                  </button>
-
-                  <DownloadsIndicator />
-
-                  <button
-                    onClick={() => (isAuthenticated ? navigate('/library') : setShowLogin(true))}
-                    className={`p-2 transition-colors ${isLibrary ? 'text-red-400' : 'text-gray-400 hover:text-white'}`}
-                    title={isAuthenticated ? 'Tu Biblioteca' : 'Iniciar sesion para ver tu biblioteca'}
-                    aria-label="Biblioteca"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
-                    </svg>
-                  </button>
-
-                  <button
-                    onClick={() => (isAuthenticated ? navigate('/podcasts') : setShowLogin(true))}
-                    className={`p-2 transition-colors ${isPodcasts ? 'text-purple-400' : 'text-gray-400 hover:text-white'}`}
-                    title={isAuthenticated ? 'Podcasts y Canales' : 'Iniciar sesion para ver podcasts'}
-                    aria-label="Podcasts y Canales"
-                  >
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
-                    </svg>
-                  </button>
-
-                  {!checkingAuth && (
-                    <AccountMenu
-                      isAuthenticated={isAuthenticated}
-                      onLogin={() => setShowLogin(true)}
-                      onLoggedOut={handleLoggedOut}
-                      onRestored={checkAuth}
-                      notify={notify}
-                    />
-                  )}
-
-                  <button onClick={() => setShowSettings(true)} className="p-2 text-gray-400 hover:text-white transition-colors" title="Configuracion" aria-label="Configuracion">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 text-xs text-gray-500 mb-4">
-                <span className="truncate">Servidor: {backendUrl}</span>
-                {isAuthenticated && (
-                  <span className="px-2 py-0.5 bg-green-900/50 text-green-400 rounded-full flex-shrink-0">Conectado</span>
-                )}
-                {isMixedContent(backendUrl) && (
-                  <button onClick={() => setShowSettings(true)} className="px-2 py-0.5 bg-yellow-900/50 text-yellow-300 rounded-full flex-shrink-0">
-                    HTTP bloqueado
-                  </button>
-                )}
-              </div>
-
-              {showSearchBar && (
-                <SearchBar
-                  onSearch={handleSearch}
-                  isLoading={false}
-                  initialQuery={searchParams.get('q') || ''}
-                  initialType={(searchParams.get('type') as SearchType) || 'songs'}
-                />
-              )}
-            </div>
-          </header>
-
-          <main className="px-4 py-6">
-            <Routes>
-              <Route path="/" element={<HomeView onPodcastClick={(id) => navigate(`/podcast/${encodeURIComponent(id)}`)} />} />
-              <Route path="/podcast/:podcastId" element={<PodcastViewWrapper />} />
-              <Route path="/artist/:artistId" element={<ArtistView />} />
-              <Route path="/album/:albumId" element={<AlbumView />} />
-              <Route path="/library" element={authed(<LibraryViewWrapper />)} />
-              <Route path="/library/liked" element={authed(<PlaylistViewWrapper />)} />
-              <Route path="/library/playlist/:playlistId" element={authed(<PlaylistViewWrapper />)} />
-              <Route path="/local" element={<LocalViewWrapper />} />
-              <Route path="/local/:playlistName" element={<LocalPlaylistViewWrapper />} />
-              <Route path="/downloads" element={<DownloadsView />} />
-              <Route path="/podcasts" element={authed(<PodcastsLibraryView />)} />
-              <Route path="/podcasts/all" element={authed(<AllPodcastsView />)} />
-              <Route path="/channels/all" element={authed(<AllChannelsView />)} />
-              <Route path="/channel/:channelId" element={<ChannelView />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </main>
-
-          <Player />
-
-          {/* Notificaciones */}
-          <div className="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[60] space-y-2 pointer-events-none">
-            {toasts.map((t) => (
-              <div
-                key={t.id}
-                role="status"
-                className={`pointer-events-auto p-3 rounded-lg shadow-lg text-sm border ${
-                  t.kind === 'error'
-                    ? 'bg-red-900/90 border-red-600 text-red-100'
-                    : t.kind === 'success'
-                      ? 'bg-green-900/90 border-green-600 text-green-100'
-                      : 'bg-gray-800/95 border-gray-600 text-gray-100'
-                }`}
-              >
-                {t.message}
-              </div>
-            ))}
-          </div>
-
-          <Settings isOpen={showSettings} onClose={() => setShowSettings(false)} onSave={handleSettingsSave} />
-
-          <LoginModal isOpen={showLogin} onClose={() => setShowLogin(false)} onSuccess={() => setIsAuthenticated(true)} />
-
-          <AddToPlaylistModal isOpen={songToAdd !== null} onClose={() => setSongToAdd(null)} song={songToAdd} />
-        </div>
-      </JobsProvider>
-    </UiContext.Provider>
+    <JobsProvider onJobFinished={onJobFinished}>
+      <AppShell>
+        <Suspense fallback={<div className="pt-16"><SkeletonRows count={8} /></div>}>
+        <Routes>
+          <Route path="/" element={<HomeView />} />
+          <Route path="/search" element={<SearchView />} />
+          <Route path="/explore" element={<ExploreView />} />
+          <Route path="/mood/:params" element={<MoodView />} />
+          <Route path="/artist/:artistId" element={<ArtistView />} />
+          <Route path="/album/:albumId" element={<AlbumView />} />
+          <Route path="/playlist/:playlistId" element={<PlaylistView />} />
+          <Route path="/library" element={<RequireAuth><LibraryView /></RequireAuth>} />
+          <Route path="/library/liked" element={<RequireAuth><PlaylistView liked /></RequireAuth>} />
+          <Route path="/library/playlist/:playlistId" element={<RequireAuth><PlaylistView owned /></RequireAuth>} />
+          <Route path="/podcasts" element={<RequireAuth><PodcastsView /></RequireAuth>} />
+          <Route path="/podcasts/all" element={<Navigate to="/podcasts" replace />} />
+          <Route path="/channels/all" element={<Navigate to="/podcasts" replace />} />
+          <Route path="/podcast/:podcastId" element={<PodcastView />} />
+          <Route path="/channel/:channelId" element={<ChannelView />} />
+          <Route path="/recent" element={<RecentView />} />
+          <Route path="/local" element={<LocalView />} />
+          <Route path="/local/:playlistName" element={<LocalPlaylistView />} />
+          <Route path="/offline" element={<OfflineView />} />
+          <Route path="/downloads" element={<DownloadsView />} />
+          <Route path="/schedules" element={<SchedulesView />} />
+          <Route path="/users" element={<UsersView />} />
+          <Route path="/settings" element={<SettingsView />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        </Suspense>
+      </AppShell>
+      <PlayerBar />
+      <NowPlaying />
+      <LoginDialog />
+      <AddToPlaylistDialog />
+      <SaveQueueDialog />
+      <ScheduleDialog />
+      <Toaster />
+    </JobsProvider>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <AppProvider>
+      <AppRoutes />
+    </AppProvider>
+  )
+}

@@ -1,11 +1,20 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react'
-import { LikeStatus, LocalTrack, Song, getLocalStreamUrl, getRadio, getStreamUrl, prefetchSong } from '../services/api'
+import {
+  LikeStatus, LocalTrack, Segment, Song,
+  getLocalStreamUrl, getLoudness, getRadio, getSegments, getServerState, getStreamUrl,
+  postHistory, postScrobble, prefetchSong, putServerState,
+} from '../services/api'
 import * as Q from './queue'
 import { QueueItem, QueueState, RepeatMode } from './queue'
-import { clearPosition, getSavedPosition, isLongForm, savePosition } from './positions'
+import { clearPosition, getSavedPosition, isLongForm, savePosition, syncPositionsFromServer } from './positions'
+import { AudioEngine, CastState } from './audioEngine'
+import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSettings'
+import { toast } from '../ui/toast'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
+const SERVER_STATE_DEBOUNCE_MS = 5000
+const SERVER_STATE_MAX_ITEMS = 300
 
 export type SleepTimer = { mode: 'off' } | { mode: 'time'; endsAt: number } | { mode: 'end' }
 
@@ -24,6 +33,24 @@ interface PersistedState {
   volume: number
   muted: boolean
   currentTime: number
+  savedAt?: number
+}
+
+/** Estado que se guarda en el servidor para continuar en otro dispositivo. */
+interface ServerPlayerState {
+  queue: QueueState
+  currentTime: number
+  updated_at: string
+  device?: string
+}
+
+export interface ResumeOffer {
+  title: string
+  subtitle: string
+  device?: string
+  updatedAt: string
+  apply: () => void
+  dismiss: () => void
 }
 
 function loadPersisted(): PersistedState | null {
@@ -42,6 +69,24 @@ function itemUrl(item: QueueItem): string {
   return item.kind === 'remote' ? getStreamUrl(item.song.videoId) : getLocalStreamUrl(item.playlist, item.track.filename)
 }
 
+function itemDuration(item: QueueItem): number | null {
+  return item.kind === 'remote' ? item.song.durationSeconds || null : item.track.durationSeconds ?? null
+}
+
+function trimQueue(q: QueueState): QueueState {
+  if (q.items.length <= SERVER_STATE_MAX_ITEMS) return q
+  const start = Math.max(0, Math.min(q.pos - 50, q.items.length - SERVER_STATE_MAX_ITEMS))
+  const items = q.items.slice(start, start + SERVER_STATE_MAX_ITEMS)
+  return { ...q, items, original: null, pos: q.pos - start }
+}
+
+function deviceName(): string {
+  const ua = navigator.userAgent
+  const os = /Android/.test(ua) ? 'Android' : /iPhone|iPad/.test(ua) ? 'iOS' : /Mac/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : 'Dispositivo'
+  const br = /Edg\//.test(ua) ? 'Edge' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navegador'
+  return `${br} · ${os}`
+}
+
 export interface PlayerApi {
   queue: QueueState
   current: QueueItem | null
@@ -52,6 +97,10 @@ export interface PlayerApi {
   hasPrevious: boolean
   sleepTimer: SleepTimer
   ratings: Record<string, LikeStatus>
+  castState: CastState
+  castSupported: boolean
+  resumeOffer: ResumeOffer | null
+  analyser: () => AnalyserNode | null
 
   playSongs: (songs: Song[], index: number) => void
   playLocalTracks: (playlist: string, tracks: LocalTrack[], index: number) => void
@@ -75,6 +124,7 @@ export interface PlayerApi {
   setRating: (videoId: string, rating: LikeStatus) => void
   isCurrentSong: (song: Song) => boolean
   isCurrentLocal: (playlist: string, filename: string) => boolean
+  promptCast: () => Promise<void>
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
@@ -89,20 +139,39 @@ function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   const tag = target.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
-    // Los sliders (range) no capturan texto: dejamos que funcionen los atajos
     return !(tag === 'INPUT' && (target as HTMLInputElement).type === 'range')
   }
   return target.isContentEditable
 }
 
+/** Seguimiento de la reproducción actual para scrobbling, historial y SponsorBlock. */
+interface TrackSession {
+  uid: string
+  listened: number
+  lastTime: number
+  nowPlayingSent: boolean
+  scrobbled: boolean
+  historySent: boolean
+  startedAt: number
+  segments: Segment[]
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const persisted = useMemo(loadPersisted, [])
+  const [settings] = useAudioSettings()
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
 
-  const audioRef = useRef<HTMLAudioElement | null>(null)
+  const engineRef = useRef<AudioEngine | null>(null)
+  if (engineRef.current === null) engineRef.current = new AudioEngine(getAudioSettings().processing)
+  const engine = engineRef.current
+
   const loadedUidRef = useRef<string | null>(null)
   const pendingSeekRef = useRef<number | null>(persisted?.currentTime ?? null)
   const lastPersistRef = useRef(0)
   const lastPositionSaveRef = useRef(0)
+  const sessionRef = useRef<TrackSession | null>(null)
+  const serverStateReadyRef = useRef(false)
 
   const [queue, setQueueState] = useState<QueueState>(() => persisted?.queue ?? Q.EMPTY_QUEUE)
   const queueRef = useRef(queue)
@@ -122,72 +191,153 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [sleepTimer, setSleepTimerState] = useState<SleepTimer>({ mode: 'off' })
   const sleepRef = useRef(sleepTimer)
   sleepRef.current = sleepTimer
-
   const [ratings, setRatings] = useState<Record<string, LikeStatus>>({})
+  const [castState, setCastState] = useState<CastState>(engine.castState)
+  const [resumeOffer, setResumeOffer] = useState<ResumeOffer | null>(null)
 
   const commit = useCallback((next: QueueState) => {
     queueRef.current = next
     setQueueState(next)
   }, [])
 
-  // ---------- Persistencia ----------
+  // ---------- Ajustes de audio → motor ----------
+  useEffect(() => {
+    engine.setProcessing(settings.processing)
+    engine.setEq(settings.eqEnabled, settings.eqGains)
+    engine.setCrossfade(settings.crossfade)
+  }, [engine, settings.processing, settings.eqEnabled, settings.eqGains, settings.crossfade])
+
+  useEffect(() => {
+    engine.setVolume(playback.volume)
+    engine.setMuted(playback.muted)
+  }, [engine, playback.volume, playback.muted])
+
+  // ---------- Persistencia local ----------
   const persist = useCallback((currentTime?: number) => {
-    const audio = audioRef.current
     const data: PersistedState = {
       queue: queueRef.current,
       volume: playbackRef.current.volume,
       muted: playbackRef.current.muted,
-      currentTime: currentTime ?? audio?.currentTime ?? 0,
+      currentTime: currentTime ?? engine.currentTime ?? 0,
+      savedAt: Date.now(),
     }
     try {
       localStorage.setItem(STATE_KEY, JSON.stringify(data))
     } catch {
-      // Cuota llena u otro error: ignorar
+      // ignorar
     }
-  }, [])
+  }, [engine])
 
   useEffect(() => {
     persist()
   }, [queue, playback.volume, playback.muted, persist])
 
+  // ---------- Estado en el servidor (continuar en otro dispositivo) ----------
+  const pushServerState = useCallback(() => {
+    if (!settingsRef.current.syncServer || !serverStateReadyRef.current) return
+    const q = queueRef.current
+    if (q.items.length === 0) return
+    const payload: ServerPlayerState = {
+      queue: trimQueue(q),
+      currentTime: Math.round(engine.currentTime || playbackRef.current.currentTime || 0),
+      updated_at: new Date().toISOString(),
+      device: deviceName(),
+    }
+    putServerState(payload).catch(() => undefined)
+  }, [engine])
+
+  useEffect(() => {
+    if (!serverStateReadyRef.current) return
+    const id = window.setTimeout(pushServerState, SERVER_STATE_DEBOUNCE_MS)
+    return () => window.clearTimeout(id)
+  }, [queue, pushServerState])
+
+  useEffect(() => {
+    if (!playback.isPlaying) return
+    const id = window.setInterval(pushServerState, 30_000)
+    return () => window.clearInterval(id)
+  }, [playback.isPlaying, pushServerState])
+
   // ---------- Carga y reproducción ----------
   const safePlay = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.play().catch((err: unknown) => {
+    engine.play().catch((err: unknown) => {
       const name = err instanceof DOMException ? err.name : ''
-      // AbortError: otra carga interrumpió esta (cambio rápido de canción). No es un error real.
       if (name === 'AbortError') return
       if (name === 'NotAllowedError') {
-        // El navegador exige interacción del usuario: dejar en pausa sin error
         setPlayback((p) => ({ ...p, isPlaying: false, isLoading: false }))
         return
       }
       setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))
     })
+  }, [engine])
+
+  /** Normalización: ganancia a aplicar a un elemento de la cola. */
+  const resolveNorm = useCallback(async (item: QueueItem): Promise<number> => {
+    const s = settingsRef.current
+    if (!s.normalize) return 1
+    const canBoost = engine.processingActive
+    if (item.kind === 'local') return normalizationGain(item.track.loudnessDb, canBoost)
+    const db = await getLoudness(item.song.videoId)
+    return normalizationGain(db, canBoost)
+  }, [engine])
+
+  const startSession = useCallback((item: QueueItem) => {
+    const session: TrackSession = {
+      uid: item.uid,
+      listened: 0,
+      lastTime: 0,
+      nowPlayingSent: false,
+      scrobbled: false,
+      historySent: false,
+      startedAt: Math.floor(Date.now() / 1000),
+      segments: [],
+    }
+    sessionRef.current = session
+    if (item.kind === 'remote' && settingsRef.current.sponsorBlock) {
+      getSegments(item.song.videoId).then((segs) => {
+        if (sessionRef.current?.uid === session.uid) session.segments = segs.filter((s) => s.end - s.start >= 1)
+      })
+    }
   }, [])
 
+  /** Prepara la siguiente canción: el servidor la descarga a caché y el motor la precarga. */
+  const prepareNext = useCallback(() => {
+    const q = queueRef.current
+    const cur = Q.currentItem(q)
+    const upcoming = Q.peekNext(q)
+    if (!cur || !upcoming || upcoming.uid === cur.uid) return
+    if (upcoming.kind === 'remote') prefetchSong(upcoming.song.videoId)
+    const s = settingsRef.current
+    if (s.gapless || s.crossfade > 0) {
+      resolveNorm(upcoming).then((g) => engine.preload(itemUrl(upcoming), g))
+    }
+  }, [engine, resolveNorm])
+
   const load = useCallback((item: QueueItem | null, autoplay: boolean, resumeAt?: number | null) => {
-    const audio = audioRef.current
-    if (!audio || !item) return
+    if (!item) return
     loadedUidRef.current = item.uid
     const saved = item.kind === 'remote' ? getSavedPosition(item.song.videoId) : null
     pendingSeekRef.current = resumeAt ?? saved ?? null
-    setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: 0 }))
-    audio.src = itemUrl(item)
-    if (autoplay) safePlay()
-  }, [safePlay])
+    setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: itemDuration(item) ?? 0 }))
+    const url = itemUrl(item)
+    const preloaded = engine.isPreloaded(url)
+    engine.load(url, { autoplay, normGain: preloaded ? undefined : 1 })
+    if (preloaded && pendingSeekRef.current) {
+      engine.seek(pendingSeekRef.current)
+      pendingSeekRef.current = null
+    }
+    resolveNorm(item).then((g) => {
+      if (loadedUidRef.current === item.uid) engine.setNormalization(g)
+    })
+    startSession(item)
+  }, [engine, resolveNorm, startSession])
 
   const stop = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
-    audio.pause()
-    // No usar `src = ''`: dispara un evento `error` al intentar cargar la URL de la página
-    audio.removeAttribute('src')
-    audio.load()
+    engine.stop()
     loadedUidRef.current = null
+    sessionRef.current = null
     setPlayback((p) => ({ ...p, isPlaying: false, isLoading: false, currentTime: 0, duration: 0, error: null }))
-  }, [])
+  }, [engine])
 
   const goTo = useCallback((next: QueueState | null, autoplay = true) => {
     if (!next) return
@@ -197,146 +347,251 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       stop()
       return
     }
-    if (item.uid === loadedUidRef.current && audioRef.current) {
-      audioRef.current.currentTime = 0
+    if (item.uid === loadedUidRef.current) {
+      engine.seek(0)
+      startSession(item)
       if (autoplay) safePlay()
       return
     }
     load(item, autoplay)
-  }, [commit, load, safePlay, stop])
+  }, [commit, engine, load, safePlay, startSession, stop])
 
   const goToRef = useRef(goTo)
   goToRef.current = goTo
 
-  // ---------- Elemento de audio y eventos ----------
+  // ---------- Eventos del motor ----------
   useEffect(() => {
-    const audio = new Audio()
-    audio.preload = 'auto'
-    audio.volume = playbackRef.current.volume
-    audio.muted = playbackRef.current.muted
-    audioRef.current = audio
-
-    const onTime = () => {
-      setPlayback((p) => ({ ...p, currentTime: audio.currentTime }))
-      const now = Date.now()
-      if (now - lastPersistRef.current > PERSIST_TIME_EVERY_MS) {
-        lastPersistRef.current = now
-        persist(audio.currentTime)
-      }
-      const cur = Q.currentItem(queueRef.current)
-      if (cur?.kind === 'remote' && isLongForm(cur.song, audio.duration) && now - lastPositionSaveRef.current > PERSIST_TIME_EVERY_MS) {
-        lastPositionSaveRef.current = now
-        savePosition(cur.song.videoId, audio.currentTime, audio.duration)
-      }
-    }
-    const onMeta = () => {
-      const seekTo = pendingSeekRef.current
-      pendingSeekRef.current = null
-      if (seekTo && isFinite(audio.duration) && seekTo > 1 && seekTo < audio.duration - 5) {
-        audio.currentTime = seekTo
-      }
-      setPlayback((p) => ({ ...p, duration: audio.duration }))
-    }
-    const onDuration = () => setPlayback((p) => ({ ...p, duration: audio.duration }))
-    const onPlay = () => setPlayback((p) => ({ ...p, isPlaying: true, error: null }))
-    const onPause = () => {
-      setPlayback((p) => ({ ...p, isPlaying: false }))
-      persist(audio.currentTime)
-      const cur = Q.currentItem(queueRef.current)
-      if (cur?.kind === 'remote' && isLongForm(cur.song, audio.duration)) {
-        savePosition(cur.song.videoId, audio.currentTime, audio.duration)
-      }
-    }
-    const onWaiting = () => setPlayback((p) => ({ ...p, isLoading: true }))
-    const onReady = () => setPlayback((p) => ({ ...p, isLoading: false }))
-    const onError = () => {
-      // Sin src (parado) no es un error que mostrar
-      if (!audio.getAttribute('src')) return
-      setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))
-    }
-    const onEnded = () => {
-      const cur = Q.currentItem(queueRef.current)
-      if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
-      if (sleepRef.current.mode === 'end') {
-        setSleepTimerState({ mode: 'off' })
+    const offs = [
+      engine.on('time', (t) => {
+        const time = t as number
+        setPlayback((p) => ({ ...p, currentTime: time }))
+        const now = Date.now()
+        if (now - lastPersistRef.current > PERSIST_TIME_EVERY_MS) {
+          lastPersistRef.current = now
+          persist(time)
+        }
+        const cur = Q.currentItem(queueRef.current)
+        if (!cur) return
+        const d = engine.duration
+        if (cur.kind === 'remote' && isLongForm(cur.song, d) && now - lastPositionSaveRef.current > PERSIST_TIME_EVERY_MS) {
+          lastPositionSaveRef.current = now
+          savePosition(cur.song.videoId, time, d)
+        }
+        // Tiempo escuchado (sin contar saltos) para scrobbling e historial
+        const ses = sessionRef.current
+        if (ses && ses.uid === cur.uid) {
+          const delta = time - ses.lastTime
+          if (delta > 0 && delta < 2.5) ses.listened += delta
+          ses.lastTime = time
+          const dur = isFinite(d) && d > 0 ? d : itemDuration(cur) ?? 0
+          if (!ses.historySent && (ses.listened >= 30 || (dur > 0 && ses.listened >= dur * 0.5))) {
+            ses.historySent = true
+            if (settingsRef.current.syncServer) {
+              postHistory(cur.kind === 'remote'
+                ? { videoId: cur.song.videoId, title: cur.song.title, artist: cur.song.artist, album: cur.song.album?.name ?? null, thumbnail: cur.song.thumbnail, durationSeconds: Math.round(dur) || null, source: 'remote' }
+                : { videoId: cur.track.videoId || `local:${cur.playlist}/${cur.track.filename}`, title: cur.track.title, artist: cur.track.artist || cur.playlist, album: cur.track.album ?? null, thumbnail: null, durationSeconds: Math.round(dur) || null, source: 'local' })
+            }
+          }
+          if (!ses.scrobbled && dur > 30 && ses.listened >= Math.min(dur * 0.5, 240)) {
+            ses.scrobbled = true
+            const meta = cur.kind === 'remote'
+              ? { videoId: cur.song.videoId, title: cur.song.title, artist: cur.song.artist, album: cur.song.album?.name ?? null }
+              : { videoId: cur.track.videoId || '', title: cur.track.tagTitle || cur.track.title, artist: cur.track.artist || '', album: cur.track.album ?? null }
+            if (meta.artist) postScrobble({ ...meta, durationSeconds: Math.round(dur), timestamp: ses.startedAt, type: 'scrobble' })
+          }
+          // SponsorBlock: saltar partes no musicales
+          if (ses.segments.length && settingsRef.current.sponsorBlock) {
+            const seg = ses.segments.find((s) => time >= s.start && time < s.end - 0.5)
+            if (seg) {
+              if (isFinite(d) && seg.end >= d - 1) {
+                engine.seek(d - 0.05)
+              } else {
+                engine.seek(seg.end)
+              }
+              toast(`Saltada una parte no musical (${Math.round(seg.end - seg.start)} s)`, 'info', { timeout: 3000 })
+            }
+          }
+        }
+      }),
+      engine.on('meta', (dur) => {
+        const d = dur as number
+        const seekTo = pendingSeekRef.current
+        if (seekTo && isFinite(d) && seekTo > 1 && seekTo < d - 5) {
+          pendingSeekRef.current = null
+          engine.seek(seekTo)
+        } else if (isFinite(d)) {
+          pendingSeekRef.current = null
+        }
+        if (isFinite(d) && d > 0) setPlayback((p) => ({ ...p, duration: d }))
+      }),
+      engine.on('play', () => {
+        setPlayback((p) => ({ ...p, isPlaying: true, error: null }))
+        const cur = Q.currentItem(queueRef.current)
+        const ses = sessionRef.current
+        if (cur && ses && ses.uid === cur.uid && !ses.nowPlayingSent) {
+          ses.nowPlayingSent = true
+          const meta = cur.kind === 'remote'
+            ? { videoId: cur.song.videoId, title: cur.song.title, artist: cur.song.artist, album: cur.song.album?.name ?? null }
+            : { videoId: cur.track.videoId || '', title: cur.track.tagTitle || cur.track.title, artist: cur.track.artist || '', album: cur.track.album ?? null }
+          if (meta.artist) postScrobble({ ...meta, durationSeconds: itemDuration(cur), type: 'nowplaying' })
+          prepareNext()
+        }
+      }),
+      engine.on('pause', () => {
         setPlayback((p) => ({ ...p, isPlaying: false }))
-        return
-      }
-      const next = Q.next(queueRef.current, true)
-      if (!next) {
-        setPlayback((p) => ({ ...p, isPlaying: false, currentTime: 0 }))
-        return
-      }
-      goToRef.current(next, true)
+        persist(engine.currentTime)
+        const cur = Q.currentItem(queueRef.current)
+        if (cur?.kind === 'remote' && isLongForm(cur.song, engine.duration)) {
+          savePosition(cur.song.videoId, engine.currentTime, engine.duration, true)
+        }
+        pushServerState()
+      }),
+      engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
+      engine.on('ready', () => setPlayback((p) => ({ ...p, isLoading: false }))),
+      engine.on('error', () => setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: 'Error al reproducir el audio' }))),
+      engine.on('nearend', () => {
+        // Crossfade: empezar la siguiente antes de que acabe la actual
+        const s = settingsRef.current
+        if (s.crossfade <= 0 || sleepRef.current.mode === 'end') return
+        const q = queueRef.current
+        if (q.repeat === 'one') return
+        const nextState = Q.next(q, true)
+        const nextItem = nextState ? Q.currentItem(nextState) : null
+        if (!nextState || !nextItem) return
+        const url = itemUrl(nextItem)
+        if (!engine.isPreloaded(url)) return
+        const cur = Q.currentItem(q)
+        if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
+        if (engine.crossfadeToPreloaded()) {
+          commit(nextState)
+          loadedUidRef.current = nextItem.uid
+          setPlayback((p) => ({ ...p, currentTime: 0, duration: itemDuration(nextItem) ?? 0 }))
+          resolveNorm(nextItem).then((g) => {
+            if (loadedUidRef.current === nextItem.uid) engine.setNormalization(g)
+          })
+          startSession(nextItem)
+          const ses = sessionRef.current
+          if (ses) ses.nowPlayingSent = false
+          // El evento play no se repite: forzar las acciones de inicio
+          window.setTimeout(() => {
+            const sess = sessionRef.current
+            if (sess && sess.uid === nextItem.uid && !sess.nowPlayingSent) {
+              sess.nowPlayingSent = true
+              prepareNext()
+            }
+          }, 500)
+        }
+      }),
+      engine.on('ended', () => {
+        const cur = Q.currentItem(queueRef.current)
+        if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
+        if (sleepRef.current.mode === 'end') {
+          setSleepTimerState({ mode: 'off' })
+          setPlayback((p) => ({ ...p, isPlaying: false }))
+          return
+        }
+        const next = Q.next(queueRef.current, true)
+        if (!next) {
+          setPlayback((p) => ({ ...p, isPlaying: false, currentTime: 0 }))
+          return
+        }
+        goToRef.current(next, true)
+      }),
+      engine.on('cast', (s) => {
+        setCastState(s as CastState)
+        if (s === 'connected') toast('Reproduciendo en otro dispositivo', 'success')
+      }),
+    ]
+    return () => offs.forEach((off) => off())
+  }, [engine, persist, prepareNext, pushServerState, commit, resolveNorm, startSession])
+
+  useEffect(() => () => engine.dispose(), [engine])
+
+  // ---------- Arranque: posiciones y estado remoto ----------
+  useEffect(() => {
+    syncPositionsFromServer()
+    if (!getAudioSettings().syncServer) {
+      serverStateReadyRef.current = true
+      return
     }
-
-    audio.addEventListener('timeupdate', onTime)
-    audio.addEventListener('loadedmetadata', onMeta)
-    audio.addEventListener('durationchange', onDuration)
-    audio.addEventListener('play', onPlay)
-    audio.addEventListener('pause', onPause)
-    audio.addEventListener('waiting', onWaiting)
-    audio.addEventListener('canplay', onReady)
-    audio.addEventListener('playing', onReady)
-    audio.addEventListener('error', onError)
-    audio.addEventListener('ended', onEnded)
-
+    let cancelled = false
+    getServerState<ServerPlayerState>().then((remote) => {
+      if (cancelled) return
+      serverStateReadyRef.current = true
+      const st = remote.state
+      if (!st || !st.queue || !Array.isArray(st.queue.items) || st.queue.items.length === 0) return
+      const remoteAt = new Date(st.updated_at || remote.updated_at || 0).getTime()
+      const localAt = loadPersisted()?.savedAt ?? 0
+      if (!remoteAt || remoteAt <= localAt + 5000) return
+      const remoteCur = Q.currentItem(st.queue)
+      const localCur = Q.currentItem(queueRef.current)
+      if (!remoteCur) return
+      const same = localCur && Q.itemKey(localCur) === Q.itemKey(remoteCur) && Math.abs((pendingSeekRef.current ?? 0) - st.currentTime) < 30
+      if (same) return
+      setResumeOffer({
+        title: Q.itemTitle(remoteCur),
+        subtitle: Q.itemSubtitle(remoteCur),
+        device: st.device,
+        updatedAt: new Date(remoteAt).toISOString(),
+        apply: () => {
+          setResumeOffer(null)
+          const q: QueueState = { ...st.queue, items: st.queue.items.map((i) => ({ ...i, uid: Q.newUid() })) }
+          commit(q)
+          const item = Q.currentItem(q)
+          if (item) load(item, true, st.currentTime)
+        },
+        dismiss: () => setResumeOffer(null),
+      })
+    }).catch(() => {
+      serverStateReadyRef.current = true
+    })
     return () => {
-      audio.pause()
-      audio.removeAttribute('src')
-      audio.load()
-      audio.removeEventListener('timeupdate', onTime)
-      audio.removeEventListener('loadedmetadata', onMeta)
-      audio.removeEventListener('durationchange', onDuration)
-      audio.removeEventListener('play', onPlay)
-      audio.removeEventListener('pause', onPause)
-      audio.removeEventListener('waiting', onWaiting)
-      audio.removeEventListener('canplay', onReady)
-      audio.removeEventListener('playing', onReady)
-      audio.removeEventListener('error', onError)
-      audio.removeEventListener('ended', onEnded)
-      audioRef.current = null
+      cancelled = true
     }
-  }, [persist])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Acciones públicas ----------
   const playSongs = useCallback((songs: Song[], index: number) => {
     const playable = songs.filter((s) => s.videoId)
     if (playable.length === 0) return
+    engine.ensureGraph()
     const target = songs[index]
     const start = target ? Math.max(0, playable.findIndex((s) => s.videoId === target.videoId)) : 0
     goTo(Q.setQueue(queueRef.current, playable.map(Q.remoteItem), start))
-  }, [goTo])
+  }, [engine, goTo])
 
   const playLocalTracks = useCallback((playlist: string, tracks: LocalTrack[], index: number) => {
     if (tracks.length === 0) return
+    engine.ensureGraph()
     const cur = Q.currentItem(queueRef.current)
     const target = tracks[index]
     if (cur?.kind === 'local' && cur.playlist === playlist && target && cur.track.filename === target.filename && loadedUidRef.current === cur.uid) {
-      // Pulsar la pista que ya suena: pausa/reanuda
-      const audio = audioRef.current
-      if (audio) {
-        if (audio.paused) safePlay()
-        else audio.pause()
-      }
+      if (engine.paused) safePlay()
+      else engine.pause()
       return
     }
     goTo(Q.setQueue(queueRef.current, tracks.map((t) => Q.localItem(playlist, t)), index))
-  }, [goTo, safePlay])
+  }, [engine, goTo, safePlay])
 
   const playNextSongs = useCallback((songs: Song[]) => {
     const wasEmpty = queueRef.current.items.length === 0
     const next = Q.playNext(queueRef.current, songs.filter((s) => s.videoId).map(Q.remoteItem))
     if (wasEmpty) goTo(next)
-    else commit(next)
-  }, [commit, goTo])
+    else {
+      commit(next)
+      prepareNext()
+    }
+  }, [commit, goTo, prepareNext])
 
   const addSongsToQueue = useCallback((songs: Song[]) => {
     const wasEmpty = queueRef.current.items.length === 0
     const next = Q.addToQueue(queueRef.current, songs.filter((s) => s.videoId).map(Q.remoteItem))
     if (wasEmpty) goTo(next)
-    else commit(next)
-  }, [commit, goTo])
+    else {
+      commit(next)
+      prepareNext()
+    }
+  }, [commit, goTo, prepareNext])
 
   const startRadio = useCallback(async (song: Song) => {
     const tracks = await getRadio(song.videoId)
@@ -345,86 +600,80 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const cur = Q.currentItem(queueRef.current)
     const alreadyPlaying = cur?.kind === 'remote' && cur.song.videoId === song.videoId && loadedUidRef.current === cur.uid
     if (alreadyPlaying && cur) {
-      // Mantener la canción actual sonando y colocar la radio detrás
       const rest = list.filter((t) => t.videoId !== song.videoId).map(Q.remoteItem)
       commit({ ...queueRef.current, items: [cur, ...rest], original: queueRef.current.shuffle ? [cur, ...rest] : null, pos: 0 })
+      prepareNext()
       return
     }
     goTo(Q.setQueue(queueRef.current, list.map(Q.remoteItem), Math.max(idx, 0)))
-  }, [commit, goTo])
+  }, [commit, goTo, prepareNext])
 
   const togglePlay = useCallback(() => {
-    const audio = audioRef.current
-    if (!audio) return
     const cur = Q.currentItem(queueRef.current)
     if (!cur) return
+    engine.ensureGraph()
     if (loadedUidRef.current !== cur.uid) {
-      // Primera reproducción tras recargar la página: cargar y reanudar donde se quedó
       load(cur, true, pendingSeekRef.current ?? playbackRef.current.currentTime)
       return
     }
-    if (audio.paused) safePlay()
-    else audio.pause()
-  }, [load, safePlay])
+    if (engine.paused) safePlay()
+    else engine.pause()
+  }, [engine, load, safePlay])
 
   const seek = useCallback((time: number) => {
-    const audio = audioRef.current
-    if (!audio || !isFinite(time)) return
+    if (!isFinite(time)) return
     if (loadedUidRef.current === null) {
       pendingSeekRef.current = time
       setPlayback((p) => ({ ...p, currentTime: time }))
       return
     }
-    const max = isFinite(audio.duration) ? audio.duration : time
-    audio.currentTime = Math.max(0, Math.min(time, max))
-    setPlayback((p) => ({ ...p, currentTime: audio.currentTime }))
-  }, [])
+    engine.seek(time)
+    const ses = sessionRef.current
+    if (ses) ses.lastTime = engine.currentTime
+    setPlayback((p) => ({ ...p, currentTime: engine.currentTime }))
+  }, [engine])
 
   const setVolume = useCallback((volume: number) => {
     const v = Math.max(0, Math.min(1, volume))
-    if (audioRef.current) {
-      audioRef.current.volume = v
-      audioRef.current.muted = false
-    }
     setPlayback((p) => ({ ...p, volume: v, muted: false }))
   }, [])
 
   const toggleMute = useCallback(() => {
-    const muted = !playbackRef.current.muted
-    if (audioRef.current) audioRef.current.muted = muted
-    setPlayback((p) => ({ ...p, muted }))
+    setPlayback((p) => ({ ...p, muted: !p.muted }))
   }, [])
 
-  const next = useCallback(() => {
-    goTo(Q.next(queueRef.current, false))
-  }, [goTo])
+  const next = useCallback(() => goTo(Q.next(queueRef.current, false)), [goTo])
 
   const previous = useCallback(() => {
-    const audio = audioRef.current
-    if (audio && loadedUidRef.current && audio.currentTime > 3) {
-      audio.currentTime = 0
+    if (loadedUidRef.current && engine.currentTime > 3) {
+      engine.seek(0)
       return
     }
     goTo(Q.previous(queueRef.current))
-  }, [goTo])
+  }, [engine, goTo])
 
-  const toggleShuffle = useCallback(() => commit(Q.toggleShuffle(queueRef.current)), [commit])
+  const toggleShuffle = useCallback(() => {
+    commit(Q.toggleShuffle(queueRef.current))
+    prepareNext()
+  }, [commit, prepareNext])
   const cycleRepeat = useCallback(() => commit(Q.cycleRepeat(queueRef.current)), [commit])
   const jumpTo = useCallback((pos: number) => goTo(Q.jumpTo(queueRef.current, pos)), [goTo])
 
   const removeAt = useCallback((pos: number) => {
     const state = queueRef.current
     const removingCurrent = pos === state.pos
-    const next = Q.removeAt(state, pos)
-    if (removingCurrent) {
-      const wasPlaying = playbackRef.current.isPlaying
-      goTo(next, wasPlaying)
-    } else {
-      commit(next)
+    const nextState = Q.removeAt(state, pos)
+    if (removingCurrent) goTo(nextState, playbackRef.current.isPlaying)
+    else {
+      commit(nextState)
+      prepareNext()
     }
-  }, [commit, goTo])
+  }, [commit, goTo, prepareNext])
 
-  const move = useCallback((from: number, to: number) => commit(Q.move(queueRef.current, from, to)), [commit])
+  const move = useCallback((from: number, to: number) => {
+    commit(Q.move(queueRef.current, from, to))
+    prepareNext()
+  }, [commit, prepareNext])
   const clearUpcoming = useCallback(() => commit(Q.clearUpcoming(queueRef.current)), [commit])
 
   // ---------- Temporizador de apagado ----------
@@ -438,30 +687,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     if (sleepTimer.mode !== 'time') return
     const ms = Math.max(0, sleepTimer.endsAt - Date.now())
     const id = window.setTimeout(() => {
-      audioRef.current?.pause()
+      engine.pause()
       setSleepTimerState({ mode: 'off' })
+      toast('Temporizador: reproducción detenida', 'info')
     }, ms)
     return () => window.clearTimeout(id)
-  }, [sleepTimer])
+  }, [engine, sleepTimer])
 
   const setRating = useCallback((videoId: string, rating: LikeStatus) => {
     setRatings((r) => ({ ...r, [videoId]: rating }))
   }, [])
 
-  // ---------- Prefetch de la siguiente canción ----------
-  // Cuando empieza a sonar una canción, pedimos al servidor que prepare la siguiente
-  // (según el orden actual, respetando aleatorio/repetir) para evitar la espera de YouTube.
-  const prefetchedForRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (!playback.isPlaying) return
-    const cur = Q.currentItem(queue)
-    if (!cur || prefetchedForRef.current === `${cur.uid}:${queue.items.length}:${queue.pos}`) return
-    prefetchedForRef.current = `${cur.uid}:${queue.items.length}:${queue.pos}`
-    const upcoming = Q.peekNext(queue)
-    if (upcoming && upcoming.kind === 'remote' && upcoming.uid !== cur.uid) {
-      prefetchSong(upcoming.song.videoId)
+  const promptCast = useCallback(async () => {
+    if (engine.hasGraph) {
+      toast('El audio pasa por el procesado (EQ/normalización): el dispositivo remoto recibirá el audio sin procesar.', 'info', { timeout: 6000 })
     }
-  }, [playback.isPlaying, queue])
+    try {
+      await engine.promptCast()
+    } catch (e) {
+      const name = e instanceof DOMException ? e.name : ''
+      if (name === 'NotAllowedError' || name === 'AbortError') return
+      toast(name === 'NotFoundError' ? 'No se encontraron dispositivos para enviar el audio' : 'No se puede enviar el audio a otro dispositivo desde este navegador', 'error')
+    }
+  }, [engine])
 
   // ---------- Derivados ----------
   const current = Q.currentItem(queue)
@@ -485,14 +733,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ms.metadata = null
       return
     }
-    const artwork = current.kind === 'remote' && current.song.thumbnail
-      ? [{ src: current.song.thumbnail, sizes: '512x512', type: 'image/jpeg' }]
-      : []
+    const thumb = current.kind === 'remote' ? current.song.thumbnail : null
+    const big = thumb ? thumb.replace(/=w\d+-h\d+/, '=w512-h512') : null
     ms.metadata = new MediaMetadata({
       title: Q.itemTitle(current),
-      artist: Q.itemSubtitle(current),
-      album: current.kind === 'remote' ? current.song.album?.name ?? '' : current.playlist,
-      artwork,
+      artist: current.kind === 'local' ? current.track.artist || current.playlist : Q.itemSubtitle(current),
+      album: current.kind === 'remote' ? current.song.album?.name ?? '' : current.track.album ?? current.playlist,
+      artwork: big ? [{ src: big, sizes: '512x512', type: 'image/jpeg' }] : [],
     })
   }, [current])
 
@@ -501,19 +748,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const ms = navigator.mediaSession
     const handlers: Array<[MediaSessionAction, MediaSessionActionHandler]> = [
       ['play', () => actionsRef.current.togglePlay()],
-      ['pause', () => audioRef.current?.pause()],
+      ['pause', () => engine.pause()],
       ['previoustrack', () => actionsRef.current.previous()],
       ['nexttrack', () => actionsRef.current.next()],
-      ['seekbackward', (d) => actionsRef.current.seek((audioRef.current?.currentTime ?? 0) - (d.seekOffset ?? 10))],
-      ['seekforward', (d) => actionsRef.current.seek((audioRef.current?.currentTime ?? 0) + (d.seekOffset ?? 10))],
+      ['seekbackward', (d) => actionsRef.current.seek(engine.currentTime - (d.seekOffset ?? 10))],
+      ['seekforward', (d) => actionsRef.current.seek(engine.currentTime + (d.seekOffset ?? 10))],
       ['seekto', (d) => { if (d.seekTime !== undefined) actionsRef.current.seek(d.seekTime) }],
-      ['stop', () => audioRef.current?.pause()],
+      ['stop', () => engine.pause()],
     ]
     for (const [action, handler] of handlers) {
       try {
         ms.setActionHandler(action, handler)
       } catch {
-        // Acción no soportada por este navegador
+        // Acción no soportada
       }
     }
     return () => {
@@ -525,7 +772,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         }
       }
     }
-  }, [])
+  }, [engine])
 
   useEffect(() => {
     if (!('mediaSession' in navigator)) return
@@ -541,7 +788,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } catch {
       // ignorar
     }
-    // Actualizar cada ~5s es suficiente; el SO interpola
   }, [playback.duration, Math.floor(playback.currentTime / 5)]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Atajos de teclado ----------
@@ -549,30 +795,33 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return
       if (isEditableTarget(e.target)) return
+      if (document.querySelector('dialog[open]:modal') && e.key === ' ') return
       if (!Q.currentItem(queueRef.current)) return
-      const audio = audioRef.current
       const a = actionsRef.current
       switch (e.key) {
         case ' ':
         case 'k':
+          if (e.target instanceof HTMLButtonElement && e.key === ' ') return
           e.preventDefault()
           a.togglePlay()
           break
         case 'ArrowLeft':
           e.preventDefault()
           if (e.shiftKey) a.previous()
-          else a.seek((audio?.currentTime ?? 0) - 10)
+          else a.seek(engine.currentTime - 10)
           break
         case 'ArrowRight':
           e.preventDefault()
           if (e.shiftKey) a.next()
-          else a.seek((audio?.currentTime ?? 0) + 10)
+          else a.seek(engine.currentTime + 10)
           break
         case 'ArrowUp':
+          if (e.target instanceof HTMLInputElement) return
           e.preventDefault()
           setVolume(playbackRef.current.volume + 0.1)
           break
         case 'ArrowDown':
+          if (e.target instanceof HTMLInputElement) return
           e.preventDefault()
           setVolume(playbackRef.current.volume - 0.1)
           break
@@ -584,7 +833,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [setVolume, toggleMute])
+  }, [engine, setVolume, toggleMute])
 
   const value: PlayerApi = {
     queue,
@@ -596,6 +845,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     hasPrevious: Q.hasPrevious(queue) || playback.currentTime > 3,
     sleepTimer,
     ratings,
+    castState,
+    castSupported: engine.castSupported,
+    resumeOffer,
+    analyser: () => engine.analyser,
     playSongs,
     playLocalTracks,
     playNextSongs,
@@ -618,6 +871,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setRating,
     isCurrentSong,
     isCurrentLocal,
+    promptCast,
   }
 
   return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>

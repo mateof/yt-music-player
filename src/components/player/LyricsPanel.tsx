@@ -1,0 +1,84 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Mic2 } from 'lucide-react'
+import { Lyrics, getLyrics } from '../../services/api'
+import { usePlayer } from '../../player/PlayerContext'
+import { EmptyState, Spinner } from '../../ui/primitives'
+
+/** Letras de la canción actual; si están sincronizadas resalta la línea y permite saltar a ella. */
+export function LyricsPanel({ videoId, large = false }: { videoId: string; large?: boolean }) {
+  const player = usePlayer()
+  const [lyrics, setLyrics] = useState<Lyrics | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(false)
+  const activeRef = useRef<HTMLButtonElement | null>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const userScrolledAt = useRef(0)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError(false)
+    setLyrics(null)
+    getLyrics(videoId)
+      .then((l) => { if (!cancelled) setLyrics(l) })
+      .catch(() => { if (!cancelled) setError(true) })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => {
+      cancelled = true
+    }
+  }, [videoId])
+
+  const timeMs = player.playback.currentTime * 1000
+  const activeIdx = useMemo(() => {
+    const synced = lyrics?.synced
+    if (!synced) return -1
+    let idx = -1
+    for (let i = 0; i < synced.length; i++) {
+      if (synced[i].start_ms <= timeMs + 250) idx = i
+      else break
+    }
+    return idx
+  }, [lyrics, timeMs])
+
+  useEffect(() => {
+    // No pelear con el usuario si acaba de desplazar la letra
+    if (Date.now() - userScrolledAt.current < 4000) return
+    activeRef.current?.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  }, [activeIdx])
+
+  if (loading) return <div className="grid place-items-center py-16"><Spinner className="size-6" /></div>
+  if (error || !lyrics || !lyrics.lyrics) {
+    return <EmptyState icon={<Mic2 />} title="Sin letra">{error ? 'No se pudo cargar la letra.' : 'Esta canción no tiene letra disponible.'}</EmptyState>
+  }
+
+  const size = large ? 'text-2xl sm:text-3xl leading-snug' : 'text-lg leading-relaxed'
+
+  return (
+    <div ref={containerRef} className="h-full overflow-y-auto overscroll-contain px-1 py-6" onWheel={() => { userScrolledAt.current = Date.now() }} onTouchMove={() => { userScrolledAt.current = Date.now() }}>
+      {lyrics.synced ? (
+        <div className="space-y-3" role="list" aria-label="Letra sincronizada">
+          {lyrics.synced.map((line, i) => {
+            const active = i === activeIdx
+            const past = i < activeIdx
+            return (
+              <button
+                key={i}
+                ref={active ? activeRef : undefined}
+                type="button"
+                role="listitem"
+                onClick={() => player.seek(line.start_ms / 1000)}
+                aria-current={active ? 'true' : undefined}
+                className={`block w-full text-left font-display font-bold ${size} transition-[color,opacity,scale] duration-300 origin-left ${active ? 'text-fg scale-[1.02]' : past ? 'text-fg/45' : 'text-fg/30 hover:text-fg/60'}`}
+              >
+                {line.text || '♪'}
+              </button>
+            )
+          })}
+        </div>
+      ) : (
+        <p className={`whitespace-pre-line font-display font-semibold text-fg/80 ${size}`}>{lyrics.lyrics}</p>
+      )}
+      {lyrics.source && <p className="mt-8 text-xs text-subtle">{lyrics.source}</p>}
+    </div>
+  )
+}

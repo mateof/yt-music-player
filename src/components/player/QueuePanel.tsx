@@ -1,0 +1,135 @@
+import { useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, GripVertical, ListMusic, Save, Trash2, X } from 'lucide-react'
+import { usePlayer } from '../../player/PlayerContext'
+import * as Q from '../../player/queue'
+import { getLocalCoverUrl } from '../../services/api'
+import { Cover, EmptyState } from '../../ui/primitives'
+import { useApp } from '../../context/AppContext'
+import { EqBars } from '../music'
+
+/**
+ * Cola de reproducción: reordenar con asa (puntero) o botones subir/bajar (teclado y lector de pantalla),
+ * quitar, vaciar y guardar como playlist.
+ */
+export function QueuePanel({ onClose }: { onClose?: () => void }) {
+  const player = usePlayer()
+  const app = useApp()
+  const { queue } = player
+  const listRef = useRef<HTMLOListElement>(null)
+  const [drag, setDrag] = useState<{ from: number; over: number; pointerId: number; offsetY: number; y: number } | null>(null)
+  const [announce, setAnnounce] = useState('')
+
+  const say = (msg: string) => {
+    setAnnounce('')
+    window.setTimeout(() => setAnnounce(msg), 120)
+  }
+
+  const moveItem = (from: number, to: number) => {
+    if (to < 0 || to >= queue.items.length || from === to) return
+    const title = Q.itemTitle(queue.items[from])
+    player.move(from, to)
+    say(`${title} movida a la posición ${to + 1} de ${queue.items.length}`)
+  }
+
+  // Destino a partir de los puntos medios del layout (no del event.target)
+  const findDrop = (clientY: number): number => {
+    const list = listRef.current
+    if (!list) return 0
+    const rows = Array.from(list.children) as HTMLElement[]
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i].getBoundingClientRect()
+      if (clientY < r.top + r.height / 2) return i
+    }
+    return rows.length
+  }
+
+  const onPointerDown = (e: React.PointerEvent<HTMLButtonElement>, index: number) => {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const row = (e.currentTarget.closest('li') as HTMLElement).getBoundingClientRect()
+    setDrag({ from: index, over: index, pointerId: e.pointerId, offsetY: e.clientY - row.top, y: e.clientY })
+    document.documentElement.classList.add('dragging')
+  }
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!drag || e.pointerId !== drag.pointerId) return
+    setDrag({ ...drag, over: findDrop(e.clientY), y: e.clientY })
+  }
+  const endDrag = (e: React.PointerEvent, cancel = false) => {
+    if (!drag || e.pointerId !== drag.pointerId) return
+    document.documentElement.classList.remove('dragging')
+    if (!cancel) moveItem(drag.from, drag.over > drag.from ? drag.over - 1 : drag.over)
+    setDrag(null)
+  }
+
+  if (queue.items.length === 0) {
+    return <EmptyState icon={<ListMusic />} title="La cola está vacía">Reproduce una canción o añade canciones con "Añadir a la cola".</EmptyState>
+  }
+
+  const remoteIds = queue.items.filter((i) => i.kind === 'remote').map((i) => (i.kind === 'remote' ? i.song.videoId : ''))
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      <div className="flex items-center gap-2 pb-3">
+        <h2 className="font-display font-bold text-lg flex-1">Cola <span className="text-sm font-normal text-muted">· {queue.items.length}</span></h2>
+        {remoteIds.length > 0 && (
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => app.setSaveQueueOpen(true)}>
+            <Save className="size-4" aria-hidden /> Guardar como playlist
+          </button>
+        )}
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => { player.clearUpcoming(); say('Cola vaciada') }}>
+          <Trash2 className="size-4" aria-hidden /> Vaciar
+        </button>
+        {onClose && (
+          <button type="button" className="icon-btn icon-btn-sm" onClick={onClose} aria-label="Cerrar cola"><X className="size-4" aria-hidden /></button>
+        )}
+      </div>
+      <p className="sr-only" aria-live="polite">{announce}</p>
+      <ol ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-1 pr-1" aria-label="Canciones en la cola" onPointerMove={onPointerMove} onPointerUp={(e) => endDrag(e)} onPointerCancel={(e) => endDrag(e, true)}>
+        {queue.items.map((item, i) => {
+          const isCurrent = i === queue.pos
+          const isDragged = drag?.from === i
+          const noop = !drag || drag.over === drag.from || drag.over === drag.from + 1
+          const showMarkerBefore = !noop && drag!.over === i
+          const showMarkerAfter = !noop && drag!.over === queue.items.length && i === queue.items.length - 1
+          const title = Q.itemTitle(item)
+          const thumb = item.kind === 'remote' ? item.song.thumbnail : item.track.hasCover ? getLocalCoverUrl(item.playlist, item.track.filename) : null
+          return (
+            <li
+              key={item.uid}
+              className={`group relative flex items-center gap-2 rounded-xl p-1.5 ${isCurrent ? 'bg-accent/12' : 'hover:bg-surface2/80'} ${isDragged ? 'z-10 scale-[1.02] shadow-lift bg-elevated opacity-90' : ''} ${i < queue.pos ? 'opacity-55' : ''} has-[.handle:focus-visible]:ring-2 has-[.handle:focus-visible]:ring-accent`}
+            >
+              {showMarkerBefore && <span className="absolute -top-0.5 left-2 right-2 h-0.5 rounded-full bg-accent" aria-hidden />}
+              {showMarkerAfter && <span className="absolute -bottom-0.5 left-2 right-2 h-0.5 rounded-full bg-accent" aria-hidden />}
+              <button
+                type="button"
+                className="handle icon-btn icon-btn-sm cursor-grab touch-none select-none opacity-60 group-hover:opacity-100"
+                style={{ WebkitUserSelect: 'none' }}
+                aria-label={`Reordenar ${title}`}
+                onPointerDown={(e) => onPointerDown(e, i)}
+                onKeyDown={(e) => {
+                  if (e.altKey && e.key === 'ArrowUp') { e.preventDefault(); moveItem(i, i - 1) }
+                  if (e.altKey && e.key === 'ArrowDown') { e.preventDefault(); moveItem(i, i + 1) }
+                }}
+              >
+                <GripVertical className="size-4" aria-hidden />
+              </button>
+              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => player.jumpTo(i)} aria-current={isCurrent ? 'true' : undefined}>
+                <Cover src={thumb} size={40} rounded="rounded-lg" className="size-10" />
+                <span className="min-w-0 flex-1">
+                  <span className={`block truncate text-sm font-semibold ${isCurrent ? 'text-accent' : 'text-fg'}`}>{title}</span>
+                  <span className="block truncate text-xs text-muted">{Q.itemSubtitle(item)}</span>
+                </span>
+                {isCurrent && <EqBars playing={player.playback.isPlaying} />}
+              </button>
+              <div className="flex items-center reveal">
+                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={`Subir ${title}`}><ArrowUp className="size-4" aria-hidden /></button>
+                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i + 1)} disabled={i === queue.items.length - 1} aria-label={`Bajar ${title}`}><ArrowDown className="size-4" aria-hidden /></button>
+                <button type="button" className="icon-btn icon-btn-sm" onClick={() => { player.removeAt(i); say(`${title} quitada de la cola`) }} aria-label={`Quitar ${title} de la cola`}><X className="size-4" aria-hidden /></button>
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </div>
+  )
+}

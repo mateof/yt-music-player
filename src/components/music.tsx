@@ -1,0 +1,281 @@
+import { ReactNode, useEffect, useState } from 'react'
+import {
+  Clock, CloudOff, Disc3, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, WifiOff,
+} from 'lucide-react'
+import {
+  LikeStatus, Song, getDownloadUrl, getErrorMessage, isOfflineSupported, isSongOffline, rateSong,
+  removeSongOffline, saveSongOffline, triggerDownload, formatTime,
+} from '../services/api'
+import { usePlayer } from '../player/PlayerContext'
+import { getProgress } from '../player/positions'
+import { useApp } from '../context/AppContext'
+import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
+import { TLink, useTransitionNavigate } from '../ui/navigation'
+import { toast } from '../ui/toast'
+
+export function EqBars({ playing }: { playing: boolean }) {
+  return (
+    <span className={`eq-bars text-accent ${playing ? 'playing' : ''}`} aria-hidden>
+      <span /><span /><span />
+    </span>
+  )
+}
+
+/** Enlaces a los artistas de una canción. */
+export function ArtistLinks({ song, className = '' }: { song: Song; className?: string }) {
+  const artists = song.artists?.length ? song.artists : null
+  if (!artists) return <span className={className}>{song.artist}</span>
+  return (
+    <span className={className}>
+      {artists.map((a, i) => (
+        <span key={`${a.name}-${i}`}>
+          {i > 0 && ', '}
+          {a.id ? (
+            <TLink to={`/artist/${encodeURIComponent(a.id)}`} className="hover:underline hover:text-fg" onClick={(e) => e.stopPropagation()}>{a.name}</TLink>
+          ) : a.name}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function useOffline(videoId: string): boolean {
+  const [offline, setOffline] = useState(() => isSongOffline(videoId))
+  useEffect(() => {
+    const on = () => setOffline(isSongOffline(videoId))
+    window.addEventListener('offline-changed', on)
+    return () => window.removeEventListener('offline-changed', on)
+  }, [videoId])
+  return offline
+}
+
+/** Menú de acciones de una canción (compartido por filas, tarjetas y reproductor). */
+export function SongActionsMenu({ song, extra, label = 'Más opciones', triggerClassName }: { song: Song; extra?: (close: () => void) => ReactNode; label?: string; triggerClassName?: string }) {
+  const player = usePlayer()
+  const app = useApp()
+  const go = useTransitionNavigate()
+  const offline = useOffline(song.videoId)
+  const rating = player.ratings[song.videoId] ?? song.likeStatus ?? 'INDIFFERENT'
+
+  const like = async (r: LikeStatus) => {
+    if (!app.isAuthenticated) return app.requestLogin()
+    try {
+      await rateSong(song.videoId, r)
+      player.setRating(song.videoId, r)
+      toast(r === 'LIKE' ? 'Añadida a "Me gusta"' : 'Quitada de "Me gusta"', 'success')
+    } catch (e) {
+      toast(getErrorMessage(e, 'No se pudo valorar la canción'), 'error')
+    }
+  }
+
+  const toggleOffline = async () => {
+    try {
+      if (offline) {
+        await removeSongOffline(song.videoId)
+        toast('Quitada de sin conexión')
+      } else {
+        toast(`Guardando "${song.title}" sin conexión…`)
+        await saveSongOffline(song)
+        toast(`"${song.title}" disponible sin conexión`, 'success')
+      }
+    } catch (e) {
+      toast(getErrorMessage(e, 'No se pudo guardar sin conexión'), 'error')
+    }
+  }
+
+  return (
+    <Menu trigger={<MoreHorizontal className="size-5" aria-hidden />} label={label} triggerClassName={triggerClassName ?? 'icon-btn icon-btn-sm'}>
+      {(close) => (
+        <>
+          <MenuItem icon={<ListStart />} onClick={() => { player.playNextSongs([song]); toast('Sonará a continuación'); close() }}>Reproducir a continuación</MenuItem>
+          <MenuItem icon={<ListEnd />} onClick={() => { player.addSongsToQueue([song]); toast('Añadida a la cola'); close() }}>Añadir a la cola</MenuItem>
+          <MenuItem icon={<Radio />} onClick={() => { close(); player.startRadio(song).catch(() => toast('No se pudo iniciar la radio', 'error')) }}>Iniciar radio</MenuItem>
+          <MenuSeparator />
+          <MenuItem icon={<Heart className={rating === 'LIKE' ? 'fill-current text-accent' : ''} />} onClick={() => { close(); like(rating === 'LIKE' ? 'INDIFFERENT' : 'LIKE') }}>
+            {rating === 'LIKE' ? 'Quitar de Me gusta' : 'Me gusta'}
+          </MenuItem>
+          <MenuItem icon={<ListPlus />} onClick={() => { close(); app.openAddToPlaylist(song) }}>Añadir a playlist…</MenuItem>
+          {song.artistId && <MenuItem icon={<User />} onClick={() => { close(); go(`/artist/${encodeURIComponent(song.artistId!)}`) }}>Ir al artista</MenuItem>}
+          {song.albumId && <MenuItem icon={<Disc3 />} onClick={() => { close(); go(`/album/${encodeURIComponent(song.albumId!)}`) }}>Ir al álbum</MenuItem>}
+          <MenuSeparator />
+          <MenuItem icon={<Download />} onClick={() => { close(); triggerDownload(getDownloadUrl(song.videoId)); toast('Preparando el MP3… la descarga empezará en unos segundos') }}>Descargar MP3</MenuItem>
+          {isOfflineSupported() && (
+            <MenuItem icon={offline ? <CloudOff /> : <WifiOff />} onClick={() => { close(); toggleOffline() }}>
+              {offline ? 'Quitar de sin conexión' : 'Guardar sin conexión'}
+            </MenuItem>
+          )}
+          {extra?.(close)}
+        </>
+      )}
+    </Menu>
+  )
+}
+
+interface SongRowProps {
+  song: Song
+  index: number
+  onPlay: () => void
+  showAlbum?: boolean
+  showIndex?: boolean
+  showCover?: boolean
+  extraMenu?: (close: () => void) => ReactNode
+  leading?: ReactNode
+  trailing?: ReactNode
+}
+
+export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = false, showCover = true, extraMenu, leading, trailing }: SongRowProps) {
+  const player = usePlayer()
+  const isCurrent = player.isCurrentSong(song)
+  const playing = isCurrent && player.playback.isPlaying
+  const progress = song.type === 'episode' || (song.durationSeconds ?? 0) > 600 ? getProgress(song.videoId) : null
+
+  const toggle = () => {
+    if (isCurrent) player.togglePlay()
+    else onPlay()
+  }
+
+  return (
+    <div
+      role="listitem"
+      className={`group cv-row relative flex items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${isCurrent ? 'bg-accent/10' : 'hover:bg-surface2/80'}`}
+      onDoubleClick={toggle}
+    >
+      {leading}
+      {showIndex && (
+        <div className="w-6 text-center text-sm tabular-nums text-subtle shrink-0">
+          {isCurrent ? <EqBars playing={playing} /> : index + 1}
+        </div>
+      )}
+      <button
+        type="button"
+        onClick={toggle}
+        className="relative shrink-0 rounded-lg overflow-hidden"
+        aria-label={playing ? `Pausar ${song.title}` : `Reproducir ${song.title}`}
+      >
+        {showCover ? (
+          <Cover src={song.thumbnail} size={48} rounded="rounded-lg" className="size-12" />
+        ) : (
+          <div className="size-10 grid place-items-center rounded-lg bg-surface2" aria-hidden />
+        )}
+        <span className={`absolute inset-0 grid place-items-center bg-black/45 text-white transition-opacity ${playing ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'}`} aria-hidden>
+          {playing ? <Pause className="size-5 fill-current" /> : <Play className="size-5 fill-current" />}
+        </span>
+      </button>
+      <div className="min-w-0 flex-1">
+        <p className={`truncate text-sm font-semibold ${isCurrent ? 'text-accent' : 'text-fg'}`}>{song.title}</p>
+        <p className="truncate text-xs text-muted">
+          <ArtistLinks song={song} />
+          {song.type === 'video' && <span className="badge bg-surface2 ml-2">Vídeo</span>}
+          {song.date && <span> · {song.date}</span>}
+        </p>
+        {progress !== null && (
+          <div className="mt-1 h-1 w-32 rounded-full bg-fg/10 overflow-hidden" aria-label={`Escuchado ${Math.round(progress * 100)} %`}>
+            <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
+          </div>
+        )}
+      </div>
+      {showAlbum && song.album && (
+        <div className="hidden lg:block w-1/4 min-w-0 truncate text-xs text-muted">
+          {song.album.id ? <TLink to={`/album/${encodeURIComponent(song.album.id)}`} className="hover:underline">{song.album.name}</TLink> : song.album.name}
+        </div>
+      )}
+      <div className="hidden sm:block w-12 text-right text-xs tabular-nums text-subtle shrink-0">{song.duration || (song.durationSeconds ? formatTime(song.durationSeconds) : '')}</div>
+      {trailing}
+      <div className="reveal shrink-0">
+        <SongActionsMenu song={song} extra={extraMenu} label={`Más opciones para ${song.title}`} />
+      </div>
+    </div>
+  )
+}
+
+export function SongList({ songs, showAlbum, showIndex, emptyText = 'No hay canciones', extraMenu, contextLabel }: {
+  songs: Song[]
+  showAlbum?: boolean
+  showIndex?: boolean
+  emptyText?: string
+  extraMenu?: (song: Song, index: number) => (close: () => void) => ReactNode
+  contextLabel?: string
+}) {
+  const player = usePlayer()
+  if (songs.length === 0) return <p className="text-sm text-muted py-6 text-center">{emptyText}</p>
+  return (
+    <div role="list" aria-label={contextLabel} className="stagger">
+      {songs.map((s, i) => (
+        <div key={`${s.videoId}-${i}`} style={{ ['--i' as string]: i }}>
+          <SongRow song={s} index={i} showAlbum={showAlbum} showIndex={showIndex} onPlay={() => player.playSongs(songs, i)} extraMenu={extraMenu?.(s, i)} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+// ================= Tarjetas =================
+
+interface MediaCardProps {
+  to: string
+  title: string
+  subtitle?: ReactNode
+  image: string | null | undefined
+  round?: boolean
+  onPlay?: () => void
+  priority?: boolean
+  badge?: ReactNode
+  icon?: ReactNode
+}
+
+export function MediaCard({ to, title, subtitle, image, round, onPlay, priority, badge, icon }: MediaCardProps) {
+  return (
+    <div className="group relative w-full min-w-0">
+      <TLink to={to} className="block rounded-2xl outline-offset-4" aria-label={title}>
+        <div className="relative">
+          <Cover src={image} size={240} rounded={round ? 'rounded-full' : 'rounded-2xl'} priority={priority} icon={icon} className="w-full cover-hover" />
+          {badge && <span className="absolute top-2 left-2">{badge}</span>}
+        </div>
+        <p className="mt-2.5 text-sm font-semibold text-fg truncate">{title}</p>
+        {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
+      </TLink>
+      {onPlay && (
+        <button
+          type="button"
+          onClick={onPlay}
+          className="reveal absolute right-2 top-[calc(100%-5.25rem)] grid place-items-center size-11 rounded-full bg-accent text-on-accent shadow-lift transition-[opacity,translate,scale] hover:scale-105 active:scale-95 group-hover:-translate-y-1"
+          aria-label={`Reproducir ${title}`}
+        >
+          <Play className="size-5 fill-current ml-0.5" aria-hidden />
+        </button>
+      )}
+    </div>
+  )
+}
+
+export function CardGrid({ children }: { children: ReactNode }) {
+  return <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-x-4 gap-y-6 stagger">{children}</div>
+}
+
+export function CardRow({ children, label }: { children: ReactNode; label: string }) {
+  return (
+    <div className="scroller stagger" role="list" aria-label={label}>
+      {children}
+    </div>
+  )
+}
+
+export function CardRowItem({ children, index = 0 }: { children: ReactNode; index?: number }) {
+  return <div role="listitem" className="w-36 sm:w-44" style={{ ['--i' as string]: index }}>{children}</div>
+}
+
+export function DurationBadge({ seconds }: { seconds: number }) {
+  return (
+    <span className="inline-flex items-center gap-1 text-xs text-muted">
+      <Clock className="size-3.5" aria-hidden /> {formatTime(seconds)}
+    </span>
+  )
+}
+
+export function totalDuration(songs: Song[]): number {
+  return songs.reduce((acc, s) => acc + (s.durationSeconds || 0), 0)
+}
+
+export function RemoveFromListItem({ onClick, label = 'Quitar de la playlist' }: { onClick: () => void; label?: string }) {
+  return <MenuItem icon={<Trash2 />} danger onClick={onClick}>{label}</MenuItem>
+}

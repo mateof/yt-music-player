@@ -78,6 +78,7 @@ export interface HealthInfo {
   app?: string
   ytdlp_version?: string
   auth_required: boolean
+  multi_user?: boolean
 }
 
 export async function getHealth(): Promise<HealthInfo> {
@@ -172,9 +173,10 @@ export interface StreamInfo {
 export interface AuthStatus {
   authenticated: boolean
   message: string
-  /** Backend >= 1.2: las cookies existen pero YouTube las rechaza */
+  /** Hay credenciales guardadas pero YouTube las rechaza (cookies caducadas). */
   expired?: boolean
-  /** Backend >= 1.2: se puede deshacer el último "desconectar" */
+  last_check?: string | null
+  /** El servidor conserva las últimas credenciales y se pueden restaurar. */
   can_restore?: boolean
 }
 
@@ -268,12 +270,6 @@ export async function logout(): Promise<AuthResponse> {
   return response.data
 }
 
-/** Restaura las credenciales anteriores al último "desconectar" (backend >= 1.2). */
-export async function restoreAuth(): Promise<AuthResponse> {
-  const response = await api.post<AuthResponse>('/api/auth/restore')
-  return response.data
-}
-
 // ============ Biblioteca (requiere autenticación) ============
 
 export async function getLibraryPlaylists(): Promise<Playlist[]> {
@@ -329,6 +325,8 @@ export interface Job {
   created_at: string
   finished_at: string | null
   folder: string
+  user?: string | null
+  source?: { type: 'manual' | 'schedule'; schedule_id?: string | null } | null
 }
 
 export interface JobCreatedResponse {
@@ -456,6 +454,12 @@ export interface LocalTrack {
   sizeFormatted: string
   path: string
   extension: string
+  artist?: string | null
+  album?: string | null
+  tagTitle?: string | null
+  durationSeconds?: number | null
+  hasCover?: boolean
+  loudnessDb?: number | null
 }
 
 export interface LocalPlaylist {
@@ -465,6 +469,8 @@ export interface LocalPlaylist {
   trackCount: number
   totalSize: number
   totalSizeFormatted: string
+  /** Ruta relativa a /api/local/cover/... de la primera pista con carátula. */
+  cover?: string | null
 }
 
 export interface LocalPlaylistDetail {
@@ -521,15 +527,36 @@ export interface CreatePlaylistResponse {
   }
 }
 
+export type Privacy = 'PRIVATE' | 'PUBLIC' | 'UNLISTED'
+
 export async function createPlaylist(
   title: string,
   description: string = '',
-  privacy: 'PRIVATE' | 'PUBLIC' | 'UNLISTED' = 'PRIVATE'
+  privacy: Privacy = 'PRIVATE',
+  videoIds?: string[]
 ): Promise<CreatePlaylistResponse> {
   const response = await api.post<CreatePlaylistResponse>('/api/library/playlist', {
     title,
     description,
     privacy,
+    ...(videoIds && videoIds.length ? { videoIds } : {}),
+  })
+  return response.data
+}
+
+export async function editPlaylist(
+  playlistId: string,
+  changes: { title?: string; description?: string; privacy?: Privacy }
+): Promise<{ success: boolean }> {
+  const response = await api.patch(`/api/library/playlist/${encodeURIComponent(playlistId)}`, changes)
+  return response.data
+}
+
+/** Mueve una canción antes de otra (sin `beforeSetVideoId` = al final). */
+export async function movePlaylistItem(playlistId: string, setVideoId: string, beforeSetVideoId?: string | null): Promise<{ success: boolean }> {
+  const response = await api.post(`/api/library/playlist/${encodeURIComponent(playlistId)}/move`, {
+    setVideoId,
+    ...(beforeSetVideoId ? { beforeSetVideoId } : {}),
   })
   return response.data
 }
@@ -693,4 +720,514 @@ export async function getOfflineTracks(playlistName: string): Promise<Set<string
     }
   }
   return result
+}
+
+// ============ Utilidades de imagen ============
+
+/** Pide a Google/YouTube una versión más grande de la miniatura. */
+export function hiResThumb(url: string | null | undefined, size = 544): string | null {
+  if (!url) return null
+  if (/googleusercontent\.com|ggpht\.com/.test(url)) {
+    return url.replace(/=w\d+-h\d+/, `=w${size}-h${size}`).replace(/=s\d+/, `=s${size}`)
+  }
+  const m = url.match(/i\.ytimg\.com\/vi\/([^/]+)\//)
+  if (m) return `https://i.ytimg.com/vi/${m[1]}/${size > 400 ? 'hqdefault' : 'mqdefault'}.jpg`
+  return url
+}
+
+export function getErrorMessage(e: unknown, fallback = 'Ha ocurrido un error'): string {
+  if (axios.isAxiosError(e)) {
+    const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail
+    if (typeof detail === 'string') return detail
+    if (e.response?.status === 401) return 'No autorizado: revisa el token de acceso'
+    if (e.response?.status === 403) return 'Solo un administrador puede hacer esto'
+    if (!e.response) return 'No se pudo conectar con el servidor'
+  }
+  return e instanceof Error && e.message ? e.message : fallback
+}
+
+// ============ Usuario actual y multiusuario (18) ============
+
+export interface Me {
+  id: string
+  name: string
+  is_admin: boolean
+  auth_mode: 'open' | 'token'
+  has_ytmusic?: boolean
+}
+
+export interface AppUser {
+  id: string
+  name: string
+  is_admin: boolean
+  created_at: string
+  last_seen: string | null
+}
+
+export async function getMe(): Promise<Me> {
+  return (await api.get<Me>('/api/me')).data
+}
+
+export async function getUsers(): Promise<AppUser[]> {
+  return (await api.get<{ users: AppUser[] }>('/api/users')).data.users
+}
+
+export async function createUser(name: string, isAdmin = false): Promise<{ user: AppUser; token: string }> {
+  return (await api.post('/api/users', { name, is_admin: isAdmin })).data
+}
+
+export async function regenerateUserToken(id: string): Promise<{ token: string }> {
+  return (await api.post(`/api/users/${encodeURIComponent(id)}/token`)).data
+}
+
+export async function deleteUser(id: string): Promise<void> {
+  await api.delete(`/api/users/${encodeURIComponent(id)}`)
+}
+
+// ============ Cookies de YouTube Music (3) ============
+
+export async function restoreAuth(): Promise<AuthResponse> {
+  return (await api.post<AuthResponse>('/api/auth/restore')).data
+}
+
+export async function checkAuthNow(): Promise<AuthStatus> {
+  return (await api.post<AuthStatus>('/api/auth/check')).data
+}
+
+// ============ Programaciones y notificaciones (2) ============
+
+export interface Schedule {
+  id: string
+  type: 'playlist' | 'podcast'
+  source_id: string
+  name: string
+  interval_hours: number
+  enabled: boolean
+  max_episodes: number
+  last_run: string | null
+  next_run: string | null
+  last_job_id: string | null
+  last_result: string | null
+}
+
+export type ScheduleInput = Pick<Schedule, 'type' | 'source_id' | 'name' | 'interval_hours'> & Partial<Pick<Schedule, 'enabled' | 'max_episodes'>>
+
+export async function getSchedules(): Promise<Schedule[]> {
+  return (await api.get<{ schedules: Schedule[] }>('/api/schedules')).data.schedules
+}
+
+export async function createSchedule(input: ScheduleInput): Promise<Schedule> {
+  return (await api.post<Schedule>('/api/schedules', input)).data
+}
+
+export async function updateSchedule(id: string, changes: Partial<ScheduleInput>): Promise<Schedule> {
+  return (await api.patch<Schedule>(`/api/schedules/${encodeURIComponent(id)}`, changes)).data
+}
+
+export async function deleteSchedule(id: string): Promise<void> {
+  await api.delete(`/api/schedules/${encodeURIComponent(id)}`)
+}
+
+export async function runSchedule(id: string): Promise<{ job_id: string }> {
+  return (await api.post(`/api/schedules/${encodeURIComponent(id)}/run`)).data
+}
+
+export interface NotificationSettings {
+  ntfy_url: string
+  ntfy_topic: string
+  telegram_chat_id: string
+  telegram_configured: boolean
+  on_job_finished: boolean
+  on_cookies_expired: boolean
+}
+
+export async function getNotificationSettings(): Promise<NotificationSettings> {
+  return (await api.get<NotificationSettings>('/api/settings/notifications')).data
+}
+
+export async function saveNotificationSettings(s: Partial<NotificationSettings> & { telegram_bot_token?: string }): Promise<NotificationSettings> {
+  return (await api.put<NotificationSettings>('/api/settings/notifications', s)).data
+}
+
+export async function testNotifications(): Promise<{ success: boolean; message: string }> {
+  return (await api.post('/api/settings/notifications/test')).data
+}
+
+export interface ServerSettings {
+  sponsorblock_downloads: boolean
+  default_country: string
+}
+
+export async function getServerSettings(): Promise<ServerSettings> {
+  return (await api.get<ServerSettings>('/api/settings/server')).data
+}
+
+export async function saveServerSettings(s: Partial<ServerSettings>): Promise<ServerSettings> {
+  return (await api.put<ServerSettings>('/api/settings/server', s)).data
+}
+
+// ============ Subsonic (1) ============
+
+export interface SubsonicInfo {
+  enabled: boolean
+  url_path: string
+  server_url_hint?: string | null
+  username: string
+  /** Contraseña Subsonic propia del usuario (distinta del token de API). */
+  password?: string | null
+  uses_token_as_password: boolean
+}
+
+export async function getSubsonicInfo(): Promise<SubsonicInfo> {
+  return (await api.get<SubsonicInfo>('/api/subsonic/info')).data
+}
+
+export async function regenerateSubsonicPassword(): Promise<string> {
+  return (await api.post<{ password: string }>('/api/subsonic/password')).data.password
+}
+
+// ============ Normalización y SponsorBlock (5, 8) ============
+
+const loudnessCache = new Map<string, number | null>()
+
+export async function getLoudness(videoId: string): Promise<number | null> {
+  if (loudnessCache.has(videoId)) return loudnessCache.get(videoId) ?? null
+  try {
+    const data = (await api.get<{ loudnessDb: number | null }>(`/api/song/${encodeURIComponent(videoId)}/loudness`, { timeout: 8000 })).data
+    loudnessCache.set(videoId, data.loudnessDb ?? null)
+    return data.loudnessDb ?? null
+  } catch {
+    return null
+  }
+}
+
+export interface Segment {
+  start: number
+  end: number
+  category: string
+}
+
+export async function getSegments(videoId: string): Promise<Segment[]> {
+  try {
+    return (await api.get<{ segments: Segment[] }>(`/api/segments/${encodeURIComponent(videoId)}`, { timeout: 8000 })).data.segments ?? []
+  } catch {
+    return []
+  }
+}
+
+// ============ Explorar y listas de éxitos (11) ============
+
+export interface Release {
+  albumId: string
+  title: string
+  artist?: string | null
+  artistId?: string | null
+  thumbnail: string | null
+  type?: string | null
+  year?: string | null
+}
+
+export interface PlaylistSummary {
+  playlistId: string
+  title: string
+  thumbnail: string | null
+  author?: string | null
+  description?: string | null
+  itemCount?: string | number | null
+}
+
+export interface ArtistSummary {
+  artistId: string
+  name: string
+  thumbnail: string | null
+  subscribers?: string | null
+  rank?: string | number | null
+  trend?: string | null
+}
+
+export interface MoodCategory {
+  title: string
+  params: string
+}
+
+export interface ExploreData {
+  newReleases: Release[]
+  trending: Song[]
+  trendingPlaylistId?: string | null
+  moods: MoodCategory[]
+  genres: MoodCategory[]
+  newVideos: Song[]
+}
+
+export interface ChartsData {
+  country: string
+  countries: Array<{ code: string; name: string }>
+  songs: Song[]
+  videos: Song[]
+  playlists: PlaylistSummary[]
+  artists: ArtistSummary[]
+}
+
+export async function getExplore(): Promise<ExploreData> {
+  return (await api.get<ExploreData>('/api/explore')).data
+}
+
+export async function getMoodPlaylists(params: string): Promise<PlaylistSummary[]> {
+  return (await api.get<{ playlists: PlaylistSummary[] }>(`/api/explore/mood/${encodeURIComponent(params)}`)).data.playlists
+}
+
+export async function getCharts(country?: string): Promise<ChartsData> {
+  return (await api.get<ChartsData>('/api/charts', { params: country ? { country } : {} })).data
+}
+
+/** Los ids de playlist de "browse" empiezan por VL; la API de playlists los quiere sin prefijo. */
+export function normalizePlaylistId(id: string): string {
+  return id.startsWith('VL') ? id.slice(2) : id
+}
+
+// ============ Búsqueda unificada (12) ============
+
+export interface PodcastSummary {
+  podcastId: string
+  title: string
+  author?: string | null
+  thumbnail: string | null
+}
+
+export type SearchItem =
+  | ({ resultType: 'song' | 'video' | 'episode' } & Song)
+  | ({ resultType: 'album' } & Release)
+  | ({ resultType: 'artist' } & ArtistSummary)
+  | ({ resultType: 'playlist' } & PlaylistSummary)
+  | ({ resultType: 'podcast' } & PodcastSummary)
+
+export interface SearchAll {
+  top: SearchItem | null
+  songs: Song[]
+  videos: Song[]
+  albums: Release[]
+  artists: ArtistSummary[]
+  playlists: PlaylistSummary[]
+  podcasts: PodcastSummary[]
+  episodes: Song[]
+}
+
+export async function searchAll(q: string, signal?: AbortSignal): Promise<SearchAll> {
+  return (await api.get<SearchAll>('/api/search/all', { params: { q }, signal })).data
+}
+
+export async function getSearchSuggestions(q: string, signal?: AbortSignal): Promise<string[]> {
+  return (await api.get<{ suggestions: string[] }>('/api/search/suggestions', { params: { q }, signal })).data.suggestions
+}
+
+// ============ Historial de YouTube Music (13) ============
+
+export async function getYtHistory(): Promise<Array<Song & { playedAt?: string }>> {
+  return (await api.get<{ tracks: Array<Song & { playedAt?: string }> }>('/api/library/history')).data.tracks
+}
+
+// ============ Datos del usuario en el servidor (16) ============
+
+export interface ServerPosition {
+  position: number
+  duration: number
+  updated_at: string
+}
+
+export async function getServerPositions(): Promise<Record<string, ServerPosition>> {
+  return (await api.get<{ positions: Record<string, ServerPosition> }>('/api/me/positions')).data.positions
+}
+
+export function putServerPosition(videoId: string, position: number, duration: number): void {
+  api.put(`/api/me/positions/${encodeURIComponent(videoId)}`, { position, duration }).catch(() => undefined)
+}
+
+export function deleteServerPosition(videoId: string): void {
+  api.delete(`/api/me/positions/${encodeURIComponent(videoId)}`).catch(() => undefined)
+}
+
+export interface HistoryEntry {
+  videoId: string
+  title: string
+  artist: string
+  album?: string | null
+  thumbnail?: string | null
+  durationSeconds?: number | null
+  source?: 'remote' | 'local'
+  played_at: string
+}
+
+export function postHistory(entry: Omit<HistoryEntry, 'played_at'>): void {
+  api.post('/api/me/history', entry).catch(() => undefined)
+}
+
+export async function getHistory(limit = 50, offset = 0): Promise<{ items: HistoryEntry[]; total: number }> {
+  return (await api.get('/api/me/history', { params: { limit, offset } })).data
+}
+
+export async function clearHistory(): Promise<void> {
+  await api.delete('/api/me/history')
+}
+
+export interface RemoteState<T = unknown> {
+  state: T | null
+  updated_at: string | null
+}
+
+export async function getServerState<T>(): Promise<RemoteState<T>> {
+  const data = (await api.get('/api/me/state')).data as Record<string, unknown>
+  if (data && 'state' in data) return { state: (data.state ?? null) as T | null, updated_at: (data.updated_at as string) ?? null }
+  return { state: (data as unknown as T) ?? null, updated_at: (data?.updated_at as string) ?? null }
+}
+
+export async function putServerState<T>(state: T): Promise<void> {
+  await api.put('/api/me/state', state)
+}
+
+// ============ Scrobbling (17) ============
+
+export interface ScrobblingSettings {
+  listenbrainz: { enabled: boolean; configured: boolean }
+  lastfm: { enabled: boolean; configured: boolean; username: string | null; available: boolean }
+}
+
+export async function getScrobbling(): Promise<ScrobblingSettings> {
+  return (await api.get<ScrobblingSettings>('/api/me/scrobbling')).data
+}
+
+export async function saveScrobbling(s: { listenbrainz_token?: string; listenbrainz_enabled?: boolean; lastfm_enabled?: boolean }): Promise<ScrobblingSettings> {
+  return (await api.put<ScrobblingSettings>('/api/me/scrobbling', s)).data
+}
+
+export async function getLastfmAuthUrl(callback: string): Promise<string> {
+  return (await api.get<{ url: string }>('/api/me/scrobbling/lastfm/auth-url', { params: { callback } })).data.url
+}
+
+export async function createLastfmSession(token: string): Promise<{ success: boolean; username: string }> {
+  return (await api.post('/api/me/scrobbling/lastfm/session', { token })).data
+}
+
+export async function disconnectLastfm(): Promise<void> {
+  await api.delete('/api/me/scrobbling/lastfm')
+}
+
+export interface ScrobblePayload {
+  videoId: string
+  title: string
+  artist: string
+  album?: string | null
+  durationSeconds?: number | null
+  timestamp?: number
+  type: 'nowplaying' | 'scrobble'
+}
+
+export function postScrobble(p: ScrobblePayload): void {
+  api.post('/api/me/scrobble', p).catch(() => undefined)
+}
+
+// ============ Locales: carátulas (15) ============
+
+export function getLocalCoverUrl(playlistName: string, filename: string): string {
+  return buildBackendUrl(`/api/local/cover/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)
+}
+
+/** Convierte una ruta relativa del backend en URL absoluta con token. */
+export function resolveBackendPath(path: string | null | undefined): string | null {
+  if (!path) return null
+  if (/^https?:\/\//.test(path)) return path
+  return buildBackendUrl(path.startsWith('/') ? path : `/${path}`)
+}
+
+// ============ Sin conexión: canciones remotas (10) ============
+
+const OFFLINE_SONGS_KEY = 'yt-music-offline-songs'
+
+export interface OfflineSong {
+  song: Song
+  savedAt: number
+  size: number
+}
+
+export function getOfflineSongs(): OfflineSong[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(OFFLINE_SONGS_KEY) || '[]')
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+
+function setOfflineSongs(list: OfflineSong[]): void {
+  try {
+    localStorage.setItem(OFFLINE_SONGS_KEY, JSON.stringify(list))
+  } catch {
+    // ignorar
+  }
+  window.dispatchEvent(new Event('offline-changed'))
+}
+
+export function isSongOffline(videoId: string): boolean {
+  return getOfflineSongs().some((o) => o.song.videoId === videoId)
+}
+
+/** Descarga la canción completa del servidor y la guarda en la caché del service worker. */
+export async function saveSongOffline(song: Song): Promise<void> {
+  const url = getStreamUrl(song.videoId)
+  const response = await fetch(url, { mode: 'cors' })
+  if (response.status !== 200) throw new Error(`HTTP ${response.status}`)
+  const blob = await response.blob()
+  const cache = await caches.open(OFFLINE_AUDIO_CACHE)
+  const headers = new Headers()
+  headers.set('Content-Type', response.headers.get('Content-Type') || blob.type || 'audio/mp4')
+  headers.set('Content-Length', String(blob.size))
+  await cache.put(url, new Response(blob, { status: 200, headers }))
+  const list = getOfflineSongs().filter((o) => o.song.videoId !== song.videoId)
+  setOfflineSongs([{ song, savedAt: Date.now(), size: blob.size }, ...list])
+}
+
+export async function removeSongOffline(videoId: string): Promise<void> {
+  const cache = await caches.open(OFFLINE_AUDIO_CACHE)
+  const keys = await cache.keys()
+  const path = `/api/stream/${encodeURIComponent(videoId)}`
+  await Promise.all(keys.filter((r) => new URL(r.url).pathname.endsWith(path)).map((r) => cache.delete(r)))
+  setOfflineSongs(getOfflineSongs().filter((o) => o.song.videoId !== videoId))
+}
+
+export async function clearOfflineAudio(): Promise<void> {
+  await caches.delete(OFFLINE_AUDIO_CACHE)
+  setOfflineSongs([])
+}
+
+export async function getStorageEstimate(): Promise<{ usage: number; quota: number } | null> {
+  if (!navigator.storage?.estimate) return null
+  const e = await navigator.storage.estimate()
+  return { usage: e.usage ?? 0, quota: e.quota ?? 0 }
+}
+
+// ============ Formato ============
+
+export function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`
+  if (n < 1024 ** 2) return `${(n / 1024).toFixed(1)} KB`
+  if (n < 1024 ** 3) return `${(n / 1024 ** 2).toFixed(1)} MB`
+  return `${(n / 1024 ** 3).toFixed(2)} GB`
+}
+
+export function formatTime(seconds: number | null | undefined): string {
+  if (seconds === null || seconds === undefined || !isFinite(seconds) || seconds < 0) return '0:00'
+  const h = Math.floor(seconds / 3600)
+  const m = Math.floor((seconds % 3600) / 60)
+  const s = Math.floor(seconds % 60)
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`
+}
+
+export function timeAgo(iso: string | null | undefined): string {
+  if (!iso) return '—'
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000
+  const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' })
+  const abs = Math.abs(diff)
+  if (abs < 60) return rtf.format(-Math.round(diff), 'second')
+  if (abs < 3600) return rtf.format(-Math.round(diff / 60), 'minute')
+  if (abs < 86400) return rtf.format(-Math.round(diff / 3600), 'hour')
+  return rtf.format(-Math.round(diff / 86400), 'day')
 }
