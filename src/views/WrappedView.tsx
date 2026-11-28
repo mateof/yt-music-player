@@ -151,7 +151,7 @@ export function WrappedView() {
             ))}
           </dl>
 
-          <div className="grid gap-x-8 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 lg:grid-cols-2">
             {data.top_tracks.length > 0 && (
               <Section title={t('topTracks.title')}>
                 <ol className="space-y-1">
@@ -187,7 +187,7 @@ export function WrappedView() {
             )}
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2 mb-10">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 mb-10">
             {period.kind !== 'week' && period.kind !== 'month' && (
               <section aria-labelledby="wr-months" className="card p-5">
                 <h2 id="wr-months" className="font-bold mb-4">{t('months.caption')}</h2>

@@ -1,5 +1,6 @@
 import { ChangeEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
 import {
   Archive, ArchiveRestore, CheckCircle2, Cpu, Download, Gauge, HardDrive, ListChecks, Plus, Power, RefreshCw, ScrollText, Trash2, TriangleAlert, Upload, XCircle,
 } from 'lucide-react'
@@ -19,9 +20,9 @@ const AUTO_REFRESH_MS = 10_000
 const UPDATE_POLL_MS = 1500
 const RESTART_TIMEOUT_MS = 120_000
 
-function Panel({ title, icon: Icon, children, actions, className = '' }: { title: string; icon: typeof Gauge; children: ReactNode; actions?: ReactNode; className?: string }) {
+function Panel({ title, icon: Icon, children, actions, className = '', id }: { title: string; icon: typeof Gauge; children: ReactNode; actions?: ReactNode; className?: string; id?: string }) {
   return (
-    <section className={`card p-5 ${className}`} aria-label={title}>
+    <section id={id} className={`card p-5 scroll-mt-24 min-w-0 ${className}`} aria-label={title}>
       <div className="flex items-center gap-3 mb-4">
         <span className="grid place-items-center size-9 rounded-xl bg-accent/12 text-accent shrink-0" aria-hidden><Icon className="size-5" /></span>
         <h2 className="text-base font-bold flex-1 min-w-0">{title}</h2>
@@ -170,7 +171,7 @@ function YtdlpPanel({ status, onRestart }: { status: ServerStatus; onRestart: ()
   const y = status.yt_dlp
   const needsRestart = update?.status === 'done' || !!update?.restart_required
   return (
-    <Panel title={t('ytdlp.title')} icon={Download}>
+    <Panel id="status-ytdlp" title={t('ytdlp.title')} icon={Download}>
       <dl className="grid grid-cols-2 gap-2 text-sm">
         <div><dt className="text-xs text-muted">{t('ytdlp.installed')}</dt><dd className="font-semibold">{y.version ?? '—'}</dd></div>
         <div><dt className="text-xs text-muted">{t('ytdlp.latest')}</dt><dd className="font-semibold">{y.latest ?? t('ytdlp.unknown')}</dd></div>
@@ -361,6 +362,16 @@ export function StatusView() {
   const [confirmRestart, setConfirmRestart] = useState(false)
   const [restarting, setRestarting] = useState(false)
   const enabled = app.isAdmin && app.hasFeature('status')
+  const [params] = useSearchParams()
+  const section = params.get('section')
+  // ?section=ytdlp (desde Ajustes): ir al panel de yt-dlp en cuanto se pinte
+  const hasStatus = !!status
+  useEffect(() => {
+    if (!section || !hasStatus) return
+    // Después de que la navegación restaure el scroll arriba
+    const timer = window.setTimeout(() => document.getElementById(`status-${section}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 400)
+    return () => window.clearTimeout(timer)
+  }, [section, hasStatus])
 
   const load = useCallback((quiet = false) => {
     if (!quiet) setLoading(true)
@@ -459,7 +470,7 @@ export function StatusView() {
       )}
 
       {error && !status ? <ErrorBox onRetry={() => load()}>{error}</ErrorBox> : !status ? <SkeletonCards count={4} /> : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Panel title={t('summary.title')} icon={Gauge}>
             <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               <Stat label={t('summary.uptime')} value={<span className="text-base">{formatDuration(status.uptime_s, 'short')}</span>} />

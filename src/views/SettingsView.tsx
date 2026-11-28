@@ -11,6 +11,7 @@ import {
   saveCacheSettings, saveNotificationSettings, saveScrobbling, saveServerSettings, setApiToken, setBackendUrl, testConnection, testNotifications, timeAgo,
 } from '../services/api'
 import { useApp } from '../context/AppContext'
+import { YtdlpVersion } from '../features/ytdlp/YtdlpVersion'
 import { ColorScheme, THEMES, useTheme } from '../theme/theme'
 import { isIOS, useAudioSettings } from '../player/audioSettings'
 import { usePwaInstall } from '../pwa/install'
@@ -107,7 +108,7 @@ function ConnectionSection() {
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-sm">
           <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">{t('connection.app')}</dt><dd className="font-semibold">v{__APP_VERSION__}</dd></div>
           <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">{t('connection.server')}</dt><dd className="font-semibold">{app.health ? `v${app.health.version}` : '—'}</dd></div>
-          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">yt-dlp</dt><dd className="font-semibold truncate">{app.health?.ytdlp_version ?? '—'}</dd></div>
+          <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">yt-dlp</dt><YtdlpVersion /></div>
           <div className="rounded-xl bg-surface2/70 p-3"><dt className="text-xs text-muted">{t('connection.user')}</dt><dd className="font-semibold truncate">{app.me?.name ?? '—'}{app.me?.is_admin ? ` ${t('connection.adminSuffix')}` : ''}</dd></div>
         </dl>
       </form>
