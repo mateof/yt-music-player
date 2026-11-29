@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { Compass, TrendingDown, TrendingUp } from 'lucide-react'
+import { Compass, Play, TrendingDown, TrendingUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { getCharts, getExplore, getMoodPlaylists, hiResThumb, normalizePlaylistId } from '../services/api'
+import { MoodSection, getCharts, getExplore, getMoodPage, hiResThumb, normalizePlaylistId } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
 import { useAsync } from '../ui/useAsync'
 import { EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonRows } from '../ui/primitives'
@@ -158,13 +158,52 @@ export function ExploreView() {
   )
 }
 
+const MOOD_SONGS_PREVIEW = 5
+
+function MoodSectionView({ section, index }: { section: MoodSection; index: number }) {
+  const { t } = useTranslation('explore')
+  const player = usePlayer()
+  const [all, setAll] = useState(false)
+  const title = section.title || t('playlists')
+  const count = section.items.length
+  const toggle = count > (section.kind === 'songs' ? MOOD_SONGS_PREVIEW : 6) && (
+    <button type="button" className="btn btn-ghost btn-sm" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('showLess') : t('seeAll', { count })}</button>
+  )
+  if (section.kind === 'songs') {
+    return (
+      <Section title={title} action={<div className="flex gap-1">
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => player.playSongs(section.items, 0)}><Play className="size-4 fill-current" aria-hidden /> {t('playAll')}</button>
+        {toggle}
+      </div>}>
+        <SongList songs={all ? section.items : section.items.slice(0, MOOD_SONGS_PREVIEW)} showIndex contextLabel={title} />
+      </Section>
+    )
+  }
+  const cards = section.kind === 'playlists'
+    ? section.items.map((p, i) => ({ key: p.playlistId, node: <MediaCard to={`/playlist/${encodeURIComponent(normalizePlaylistId(p.playlistId))}`} title={p.title} subtitle={p.author ?? p.description ?? ''} image={hiResThumb(p.thumbnail, 300)} priority={index === 0 && i < 2} /> }))
+    : section.kind === 'albums'
+      ? section.items.map((r) => ({ key: r.albumId, node: <MediaCard to={`/album/${encodeURIComponent(r.albumId)}`} title={r.title} subtitle={[r.type, r.artist].filter(Boolean).join(' · ')} image={hiResThumb(r.thumbnail, 300)} /> }))
+      : section.items.map((a) => ({ key: a.artistId, node: <MediaCard round to={`/artist/${encodeURIComponent(a.artistId)}`} title={a.name} subtitle={a.subscribers ? t('subscribers', { value: a.subscribers }) : ''} image={hiResThumb(a.thumbnail, 300)} /> }))
+  // Una sola sección (servidores antiguos o páginas con una lista): en rejilla, como antes
+  const grid = all || !section.title
+  return (
+    <Section title={title} action={section.title ? toggle : undefined}>
+      {grid ? (
+        <CardGrid>{cards.map((c, i) => <div key={c.key} style={{ ['--i' as string]: i }}>{c.node}</div>)}</CardGrid>
+      ) : (
+        <CardRow label={title}>{cards.map((c, i) => <CardRowItem key={c.key} index={i}>{c.node}</CardRowItem>)}</CardRow>
+      )}
+    </Section>
+  )
+}
+
 export function MoodView() {
   const { params = '' } = useParams<{ params: string }>()
   const [search] = useSearchParams()
   const { t } = useTranslation('explore')
   const title = search.get('title') || t('playlists')
   useDocumentTitle(title)
-  const res = useAsync(() => getMoodPlaylists(params), [params], { cacheKey: `mood:${params}` })
+  const res = useAsync(() => getMoodPage(params), [params], { cacheKey: `mood2:${params}` })
   return (
     <div>
       <PageTitle eyebrow={t('title')}>{title}</PageTitle>
@@ -172,13 +211,7 @@ export function MoodView() {
       {res.loading ? <SkeletonCards count={10} /> : res.data && res.data.length === 0 ? (
         <EmptyState icon={<Compass />} title={t('noPlaylists')} />
       ) : (
-        <CardGrid>
-          {(res.data ?? []).map((p, i) => (
-            <div key={p.playlistId} style={{ ['--i' as string]: i }}>
-              <MediaCard to={`/playlist/${encodeURIComponent(normalizePlaylistId(p.playlistId))}`} title={p.title} subtitle={p.author ?? p.description ?? ''} image={hiResThumb(p.thumbnail, 300)} priority={i < 2} />
-            </div>
-          ))}
-        </CardGrid>
+        (res.data ?? []).map((s, i) => <MoodSectionView key={`${s.kind}-${s.title}-${i}`} section={s} index={i} />)
       )}
     </div>
   )

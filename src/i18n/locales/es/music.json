@@ -5,6 +5,7 @@
   "pauseTitle": "Pausar {{title}}",
   "video": "Vídeo",
   "listened": "Escuchado {{percent}} %",
+  "played": "Escuchado",
   "noSongs": "No hay canciones",
   "menu": {
     "playNext": "Reproducir a continuación",
@@ -18,7 +19,10 @@
     "downloadMp3": "Descargar",
     "saveOffline": "Guardar sin conexión",
     "removeOffline": "Quitar de sin conexión",
-    "removeFromPlaylist": "Quitar de la playlist"
+    "removeFromPlaylist": "Quitar de la playlist",
+    "markPlayed": "Marcar como escuchado",
+    "markUnplayed": "Marcar como no escuchado",
+    "forgetPosition": "Empezar desde el principio"
   },
   "toast": {
     "liked": "Añadida a \"Me gusta\"",
@@ -28,7 +32,10 @@
     "offlineSaved": "\"{{title}}\" disponible sin conexión",
     "playNext": "Sonará a continuación",
     "queued": "Añadida a la cola",
-    "mp3": "Preparando el audio… la descarga empezará en unos segundos"
+    "mp3": "Preparando el audio… la descarga empezará en unos segundos",
+    "markedPlayed": "Marcado como escuchado",
+    "markedUnplayed": "Marcado como no escuchado",
+    "positionCleared": "La próxima vez empezará desde el principio"
   },
   "errors": {
     "rate": "No se pudo valorar la canción",

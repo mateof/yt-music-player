@@ -18,6 +18,8 @@ import { CardGrid, EqBars, MediaCard, SongList } from '../components/music'
 import { LocalFeedActions } from '../features/feeds/LocalFeedActions'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { isLongTrack, localTrackKey } from '../player/positions'
+import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
 
 // ================= Descargas del servidor =================
 
@@ -130,6 +132,7 @@ export function LocalPlaylistView() {
           const isCurrent = player.isCurrentLocal(playlistName, track.filename)
           const playing = isCurrent && player.playback.isPlaying
           const title = track.tagTitle || track.title
+          const longKey = isLongTrack(track) ? localTrackKey(playlistName, track) : null
           return (
             <div key={track.filename} role="listitem" style={{ ['--i' as string]: i }} className={`group cv-row flex items-center gap-3 rounded-xl px-2 py-1.5 ${isCurrent ? 'bg-accent/10' : 'hover:bg-surface2/80'}`}>
               <div className="w-6 text-center text-sm tabular-nums text-subtle">{isCurrent ? <EqBars playing={playing} /> : i + 1}</div>
@@ -142,6 +145,7 @@ export function LocalPlaylistView() {
               <div className="min-w-0 flex-1">
                 <p className={`truncate text-sm font-semibold ${isCurrent ? 'text-accent' : ''}`}>{title}</p>
                 <p className="truncate text-xs text-muted">{[track.artist, track.album].filter(Boolean).join(' · ') || track.extension.replace('.', '').toUpperCase()}</p>
+                {longKey && <ListenProgress id={longKey} />}
               </div>
               {offline.has(track.filename) && <WifiOff className="size-4 text-accent shrink-0" aria-label={t('availableOffline')} />}
               <span className="hidden sm:block w-16 text-right text-xs text-subtle tabular-nums">{track.sizeFormatted}</span>
@@ -156,6 +160,7 @@ export function LocalPlaylistView() {
                           {offline.has(track.filename) ? t('removeOffline') : t('saveOffline')}
                         </MenuItem>
                       )}
+                      {longKey && <PlayedMenuItems id={longKey} duration={track.durationSeconds} close={close} />}
                       <MenuSeparator />
                       <MenuItem icon={<Trash2 />} danger onClick={() => { close(); setConfirmDelete({ kind: 'file', track }) }}>{t('deleteFromServer')}</MenuItem>
                     </>

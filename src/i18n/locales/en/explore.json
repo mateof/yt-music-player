@@ -17,5 +17,8 @@
   "moods": "Moods",
   "genres": "Genres",
   "newVideos": "New videos",
-  "noPlaylists": "No playlists"
+  "noPlaylists": "No playlists",
+  "playAll": "Play",
+  "seeAll": "See all ({{count}})",
+  "showLess": "Show less"
 }

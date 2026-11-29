@@ -6,7 +6,7 @@ import {
 } from '../services/api'
 import * as Q from './queue'
 import { QueueItem, QueueState, RepeatMode } from './queue'
-import { clearPosition, getSavedPosition, isLongForm, savePosition, syncPositionsFromServer } from './positions'
+import { getSavedPosition, isLongForm, isLongTrack, localTrackKey, markPlayed, savePosition, syncPositionsFromServer } from './positions'
 import { AudioEngine, CastState } from './audioEngine'
 import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSettings'
 import { toast } from '../ui/toast'
@@ -97,6 +97,16 @@ function resolveItemUrl(item: QueueItem): Promise<string> {
 
 function itemDuration(item: QueueItem): number | null {
   return item.kind === 'remote' ? item.song.durationSeconds || null : item.track.durationSeconds ?? null
+}
+
+/** Clave para guardar la posición (episodios, vídeos y archivos largos) o null si es corto. */
+function longFormKey(item: QueueItem, duration?: number): string | null {
+  if (item.kind === 'remote') return isLongForm(item.song, duration) ? item.song.videoId : null
+  return isLongTrack(item.track, duration) ? localTrackKey(item.playlist, item.track) : null
+}
+
+function positionKey(item: QueueItem): string {
+  return item.kind === 'remote' ? item.song.videoId : localTrackKey(item.playlist, item.track)
 }
 
 function trimQueue(q: QueueState): QueueState {
@@ -357,7 +367,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const load = useCallback((item: QueueItem | null, autoplay: boolean, resumeAt?: number | null) => {
     if (!item) return
     loadedUidRef.current = item.uid
-    const saved = item.kind === 'remote' ? getSavedPosition(item.song.videoId) : null
+    const saved = getSavedPosition(positionKey(item))
     pendingSeekRef.current = resumeAt ?? saved ?? null
     setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: itemDuration(item) ?? 0, buffered: 0 }))
     const start = (url: string) => {
@@ -469,9 +479,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const cur = Q.currentItem(queueRef.current)
         if (!cur) return
         const d = engine.duration
-        if (cur.kind === 'remote' && isLongForm(cur.song, d) && now - lastPositionSaveRef.current > PERSIST_TIME_EVERY_MS) {
+        const posKey = now - lastPositionSaveRef.current > PERSIST_TIME_EVERY_MS ? longFormKey(cur, d) : null
+        if (posKey) {
           lastPositionSaveRef.current = now
-          savePosition(cur.song.videoId, time, d)
+          savePosition(posKey, time, d)
         }
         // Tiempo escuchado (sin contar saltos) para scrobbling e historial
         const ses = sessionRef.current
@@ -538,9 +549,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlayback((p) => ({ ...p, isPlaying: false }))
         persist(engine.currentTime)
         const cur = Q.currentItem(queueRef.current)
-        if (cur?.kind === 'remote' && isLongForm(cur.song, engine.duration)) {
-          savePosition(cur.song.videoId, engine.currentTime, engine.duration, true)
-        }
+        const posKey = cur ? longFormKey(cur, engine.duration) : null
+        if (posKey) savePosition(posKey, engine.currentTime, engine.duration, true)
         pushServerState()
       }),
       engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
@@ -573,7 +583,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const url = itemUrl(nextItem)
         if (!engine.isPreloaded(url)) return
         const cur = Q.currentItem(q)
-        if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
+        const curKey = cur ? longFormKey(cur, engine.duration) : null
+        if (curKey) markPlayed(curKey, engine.duration)
         if (engine.crossfadeToPreloaded()) {
           commit(nextState)
           loadedUidRef.current = nextItem.uid
@@ -596,7 +607,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('ended', () => {
         const cur = Q.currentItem(queueRef.current)
-        if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
+        const curKey = cur ? longFormKey(cur, engine.duration) : null
+        if (curKey) markPlayed(curKey, engine.duration)
         if (sleepRef.current.mode === 'end') {
           setSleepTimerState({ mode: 'off' })
           setPlayback((p) => ({ ...p, isPlaying: false }))

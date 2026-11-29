@@ -1097,8 +1097,17 @@ export async function getExplore(): Promise<ExploreData> {
   return (await api.get<ExploreData>('/api/explore')).data
 }
 
-export async function getMoodPlaylists(params: string): Promise<PlaylistSummary[]> {
-  return (await api.get<{ playlists: PlaylistSummary[] }>(`/api/explore/mood/${encodeURIComponent(params)}`)).data.playlists
+export type MoodSection =
+  | { title: string; kind: 'songs'; items: Song[] }
+  | { title: string; kind: 'playlists'; items: PlaylistSummary[] }
+  | { title: string; kind: 'albums'; items: Release[] }
+  | { title: string; kind: 'artists'; items: ArtistSummary[] }
+
+/** Secciones de un estado de ánimo o género (servidores antiguos: solo playlists, en una sección). */
+export async function getMoodPage(params: string): Promise<MoodSection[]> {
+  const d = (await api.get<{ playlists: PlaylistSummary[]; sections?: MoodSection[] }>(`/api/explore/mood/${encodeURIComponent(params)}`)).data
+  if (d.sections) return d.sections.filter((s) => s.items.length > 0)
+  return d.playlists.length ? [{ title: '', kind: 'playlists', items: d.playlists }] : []
 }
 
 export async function getCharts(country?: string): Promise<ChartsData> {

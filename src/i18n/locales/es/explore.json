@@ -17,5 +17,8 @@
   "moods": "Estados de ánimo",
   "genres": "Géneros",
   "newVideos": "Vídeos nuevos",
-  "noPlaylists": "Sin playlists"
+  "noPlaylists": "Sin playlists",
+  "playAll": "Reproducir",
+  "seeAll": "Ver todo ({{count}})",
+  "showLess": "Ver menos"
 }
