@@ -448,6 +448,7 @@ dialog.modal[open]::backdrop { opacity: 1; }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-slide-in { from { opacity: 0; translate: 0 14px; } }
 @keyframes spin { to { rotate: 360deg; } }
+@keyframes indeterminate { from { translate: -100% 0; } to { translate: 300% 0; } }
 @keyframes drift {
   0% { transform: translate3d(-4%, -2%, 0) scale(1.15) rotate(0deg); }
   50% { transform: translate3d(4%, 3%, 0) scale(1.25) rotate(8deg); }

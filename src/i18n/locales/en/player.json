@@ -112,7 +112,9 @@
   },
   "errors": {
     "playback": "Error playing the audio",
-    "rate": "Couldn't rate the song"
+    "rate": "Couldn't rate the song",
+    "playbackReason": "Couldn't play it: {{reason}}",
+    "diagnose": "See why"
   },
   "toast": {
     "skippedSegment": "Skipped a non-music section ({{seconds}} s)"

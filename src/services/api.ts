@@ -100,7 +100,7 @@ export interface HealthInfo {
 }
 
 /** Funciones opcionales del servidor que anuncia /api/health (contrato v1.3.0). */
-export type Feature = 'connect' | 'party' | 'import' | 'feeds' | 'recognize' | 'stats' | 'status' | 'backups' | 'passkeys'
+export type Feature = 'connect' | 'party' | 'import' | 'feeds' | 'recognize' | 'stats' | 'status' | 'backups' | 'passkeys' | 'activity'
 
 
 export async function getHealth(): Promise<HealthInfo> {
@@ -769,6 +769,7 @@ export function getErrorMessage(e: unknown, fallback: string = i18n.t('common:er
   if (axios.isAxiosError(e)) {
     const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail
     if (typeof detail === 'string') return detail
+    if (detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string') return (detail as { message: string }).message
     if (e.response?.status === 401) return i18n.t('common:errors.unauthorized')
     if (e.response?.status === 403) return i18n.t('common:errors.forbidden')
     if (!e.response) return i18n.t('common:errors.network')

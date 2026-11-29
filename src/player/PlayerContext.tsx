@@ -18,6 +18,7 @@ import i18n from '../i18n'
 import { onAudioOutputDisconnected } from '../native/audioRoute'
 import { isNativeApp } from '../native/platform'
 import { knownPlayableUrl, playableUrl } from '../features/offline/nativeOffline'
+import { getVideoActivity, reasonText } from '../features/activity/activity'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -544,7 +545,22 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
       engine.on('ready', () => setPlayback((p) => ({ ...p, isLoading: false }))),
-      engine.on('error', () => setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))),
+      engine.on('error', () => {
+        setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))
+        // Preguntar al servidor por qué (el último fallo de yt-dlp de ese vídeo)
+        const cur = Q.currentItem(queueRef.current)
+        const videoId = cur?.kind === 'remote' ? cur.song.videoId : null
+        if (!videoId) return
+        getVideoActivity(videoId)
+          .then((a) => {
+            if (!a.lastFailure || Q.currentItem(queueRef.current)?.uid !== cur?.uid) return
+            const error = i18n.t('player:errors.playbackReason', { reason: reasonText(a.lastFailure.reason) })
+            setPlayback((p) => (p.error ? { ...p, error } : p))
+          })
+          .catch(() => {
+            // servidor antiguo o sin conexión: se queda el mensaje genérico
+          })
+      }),
       engine.on('nearend', () => {
         // Crossfade: empezar la siguiente antes de que acabe la actual
         const s = settingsRef.current
