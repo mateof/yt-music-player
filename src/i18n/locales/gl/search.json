@@ -29,5 +29,8 @@
   "noSongs": "Non hai cancións",
   "recentSearches": "Buscas recentes",
   "clear": "Borrar",
-  "browseMoods": "Explorar por estado de ánimo e xénero"
+  "browseMoods": "Explorar por estado de ánimo e xénero",
+  "seeAll": "Ver todo",
+  "loadMore": "Cargar máis",
+  "loadMoreFailed": "Non se puideron cargar máis resultados."
 }

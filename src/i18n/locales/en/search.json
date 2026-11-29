@@ -29,5 +29,8 @@
   "noSongs": "No songs",
   "recentSearches": "Recent searches",
   "clear": "Clear",
-  "browseMoods": "Browse by mood and genre"
+  "browseMoods": "Browse by mood and genre",
+  "seeAll": "See all",
+  "loadMore": "Load more",
+  "loadMoreFailed": "Couldn't load more results."
 }
