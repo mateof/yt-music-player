@@ -1,11 +1,13 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import axios from 'axios'
 import { useSearchParams } from 'react-router-dom'
 import { Play, Search as SearchIcon, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { SearchAll, SearchItem, getExplore, hiResThumb, normalizePlaylistId, searchAll } from '../services/api'
+import type { TFunction } from 'i18next'
+import { SearchAll, SearchCategory, SearchItem, Song, getErrorMessage, getExplore, hiResThumb, normalizePlaylistId, searchAll, searchCategory } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
 import { useAsync } from '../ui/useAsync'
-import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonRows } from '../ui/primitives'
+import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonRows, Spinner } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { CardGrid, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
 import { SearchBox } from '../components/shell/SearchBox'
@@ -81,7 +83,33 @@ function TopResult({ item, data }: { item: SearchItem; data: SearchAll }) {
   )
 }
 
-function Results({ q, filter }: { q: string; filter: FilterId }) {
+type CardItem = SearchAll['albums'][number] | SearchAll['artists'][number] | SearchAll['playlists'][number] | SearchAll['podcasts'][number]
+type T = TFunction<'search'>
+
+function cardFor(kind: 'albums' | 'artists' | 'playlists' | 'podcasts', item: CardItem, t: T): JSX.Element {
+  if (kind === 'albums') {
+    const a = item as SearchAll['albums'][number]
+    return <MediaCard key={a.albumId} to={`/album/${encodeURIComponent(a.albumId)}`} title={a.title} subtitle={[a.type, a.year, a.artist].filter(Boolean).join(' · ')} image={hiResThumb(a.thumbnail, 300)} />
+  }
+  if (kind === 'artists') {
+    const a = item as SearchAll['artists'][number]
+    return <MediaCard key={a.artistId} round to={`/artist/${encodeURIComponent(a.artistId)}`} title={a.name} subtitle={a.subscribers ? t('subscribers', { value: a.subscribers }) : t('type.artist')} image={hiResThumb(a.thumbnail, 300)} />
+  }
+  if (kind === 'playlists') {
+    const p = item as SearchAll['playlists'][number]
+    return <MediaCard key={p.playlistId} to={`/playlist/${encodeURIComponent(normalizePlaylistId(p.playlistId))}`} title={p.title} subtitle={[p.author, p.itemCount ? t('songsCount', { value: p.itemCount }) : null].filter(Boolean).join(' · ')} image={hiResThumb(p.thumbnail, 300)} />
+  }
+  const p = item as SearchAll['podcasts'][number]
+  return <MediaCard key={p.podcastId} to={`/podcast/${encodeURIComponent(p.podcastId)}`} title={p.title} subtitle={p.author ?? t('type.podcast')} image={hiResThumb(p.thumbnail, 300)} />
+}
+
+function SeeAll({ onClick }: { onClick: () => void }) {
+  const { t } = useTranslation('search')
+  return <button type="button" className="btn btn-ghost btn-sm" onClick={onClick}>{t('seeAll')}</button>
+}
+
+/** Pestaña «Todo»: un poco de cada categoría, con «Ver todo» para abrir la categoría completa. */
+function Results({ q, onFilter }: { q: string; onFilter: (id: FilterId) => void }) {
   const { t } = useTranslation('search')
   const res = useAsync(() => searchAll(q), [q])
   if (res.loading) return <div className="space-y-8"><SkeletonRows count={5} /><SkeletonCards count={5} /></div>
@@ -91,20 +119,18 @@ function Results({ q, filter }: { q: string; filter: FilterId }) {
   const empty = !d.top && !d.songs.length && !d.albums.length && !d.artists.length && !d.playlists.length && !d.videos.length && !d.podcasts.length && !d.episodes.length
   if (empty) return <EmptyState icon={<SearchIcon />} title={t('noResults', { q })}>{t('tryOther')}</EmptyState>
 
-  const show = (id: FilterId) => filter === 'all' || filter === id
-  const limit = (n: number) => (filter === 'all' ? n : 999)
-
-  const albums = d.albums.slice(0, limit(10)).map((a) => <MediaCard key={a.albumId} to={`/album/${encodeURIComponent(a.albumId)}`} title={a.title} subtitle={[a.type, a.year, a.artist].filter(Boolean).join(' · ')} image={hiResThumb(a.thumbnail, 300)} />)
-  const artists = d.artists.slice(0, limit(10)).map((a) => <MediaCard key={a.artistId} round to={`/artist/${encodeURIComponent(a.artistId)}`} title={a.name} subtitle={a.subscribers ? t('subscribers', { value: a.subscribers }) : t('type.artist')} image={hiResThumb(a.thumbnail, 300)} />)
-  const playlists = d.playlists.slice(0, limit(10)).map((p) => <MediaCard key={p.playlistId} to={`/playlist/${encodeURIComponent(normalizePlaylistId(p.playlistId))}`} title={p.title} subtitle={[p.author, p.itemCount ? t('songsCount', { value: p.itemCount }) : null].filter(Boolean).join(' · ')} image={hiResThumb(p.thumbnail, 300)} />)
-  const podcasts = d.podcasts.slice(0, limit(10)).map((p) => <MediaCard key={p.podcastId} to={`/podcast/${encodeURIComponent(p.podcastId)}`} title={p.title} subtitle={p.author ?? t('type.podcast')} image={hiResThumb(p.thumbnail, 300)} />)
-  const asGrid = (items: JSX.Element[]) => filter === 'all'
-    ? <CardRow label={t('results')}>{items.map((el, i) => <CardRowItem key={el.key} index={i}>{el}</CardRowItem>)}</CardRow>
-    : <CardGrid>{items}</CardGrid>
+  const row = (kind: 'albums' | 'artists' | 'playlists' | 'podcasts') => d[kind].length > 0 && (
+    <Section title={t(`filter.${kind}`)} action={<SeeAll onClick={() => onFilter(kind)} />}>
+      <CardRow label={t('results')}>{(d[kind] as CardItem[]).slice(0, 10).map((item, i) => {
+        const el = cardFor(kind, item, t)
+        return <CardRowItem key={el.key} index={i}>{el}</CardRowItem>
+      })}</CardRow>
+    </Section>
+  )
 
   return (
     <div>
-      {filter === 'all' && (d.top || d.songs.length > 0) && (
+      {(d.top || d.songs.length > 0) && (
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] gap-6 mb-10 items-start">
           {d.top && (
             <section aria-labelledby="top-result" className="min-w-0">
@@ -114,31 +140,124 @@ function Results({ q, filter }: { q: string; filter: FilterId }) {
           )}
           {d.songs.length > 0 && (
             <section aria-labelledby="songs-h" className="min-w-0">
-              <h2 id="songs-h" className="section-title mb-4">{t('filter.songs')}</h2>
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <h2 id="songs-h" className="section-title">{t('filter.songs')}</h2>
+                <SeeAll onClick={() => onFilter('songs')} />
+              </div>
               <SongList songs={d.songs.slice(0, 5)} contextLabel={t('filter.songs')} />
             </section>
           )}
         </div>
       )}
-      {filter === 'songs' && <SongList songs={d.songs} showAlbum contextLabel={t('filter.songs')} />}
-      {show('artists') && artists.length > 0 && <Section title={t('filter.artists')}>{asGrid(artists)}</Section>}
-      {show('albums') && albums.length > 0 && <Section title={t('filter.albums')}>{asGrid(albums)}</Section>}
-      {show('playlists') && playlists.length > 0 && <Section title={t('filter.playlists')}>{asGrid(playlists)}</Section>}
-      {show('videos') && d.videos.length > 0 && (
-        <Section title={t('filter.videos')}>
-          <SongList songs={d.videos.slice(0, limit(6))} contextLabel={t('filter.videos')} />
+      {row('artists')}
+      {row('albums')}
+      {row('playlists')}
+      {d.videos.length > 0 && (
+        <Section title={t('filter.videos')} action={<SeeAll onClick={() => onFilter('videos')} />}>
+          <SongList songs={d.videos.slice(0, 6)} contextLabel={t('filter.videos')} />
         </Section>
       )}
-      {show('podcasts') && podcasts.length > 0 && <Section title={t('filter.podcasts')}>{asGrid(podcasts)}</Section>}
-      {show('episodes') && d.episodes.length > 0 && (
-        <Section title={t('filter.episodes')}>
-          <SongList songs={d.episodes.slice(0, limit(6))} contextLabel={t('filter.episodes')} />
+      {row('podcasts')}
+      {d.episodes.length > 0 && (
+        <Section title={t('filter.episodes')} action={<SeeAll onClick={() => onFilter('episodes')} />}>
+          <SongList songs={d.episodes.slice(0, 6)} contextLabel={t('filter.episodes')} />
         </Section>
       )}
-      {filter !== 'all' && filter !== 'songs' && ({ videos: d.videos, albums, artists, playlists, podcasts, episodes: d.episodes } as Record<string, unknown[]>)[filter]?.length === 0 && (
-        <EmptyState icon={<SearchIcon />} title={t('nothingInCategory')} />
-      )}
-      {filter === 'songs' && d.songs.length === 0 && <EmptyState icon={<SearchIcon />} title={t('noSongs')} />}
+    </div>
+  )
+}
+
+function itemKey(item: object): string {
+  const o = item as Record<string, unknown>
+  return String(o.videoId ?? o.playlistId ?? o.albumId ?? o.artistId ?? o.podcastId ?? JSON.stringify(o))
+}
+
+/** Una categoría completa con scroll infinito (de 20 en 20). */
+function CategoryResults({ q, category }: { q: string; category: SearchCategory }) {
+  const { t } = useTranslation('search')
+  const [items, setItems] = useState<object[]>([])
+  const [next, setNext] = useState<number | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const sentinel = useRef<HTMLDivElement>(null)
+  const gen = useRef(0)
+
+  const load = useCallback(async () => {
+    const g = ++gen.current
+    setLoading(true)
+    setError(null)
+    setItems([])
+    setNext(null)
+    setFailed(false)
+    try {
+      const r = await searchCategory(q, category, 0)
+      if (g !== gen.current) return
+      setItems(r.results)
+      setNext(r.hasMore ? r.nextOffset : null)
+    } catch (e) {
+      if (g !== gen.current) return
+      if (axios.isAxiosError(e) && e.response?.status === 404) {
+        // Servidor anterior a 1.4.2: lo que trae la búsqueda general
+        try {
+          const d = await searchAll(q)
+          if (g === gen.current) setItems(d[category])
+        } catch (e2) {
+          if (g === gen.current) setError(getErrorMessage(e2))
+        }
+      } else {
+        setError(getErrorMessage(e))
+      }
+    } finally {
+      if (g === gen.current) setLoading(false)
+    }
+  }, [q, category])
+
+  useEffect(() => { void load() }, [load])
+
+  const loadMore = async () => {
+    if (next === null || loadingMore) return
+    const g = gen.current
+    setLoadingMore(true)
+    setFailed(false)
+    try {
+      const r = await searchCategory(q, category, next)
+      if (g !== gen.current) return
+      setItems((prev) => {
+        const seen = new Set(prev.map(itemKey))
+        return [...prev, ...r.results.filter((x) => !seen.has(itemKey(x)))]
+      })
+      setNext(r.hasMore ? r.nextOffset : null)
+    } catch {
+      if (g === gen.current) setFailed(true) // sin reintento automático: queda el botón
+    } finally {
+      if (g === gen.current) setLoadingMore(false)
+    }
+  }
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || next === null || failed || loading) return
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) void loadMore() }, { rootMargin: '600px' })
+    io.observe(el)
+    return () => io.disconnect()
+  })
+
+  if (loading) return category === 'songs' || category === 'videos' || category === 'episodes' ? <SkeletonRows count={8} /> : <SkeletonCards count={10} />
+  if (error) return <ErrorBox onRetry={load}>{error}</ErrorBox>
+  if (items.length === 0) return <EmptyState icon={<SearchIcon />} title={category === 'songs' ? t('noSongs') : t('nothingInCategory')} />
+
+  return (
+    <div>
+      {category === 'songs' || category === 'videos' || category === 'episodes'
+        ? <SongList songs={items as Song[]} showAlbum={category === 'songs'} contextLabel={t(`filter.${category}`)} />
+        : <CardGrid>{(items as CardItem[]).map((item) => cardFor(category, item, t))}</CardGrid>}
+      <div ref={sentinel} className="flex flex-col items-center gap-2 py-6">
+        {loadingMore && <Spinner />}
+        {failed && <p className="text-sm text-danger" role="alert">{t('loadMoreFailed')}</p>}
+        {next !== null && !loadingMore && <button type="button" className="btn btn-secondary" onClick={() => void loadMore()}>{t('loadMore')}</button>}
+      </div>
     </div>
   )
 }
@@ -175,7 +294,7 @@ export function SearchView() {
               <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{t(`filter.${f.id}`)}</button>
             ))}
           </div>
-          <Results q={q} filter={filter} />
+          {filter === 'all' ? <Results q={q} onFilter={setFilter} /> : <CategoryResults key={`${q}|${filter}`} q={q} category={filter} />}
         </>
       ) : (
         <>

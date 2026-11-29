@@ -1125,6 +1125,19 @@ export async function searchAll(q: string, signal?: AbortSignal): Promise<Search
   return (await api.get<SearchAll>('/api/search/all', { params: { q }, signal })).data
 }
 
+export type SearchCategory = Exclude<keyof SearchAll, 'top'>
+
+export interface SearchPage<K extends SearchCategory> {
+  results: SearchAll[K]
+  nextOffset: number | null
+  hasMore: boolean
+}
+
+/** Una categoría de la búsqueda paginada de 20 en 20 (servidor 1.4.2). */
+export async function searchCategory<K extends SearchCategory>(q: string, category: K, offset = 0): Promise<SearchPage<K>> {
+  return (await api.get<SearchPage<K>>(`/api/search/category/${category}`, { params: { q, offset }, timeout: 30_000 })).data
+}
+
 export async function getSearchSuggestions(q: string, signal?: AbortSignal): Promise<string[]> {
   return (await api.get<{ suggestions: string[] }>('/api/search/suggestions', { params: { q }, signal })).data.suggestions
 }
