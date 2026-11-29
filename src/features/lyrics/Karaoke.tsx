@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Minimize2, MicVocal, Pause, Play } from 'lucide-react'
 import { LyricsLine, getLyrics } from '../../services/api'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { Spinner } from '../../ui/primitives'
 
@@ -57,10 +57,11 @@ export function Karaoke({ videoId, onClose }: { videoId: string; onClose: () => 
   useEffect(() => () => setVocal(false), [setVocal])
 
   // Tiempo interpolado entre eventos timeupdate (≈4 por segundo) para un relleno suave
-  const timeRef = useRef({ t: p.playback.currentTime, at: performance.now(), playing: p.playback.isPlaying, rate: p.playbackRate })
-  timeRef.current = { t: p.playback.currentTime, at: performance.now(), playing: p.playback.isPlaying, rate: p.playbackRate }
+  const { currentTime } = usePlayerTime()
+  const timeRef = useRef({ t: currentTime, at: performance.now(), playing: p.playback.isPlaying, rate: p.playbackRate })
+  timeRef.current = { t: currentTime, at: performance.now(), playing: p.playback.isPlaying, rate: p.playbackRate }
 
-  const nowMs = p.playback.currentTime * 1000
+  const nowMs = currentTime * 1000
   const activeIdx = useMemo(() => {
     if (!lines) return -1
     let idx = -1

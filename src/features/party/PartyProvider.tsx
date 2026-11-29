@@ -1,7 +1,7 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApp } from '../../context/AppContext'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import { getErrorMessage } from '../../services/api'
 import {
   CreatePartyInput, Party, createParty, endParty, getMyParty, nextPartyTrack, partyItemToSong, removePartyItem,
@@ -81,6 +81,9 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   }, [autoplay, party, setAutoplayBlocked])
   const playerRef = useRef(player)
   playerRef.current = player
+  const time = usePlayerTime()
+  const timeRef = useRef(time)
+  timeRef.current = time
   const inflightRef = useRef(false)
   /** uid del elemento de la cola para el que ya se pidió la siguiente (una vez por canción). */
   const requestedForRef = useRef<string | null>(null)
@@ -134,7 +137,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
       if (mode === 'start' || !pl.current) {
         pl.playSongs([song], 0)
       } else {
-        const ended = !pl.playback.isPlaying && pl.playback.currentTime === 0 && playedUidRef.current === pl.current.uid
+        const ended = !pl.playback.isPlaying && timeRef.current.currentTime === 0 && playedUidRef.current === pl.current.uid
         pl.addSongsToQueue([song])
         // Si la anterior ya terminó, el reproductor está parado: saltar a la nueva
         if (ended) pl.next()
@@ -158,7 +161,8 @@ export function PartyProvider({ children }: { children: ReactNode }) {
     // Aún quedan canciones detrás en la cola local (no contar "repetir todo")
     if (pl.queue.pos < pl.queue.items.length - 1) return false
     if (requestedForRef.current === cur.uid) return false
-    const { currentTime, duration, isPlaying, isLoading } = pl.playback
+    const { duration, isPlaying, isLoading } = pl.playback
+    const { currentTime } = timeRef.current
     const remaining = duration > 0 ? duration - currentTime : Infinity
     const ended = !isPlaying && !isLoading && playedUidRef.current === cur.uid && currentTime === 0
     return remaining <= LEAD_SECONDS || ended
@@ -181,7 +185,7 @@ export function PartyProvider({ children }: { children: ReactNode }) {
   }, [isPlaying, currentUid])
 
   // Comprobar el auto-avance al ritmo del progreso de la canción
-  const remainingBucket = player.playback.duration > 0 ? Math.floor(player.playback.duration - player.playback.currentTime) : -1
+  const remainingBucket = player.playback.duration > 0 ? Math.floor(player.playback.duration - time.currentTime) : -1
   useEffect(() => {
     if (!autoplay) return
     tryAdvance()

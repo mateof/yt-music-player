@@ -3,7 +3,7 @@ import {
   Cast, Heart, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import { getErrorMessage, rateSong, formatTime } from '../../services/api'
 import { useApp } from '../../context/AppContext'
 import { Menu, MenuItem, MenuSeparator, Slider, Spinner } from '../../ui/primitives'
@@ -67,7 +67,7 @@ export function TransportControls({ size = 'md', showShuffleRepeat = true }: { s
 export function ProgressBar({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation('player')
   const p = usePlayer()
-  const { currentTime } = p.playback
+  const { currentTime, buffered } = usePlayerTime()
   // Antes de cargar el audio, usar la duración conocida de la canción para mostrar el total
   const known = p.current?.kind === 'remote' ? p.current.song.durationSeconds : p.current?.track.durationSeconds
   const duration = p.playback.duration > 0 ? p.playback.duration : known || 0
@@ -88,7 +88,7 @@ export function ProgressBar({ compact = false }: { compact?: boolean }) {
         max={max || 1}
         step={0.1}
         value={value}
-        buffered={max ? p.playback.buffered : undefined}
+        buffered={max ? buffered : undefined}
         onChange={setDragValue}
         onPointerUp={commitSeek}
         onKeyUp={commitSeek}

@@ -10,7 +10,7 @@ import { useJobs } from '../../context/JobsContext'
 import { usePlayer } from '../../player/PlayerContext'
 import { THEMES, useTheme } from '../../theme/theme'
 import { Feature, isMixedContent, timeAgo } from '../../services/api'
-import { TLink, useBack, useBackHandler, useScrollRestoration, useSystemBack } from '../../ui/navigation'
+import { TLink, useBack, useBackHandler, useRouteEnterAnimation, useScrollRestoration, useSystemBack } from '../../ui/navigation'
 import { Menu, MenuItem, MenuSeparator } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
 import { usePwaInstall } from '../../pwa/install'
@@ -315,6 +315,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   // Arriba al entrar en una pantalla; donde estaba al volver atrás
   useScrollRestoration()
+  useRouteEnterAnimation()
   // Botón Atrás del sistema en la app Android
   useSystemBack()
 

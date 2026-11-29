@@ -6,7 +6,7 @@ import {
 } from '../services/api'
 import * as Q from './queue'
 import { QueueItem, QueueState, RepeatMode } from './queue'
-import { clearPosition, getSavedPosition, isLongForm, savePosition, syncPositionsFromServer } from './positions'
+import { getSavedPosition, isLongForm, isLongTrack, localTrackKey, markPlayed, savePosition, syncPositionsFromServer } from './positions'
 import { AudioEngine, CastState } from './audioEngine'
 import { getAudioSettings, normalizationGain, useAudioSettings } from './audioSettings'
 import { toast } from '../ui/toast'
@@ -39,6 +39,14 @@ export interface PlaybackState {
   volume: number
   muted: boolean
   error: string | null
+}
+
+/** Estado de reproducción sin lo que cambia varias veces por segundo (eso va en usePlayerTime). */
+export type PlaybackInfo = Omit<PlaybackState, 'currentTime' | 'buffered'>
+
+export interface PlayerTime {
+  currentTime: number
+  buffered: number
 }
 
 interface PersistedState {
@@ -84,6 +92,8 @@ function networkUrl(item: QueueItem): string {
 
 /** App Android (sin service worker): lo guardado sin conexión se reproduce desde la caché. */
 const NATIVE = isNativeApp()
+/** Segundos antes del final en los que se vuelve a preparar la siguiente (YouTube puede tardar hasta ~30 s). */
+const NEXT_RECHECK_SECONDS = 45
 
 /** URL que se da al motor; en Android, la copia sin conexión si ya se resolvió. */
 function itemUrl(item: QueueItem): string {
@@ -97,6 +107,16 @@ function resolveItemUrl(item: QueueItem): Promise<string> {
 
 function itemDuration(item: QueueItem): number | null {
   return item.kind === 'remote' ? item.song.durationSeconds || null : item.track.durationSeconds ?? null
+}
+
+/** Clave para guardar la posición (episodios, vídeos y archivos largos) o null si es corto. */
+function longFormKey(item: QueueItem, duration?: number): string | null {
+  if (item.kind === 'remote') return isLongForm(item.song, duration) ? item.song.videoId : null
+  return isLongTrack(item.track, duration) ? localTrackKey(item.playlist, item.track) : null
+}
+
+function positionKey(item: QueueItem): string {
+  return item.kind === 'remote' ? item.song.videoId : localTrackKey(item.playlist, item.track)
 }
 
 function trimQueue(q: QueueState): QueueState {
@@ -118,7 +138,7 @@ export interface PlayerApi {
   current: QueueItem | null
   currentSong: Song | null
   currentLocal: { playlist: string; track: LocalTrack } | null
-  playback: PlaybackState
+  playback: PlaybackInfo
   hasNext: boolean
   hasPrevious: boolean
   sleepTimer: SleepTimer
@@ -166,11 +186,18 @@ export interface PlayerApi {
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
+// Aparte, para que las listas y los botones no se vuelvan a pintar con cada avance del tiempo
+const PlayerTimeContext = createContext<PlayerTime>({ currentTime: 0, buffered: 0 })
 
 export function usePlayer(): PlayerApi {
   const ctx = useContext(PlayerContext)
   if (!ctx) throw new Error('usePlayer must be used inside <PlayerProvider>')
   return ctx
+}
+
+/** Posición y búfer actuales (cambian varias veces por segundo: úsalo solo donde se pinten). */
+export function usePlayerTime(): PlayerTime {
+  return useContext(PlayerTimeContext)
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -192,6 +219,8 @@ interface TrackSession {
   historySent: boolean
   startedAt: number
   segments: Segment[]
+  /** Ya se ha vuelto a pedir la siguiente cerca del final */
+  nextRechecked?: boolean
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -357,7 +386,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const load = useCallback((item: QueueItem | null, autoplay: boolean, resumeAt?: number | null) => {
     if (!item) return
     loadedUidRef.current = item.uid
-    const saved = item.kind === 'remote' ? getSavedPosition(item.song.videoId) : null
+    const saved = getSavedPosition(positionKey(item))
     pendingSeekRef.current = resumeAt ?? saved ?? null
     setPlayback((p) => ({ ...p, isLoading: true, error: null, currentTime: pendingSeekRef.current ?? 0, duration: itemDuration(item) ?? 0, buffered: 0 }))
     const start = (url: string) => {
@@ -469,9 +498,10 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const cur = Q.currentItem(queueRef.current)
         if (!cur) return
         const d = engine.duration
-        if (cur.kind === 'remote' && isLongForm(cur.song, d) && now - lastPositionSaveRef.current > PERSIST_TIME_EVERY_MS) {
+        const posKey = now - lastPositionSaveRef.current > PERSIST_TIME_EVERY_MS ? longFormKey(cur, d) : null
+        if (posKey) {
           lastPositionSaveRef.current = now
-          savePosition(cur.song.videoId, time, d)
+          savePosition(posKey, time, d)
         }
         // Tiempo escuchado (sin contar saltos) para scrobbling e historial
         const ses = sessionRef.current
@@ -480,6 +510,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           if (delta > 0 && delta < 2.5) ses.listened += delta
           ses.lastTime = time
           const dur = isFinite(d) && d > 0 ? d : itemDuration(cur) ?? 0
+          // La siguiente se pide al empezar esta; cerca del final se vuelve a pedir por si el
+          // servidor estaba ocupado o la cola ha cambiado (si ya está lista, no cuesta nada).
+          if (!ses.nextRechecked && dur > 0 && dur - time <= NEXT_RECHECK_SECONDS && ses.listened > 5) {
+            ses.nextRechecked = true
+            prepareNext()
+          }
           if (!ses.historySent && (ses.listened >= 30 || (dur > 0 && ses.listened >= dur * 0.5))) {
             ses.historySent = true
             if (settingsRef.current.syncServer) {
@@ -538,9 +574,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         setPlayback((p) => ({ ...p, isPlaying: false }))
         persist(engine.currentTime)
         const cur = Q.currentItem(queueRef.current)
-        if (cur?.kind === 'remote' && isLongForm(cur.song, engine.duration)) {
-          savePosition(cur.song.videoId, engine.currentTime, engine.duration, true)
-        }
+        const posKey = cur ? longFormKey(cur, engine.duration) : null
+        if (posKey) savePosition(posKey, engine.currentTime, engine.duration, true)
         pushServerState()
       }),
       engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
@@ -573,7 +608,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         const url = itemUrl(nextItem)
         if (!engine.isPreloaded(url)) return
         const cur = Q.currentItem(q)
-        if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
+        const curKey = cur ? longFormKey(cur, engine.duration) : null
+        if (curKey) markPlayed(curKey, engine.duration)
         if (engine.crossfadeToPreloaded()) {
           commit(nextState)
           loadedUidRef.current = nextItem.uid
@@ -596,7 +632,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('ended', () => {
         const cur = Q.currentItem(queueRef.current)
-        if (cur?.kind === 'remote') clearPosition(cur.song.videoId)
+        const curKey = cur ? longFormKey(cur, engine.duration) : null
+        if (curKey) markPlayed(curKey, engine.duration)
         if (sleepRef.current.mode === 'end') {
           setSleepTimerState({ mode: 'off' })
           setPlayback((p) => ({ ...p, isPlaying: false }))
@@ -989,20 +1026,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [engine, setVolume, toggleMute])
 
-  const value: PlayerApi = {
+  const { isPlaying, isLoading, duration, volume, muted, error } = playback
+  const playbackInfo = useMemo<PlaybackInfo>(
+    () => ({ isPlaying, isLoading, duration, volume, muted, error }),
+    [isPlaying, isLoading, duration, volume, muted, error],
+  )
+  const time = useMemo<PlayerTime>(() => ({ currentTime: playback.currentTime, buffered: playback.buffered }), [playback.currentTime, playback.buffered])
+  const pastStart = playback.currentTime > 3
+  const analyser = useCallback(() => engine.analyser, [engine])
+
+  const value = useMemo<PlayerApi>(() => ({
     queue,
     current,
     currentSong,
     currentLocal,
-    playback,
+    playback: playbackInfo,
     hasNext: Q.hasNext(queue),
-    hasPrevious: Q.hasPrevious(queue) || playback.currentTime > 3,
+    hasPrevious: Q.hasPrevious(queue) || pastStart,
     sleepTimer,
     ratings,
     castState,
     castSupported: engine.castSupported,
     resumeOffer,
-    analyser: () => engine.analyser,
+    analyser,
     playSongs,
     playLocalTracks,
     playNextSongs,
@@ -1033,9 +1079,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     canProcessAudio: settings.processing,
     vocalReduction,
     setVocalReduction,
-  }
+  }), [
+    queue, current, currentSong, currentLocal, playbackInfo, pastStart, sleepTimer, ratings, castState, engine.castSupported,
+    resumeOffer, analyser, playSongs, playLocalTracks, playNextSongs, addSongsToQueue, startRadio, togglePlay, seek, setVolume,
+    toggleMute, next, previous, toggleShuffle, cycleRepeat, jumpTo, removeAt, move, clearUpcoming, stop, setSleepTimer,
+    setRating, isCurrentSong, isCurrentLocal, promptCast, playbackRate, setPlaybackRate, setAutoplayBlocked, silenceSaved,
+    settings.processing, vocalReduction, setVocalReduction,
+  ])
 
-  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
+  return (
+    <PlayerContext.Provider value={value}>
+      <PlayerTimeContext.Provider value={time}>{children}</PlayerTimeContext.Provider>
+    </PlayerContext.Provider>
+  )
 }
 
 export type { QueueItem, RepeatMode }

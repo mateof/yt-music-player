@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useId, useRef, useState, ImgHTMLAttributes, InputHTMLAttributes, forwardRef, CSSProperties } from 'react'
+import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState, ImgHTMLAttributes, InputHTMLAttributes, forwardRef, CSSProperties } from 'react'
 import { Music2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useSwipe } from './useSwipe'
@@ -105,10 +105,37 @@ interface MenuProps {
   triggerClassName?: string
 }
 
+const ANCHOR_CSS = typeof CSS !== 'undefined' && CSS.supports?.('position-area: block-end')
+
+/**
+ * Coloca el menú junto a su botón cuando el navegador no tiene posicionamiento por ancla
+ * (Firefox, Safari y WebView antiguos): debajo y alineado a la derecha del botón, encima si
+ * no cabe, y siempre dentro de la pantalla. Sin esto el menú se abría fuera de la vista.
+ */
+function placeMenu(menu: HTMLElement, trigger: HTMLElement): void {
+  const gap = 6
+  const pad = 8
+  const t = trigger.getBoundingClientRect()
+  const m = menu.getBoundingClientRect()
+  const vw = document.documentElement.clientWidth
+  const vh = window.innerHeight
+  let left = t.right - m.width
+  if (left < pad) left = Math.min(t.left, vw - m.width - pad)
+  left = Math.max(pad, Math.min(left, vw - m.width - pad))
+  let top = t.bottom + gap
+  if (top + m.height > vh - pad && t.top - gap - m.height >= pad) top = t.top - gap - m.height
+  top = Math.max(pad, Math.min(top, vh - m.height - pad))
+  menu.style.position = 'fixed'
+  menu.style.inset = 'auto'
+  menu.style.left = `${Math.round(left)}px`
+  menu.style.top = `${Math.round(top)}px`
+}
+
 /** Menú con el atributo popover: cierre al pulsar fuera, Esc y top layer nativos. */
 export function Menu({ trigger, label, children, className = '', triggerClassName = 'icon-btn' }: MenuProps) {
   const id = useId().replace(/:/g, '')
   const ref = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const close = () => ref.current?.hidePopover?.()
 
@@ -119,6 +146,17 @@ export function Menu({ trigger, label, children, className = '', triggerClassNam
     el.addEventListener('toggle', onToggle)
     return () => el.removeEventListener('toggle', onToggle)
   }, [])
+
+  // Sin anclaje CSS: colocar a mano al abrir (ya con el contenido pintado) y al redimensionar
+  useLayoutEffect(() => {
+    const el = ref.current
+    const btn = triggerRef.current
+    if (ANCHOR_CSS || !open || !el || !btn) return
+    const place = () => placeMenu(el, btn)
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [open])
 
   // Navegación con flechas entre elementos del menú
   const onKeyDown = (e: React.KeyboardEvent) => {
@@ -133,7 +171,7 @@ export function Menu({ trigger, label, children, className = '', triggerClassNam
 
   return (
     <>
-      <button type="button" popovertarget={id} className={triggerClassName} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open}>
+      <button ref={triggerRef} type="button" popovertarget={id} className={triggerClassName} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={open}>
         {trigger}
       </button>
       <div id={id} ref={ref} popover="auto" role="menu" aria-label={label} className={`menu ${className}`} onKeyDown={onKeyDown}>

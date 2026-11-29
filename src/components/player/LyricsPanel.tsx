@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Mic2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Lyrics, getLyrics } from '../../services/api'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import { EmptyState, Spinner } from '../../ui/primitives'
 import { LyricsToolbar, useLyricsTranslation } from '../../features/lyrics/LyricsTools'
 
@@ -31,7 +31,8 @@ export function LyricsPanel({ videoId, large = false }: { videoId: string; large
     }
   }, [videoId])
 
-  const timeMs = player.playback.currentTime * 1000
+  const { currentTime } = usePlayerTime()
+  const timeMs = currentTime * 1000
   const activeIdx = useMemo(() => {
     const synced = lyrics?.synced
     if (!synced) return -1

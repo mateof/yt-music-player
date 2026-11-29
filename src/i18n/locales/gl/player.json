@@ -122,5 +122,8 @@
   "device": {
     "generic": "Dispositivo",
     "browser": "Navegador"
-  }
+  },
+  "visualizer": "Visualizador de audio",
+  "visualizerOn": "Amosar o visualizador de audio",
+  "visualizerOff": "Agochar o visualizador de audio"
 }

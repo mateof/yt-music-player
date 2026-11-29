@@ -1,7 +1,7 @@
 import { ReactNode, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useApp } from '../../context/AppContext'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { QueueItem } from '../../player/queue'
 import { Song, formatTime } from '../../services/api'
@@ -138,6 +138,9 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   const clientRef = useRef<ConnectClient | null>(null)
   const playerRef = useRef(player)
   playerRef.current = player
+  const time = usePlayerTime()
+  const timeRef = useRef(time)
+  timeRef.current = time
   const devicesRef = useRef(devices)
   devicesRef.current = devices
   const activeRef = useRef(activeTarget)
@@ -179,7 +182,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
     curIdx = curIdx >= 0 ? curIdx - start : -1
     return {
       track: cur ? itemToTrack(cur) : null,
-      position: Math.max(0, Math.round((p.playback.currentTime || 0) * 10) / 10),
+      position: Math.max(0, Math.round((timeRef.current.currentTime || 0) * 10) / 10),
       duration: isFinite(p.playback.duration) ? Math.round(p.playback.duration || 0) : 0,
       paused: !p.playback.isPlaying,
       volume: p.playback.muted ? 0 : p.playback.volume,
@@ -354,12 +357,12 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const now = Date.now()
-    const ct = player.playback.currentTime
+    const ct = time.currentTime
     const prev = lastTimeRef.current
     const expected = prev.t + (player.playback.isPlaying ? (now - prev.at) / 1000 : 0)
     lastTimeRef.current = { t: ct, at: now }
     if (status === 'open' && Math.abs(ct - expected) > 2) pushState()
-  }, [player.playback.currentTime]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [time.currentTime]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (status !== 'open' || !player.playback.isPlaying) return

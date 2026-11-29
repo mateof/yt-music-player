@@ -9,7 +9,9 @@ import {
   removeSongOffline, saveSongOffline, triggerDownload, formatTime,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
-import { getProgress } from '../player/positions'
+import { isLongForm } from '../player/positions'
+import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
+import { useProgressiveCount } from '../ui/useProgressiveCount'
 import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
@@ -110,6 +112,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
             </MenuItem>
           )}
           <ListenLaterMenuItem song={song} close={close} />
+          {isLongForm(song) && <PlayedMenuItems id={song.videoId} duration={song.durationSeconds} close={close} />}
           {extra?.(close)}
         </>
       )}
@@ -134,7 +137,7 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   const player = usePlayer()
   const isCurrent = player.isCurrentSong(song)
   const playing = isCurrent && player.playback.isPlaying
-  const progress = song.type === 'episode' || (song.durationSeconds ?? 0) > 600 ? getProgress(song.videoId) : null
+  const longForm = isLongForm(song)
   const [expanded, setExpanded] = useState(false)
   const isEpisode = song.type === 'episode'
   const description = isEpisode ? song.description?.trim() ?? '' : ''
@@ -183,11 +186,7 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
           {isEpisode && song.durationSeconds > 0 && <span className="sm:hidden"> · {formatDuration(song.durationSeconds, 'narrow')}</span>}
           {isEpisode && views && <span className="max-sm:hidden"> · {views}</span>}
         </p>
-        {progress !== null && (
-          <div className="mt-1 h-1 w-32 rounded-full bg-fg/10 overflow-hidden" aria-label={t('listened', { percent: Math.round(progress * 100) })}>
-            <div className="h-full bg-accent" style={{ width: `${progress * 100}%` }} />
-          </div>
-        )}
+        {longForm && <ListenProgress id={song.videoId} />}
       </div>
       {showAlbum && song.album && (
         <div className="hidden lg:block w-1/4 min-w-0 truncate text-xs text-muted">
@@ -233,10 +232,11 @@ export function SongList({ songs, showAlbum, showIndex, emptyText, extraMenu, co
 }) {
   const { t } = useTranslation('music')
   const player = usePlayer()
+  const shown = useProgressiveCount(songs.length)
   if (songs.length === 0) return <p className="text-sm text-muted py-6 text-center">{emptyText ?? t('noSongs')}</p>
   return (
     <div role="list" aria-label={contextLabel} className="stagger">
-      {songs.map((s, i) => (
+      {songs.slice(0, shown).map((s, i) => (
         <div key={`${s.videoId}-${i}`} style={{ ['--i' as string]: i }}>
           <SongRow song={s} index={i} showAlbum={showAlbum} showIndex={showIndex} onPlay={() => player.playSongs(songs, i)} extraMenu={extraMenu?.(s, i)} />
         </div>
