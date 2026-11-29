@@ -92,5 +92,6 @@
   "lastfm": {
     "connected": "Last.fm conectado como {{username}}",
     "error": "Non se puido conectar Last.fm"
-  }
+  },
+  "back": "Atrás"
 }

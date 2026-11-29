@@ -1,8 +1,8 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import {
-  AlarmClock, AudioWaveform, BookmarkPlus, CalendarClock, Cloud, Compass, Download, FileInput, FolderDown, Gauge, History, Home, Library, Menu as MenuIcon,
+  AlarmClock, ArrowLeft, AudioWaveform, BookmarkPlus, CalendarClock, Cloud, Compass, Download, FileInput, FolderDown, Gauge, History, Home, Library, Menu as MenuIcon,
   Moon, Palette, PartyPopper, Podcast, Search, Settings, Shuffle, Sparkles, Sun, TriangleAlert, Users, WifiOff, X,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
@@ -10,7 +10,7 @@ import { useJobs } from '../../context/JobsContext'
 import { usePlayer } from '../../player/PlayerContext'
 import { THEMES, useTheme } from '../../theme/theme'
 import { Feature, isMixedContent, timeAgo } from '../../services/api'
-import { TLink } from '../../ui/navigation'
+import { TLink, useBack, useBackHandler, useScrollRestoration, useSystemBack } from '../../ui/navigation'
 import { Menu, MenuItem, MenuSeparator } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
 import { usePwaInstall } from '../../pwa/install'
@@ -112,6 +112,8 @@ function MobileTabBar() {
   const { pathname } = useLocation()
   const app = useApp()
   useEffect(() => setMoreOpen(false), [pathname])
+  const closeMore = useCallback(() => setMoreOpen(false), [])
+  useBackHandler(moreOpen, closeMore)
   const items = PRIMARY.slice(0, 4)
   const moreActive = !items.some((i) => i.match(pathname))
   return (
@@ -214,9 +216,16 @@ function Header() {
     return () => window.removeEventListener('scroll', on)
   }, [])
 
+  const back = useBack()
+
   return (
     <header className={`app-header sticky top-0 z-30 h-[var(--header-h)] pt-[env(safe-area-inset-top)] box-content ${scrolled ? 'is-scrolled' : ''}`}>
       <div className="h-full flex items-center gap-2 px-4 sm:px-6">
+        {back.visible && (
+          <button type="button" className="icon-btn -ml-2 shrink-0" onClick={back.goBack} aria-label={t('back')} title={t('back')}>
+            <ArrowLeft className="size-5" aria-hidden />
+          </button>
+        )}
         <TLink to="/" className="md:hidden flex items-center gap-2 mr-1 min-w-0" aria-label={t('brandHome')}>
           <span className="grid place-items-center size-8 rounded-lg text-white shrink-0" style={{ background: 'var(--brand-gradient)' }} aria-hidden>
             <svg viewBox="0 0 24 24" className="size-4" fill="currentColor"><path d="M9 7.5v9l7-4.5-7-4.5z" /></svg>
@@ -298,17 +307,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { t } = useTranslation('shell')
   const player = usePlayer()
   const theme = useTheme()
-  const { pathname } = useLocation()
   const cover = currentCover(player)
 
   useEffect(() => {
     theme.setCoverForDynamic(cover)
   }, [cover, theme])
 
-  // Al cambiar de ruta, volver arriba
-  useEffect(() => {
-    window.scrollTo({ top: 0 })
-  }, [pathname])
+  // Arriba al entrar en una pantalla; donde estaba al volver atrás
+  useScrollRestoration()
+  // Botón Atrás del sistema en la app Android
+  useSystemBack()
 
   return (
     <>

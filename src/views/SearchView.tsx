@@ -111,7 +111,7 @@ function SeeAll({ onClick }: { onClick: () => void }) {
 /** Pestaña «Todo»: un poco de cada categoría, con «Ver todo» para abrir la categoría completa. */
 function Results({ q, onFilter }: { q: string; onFilter: (id: FilterId) => void }) {
   const { t } = useTranslation('search')
-  const res = useAsync(() => searchAll(q), [q])
+  const res = useAsync(() => searchAll(q), [q], { cacheKey: `search:${q}` })
   if (res.loading) return <div className="space-y-8"><SkeletonRows count={5} /><SkeletonCards count={5} /></div>
   if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
   const d = res.data
@@ -172,12 +172,20 @@ function itemKey(item: object): string {
   return String(o.videoId ?? o.playlistId ?? o.albumId ?? o.artistId ?? o.podcastId ?? JSON.stringify(o))
 }
 
+const categoryCache = new Map<string, { at: number; items: object[]; next: number | null }>()
+const CATEGORY_TTL = 15 * 60_000
+
 /** Una categoría completa con scroll infinito (de 20 en 20). */
 function CategoryResults({ q, category }: { q: string; category: SearchCategory }) {
   const { t } = useTranslation('search')
-  const [items, setItems] = useState<object[]>([])
-  const [next, setNext] = useState<number | null>(null)
-  const [loading, setLoading] = useState(true)
+  const cacheKey = `${q}|${category}`
+  const [cached] = useState(() => {
+    const hit = categoryCache.get(cacheKey)
+    return hit && Date.now() - hit.at < CATEGORY_TTL ? hit : null
+  })
+  const [items, setItems] = useState<object[]>(cached?.items ?? [])
+  const [next, setNext] = useState<number | null>(cached?.next ?? null)
+  const [loading, setLoading] = useState(!cached)
   const [error, setError] = useState<string | null>(null)
   const [loadingMore, setLoadingMore] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -214,7 +222,16 @@ function CategoryResults({ q, category }: { q: string; category: SearchCategory 
     }
   }, [q, category])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (!cached) void load()
+  }, [load, cached])
+
+  useEffect(() => {
+    if (!loading) {
+      categoryCache.set(cacheKey, { at: Date.now(), items, next })
+      if (categoryCache.size > 30) categoryCache.delete(categoryCache.keys().next().value as string)
+    }
+  }, [cacheKey, items, next, loading])
 
   const loadMore = async () => {
     if (next === null || loadingMore) return
@@ -276,17 +293,18 @@ export function SearchView() {
     if (q) pushRecent(q)
   }, [q])
 
-  const setFilter = (id: FilterId) => {
+  // Los chips cambian el filtro en el sitio; «Ver todo» entra un nivel (Atrás vuelve a «Todo»)
+  const setFilter = (id: FilterId, push = false) => {
     const next = new URLSearchParams(params)
     if (id === 'all') next.delete('type')
     else next.set('type', id)
-    setParams(next, { replace: true })
+    setParams(next, { replace: !push })
   }
 
   return (
     <div>
       <PageTitle>{q ? <>{t('resultsForPrefix')} <span className="text-gradient">"{q}"</span></> : t('title')}</PageTitle>
-      <div className="md:hidden mb-5"><SearchBox autoFocus={!q} /></div>
+      <div className="mb-5 max-w-2xl"><SearchBox autoFocus={!q} /></div>
       {q ? (
         <>
           <div className="flex gap-2 overflow-x-auto no-scrollbar pb-4 -mx-1 px-1" role="toolbar" aria-label={t('filterResults')}>
@@ -294,7 +312,7 @@ export function SearchView() {
               <button key={f.id} type="button" className="chip" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{t(`filter.${f.id}`)}</button>
             ))}
           </div>
-          {filter === 'all' ? <Results q={q} onFilter={setFilter} /> : <CategoryResults key={`${q}|${filter}`} q={q} category={filter} />}
+          {filter === 'all' ? <Results q={q} onFilter={(id) => setFilter(id, true)} /> : <CategoryResults key={`${q}|${filter}`} q={q} category={filter} />}
         </>
       ) : (
         <>
