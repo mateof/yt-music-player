@@ -183,5 +183,28 @@
       "other": "Check the yt-dlp message; updating it fixes many errors."
     },
     "seeActivity": "See yt-dlp activity"
+  },
+  "security": {
+    "title": "Security",
+    "allGood": "No warnings: the server configuration is secure.",
+    "warnings": {
+      "open_mode": "Without API_TOKEN the API asks for no key. Only the local network is accepted; set API_TOKEN to use it from outside.",
+      "short_token": "API_TOKEN is too short (under {{min}} characters). Use a long random one, e.g. “openssl rand -hex 32”.",
+      "docs_enabled": "The API documentation (/docs) is published (ENABLE_DOCS=1).",
+      "forwarded_any": "FORWARDED_ALLOW_IPS=* lets clients fake their IP and dodge lockouts. Set only your proxy's IP."
+    },
+    "lockout": "Lockout after failed attempts",
+    "lockoutValue": "{{count}} attempts → {{minutes}} min",
+    "networks": "Allowed networks",
+    "anyNetwork": "Any (ALLOWED_NETWORKS empty)",
+    "blocked": "Blocked IPs ({{count}})",
+    "noneBlocked": "None.",
+    "remaining": "{{minutes}} min",
+    "unblock": "Unblock all",
+    "unblocked": "IPs unblocked",
+    "revoke": "Sign out all sessions",
+    "revokeConfirm": "Sign out sessions",
+    "revokeText": "Passkey sessions are closed on every device (yours too if you signed in that way). API keys don't change.",
+    "revokeDone": "Sessions closed"
   }
 }

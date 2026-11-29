@@ -183,5 +183,28 @@
       "other": "Revisa a mensaxe de yt-dlp; actualizalo arranxa moitos erros."
     },
     "seeActivity": "Ver a actividade de yt-dlp"
+  },
+  "security": {
+    "title": "Seguridade",
+    "allGood": "Sen avisos: a configuración do servidor é segura.",
+    "warnings": {
+      "open_mode": "Sen API_TOKEN a API non pide clave. Só se acepta a rede local; para usala desde fóra define API_TOKEN.",
+      "short_token": "API_TOKEN é demasiado curto (menos de {{min}} caracteres). Usa un longo e aleatorio, p. ex. «openssl rand -hex 32».",
+      "docs_enabled": "A documentación da API (/docs) está publicada (ENABLE_DOCS=1).",
+      "forwarded_any": "FORWARDED_ALLOW_IPS=* permite falsear a IP e saltar os bloqueos. Pon só a IP do teu proxy."
+    },
+    "lockout": "Bloqueo por intentos fallidos",
+    "lockoutValue": "{{count}} intentos → {{minutes}} min",
+    "networks": "Redes permitidas",
+    "anyNetwork": "Todas (ALLOWED_NETWORKS baleiro)",
+    "blocked": "IP bloqueadas ({{count}})",
+    "noneBlocked": "Ningunha.",
+    "remaining": "{{minutes}} min",
+    "unblock": "Desbloquear todas",
+    "unblocked": "IP desbloqueadas",
+    "revoke": "Pechar todas as sesións",
+    "revokeConfirm": "Pechar sesións",
+    "revokeText": "Péchanse as sesións iniciadas con passkey en todos os dispositivos (tamén a túa se entraches así). As claves de API non cambian.",
+    "revokeDone": "Sesións pechadas"
   }
 }
