@@ -15,7 +15,7 @@
     "addToPlaylist": "Add to playlist…",
     "goToArtist": "Go to artist",
     "goToAlbum": "Go to album",
-    "downloadMp3": "Download MP3",
+    "downloadMp3": "Download",
     "saveOffline": "Save for offline",
     "removeOffline": "Remove from offline",
     "removeFromPlaylist": "Remove from playlist"
@@ -28,7 +28,7 @@
     "offlineSaved": "\"{{title}}\" available offline",
     "playNext": "Playing next",
     "queued": "Added to queue",
-    "mp3": "Preparing the MP3… the download will start in a few seconds"
+    "mp3": "Preparing the audio… the download will start in a few seconds"
   },
   "errors": {
     "rate": "Couldn't rate the song",

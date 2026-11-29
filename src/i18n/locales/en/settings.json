@@ -173,7 +173,7 @@
   "server": {
     "description": "Settings shared by all users.",
     "sponsorBlock": "Remove non-music parts when downloading",
-    "sponsorBlockHint": "SponsorBlock on the MP3s downloaded to the server.",
+    "sponsorBlockHint": "SponsorBlock on the songs downloaded to the server.",
     "country": "Default country (charts)",
     "cache": "Streaming cache",
     "files_one": "{{count}} file",
@@ -206,7 +206,24 @@
       "savedNoChromaprint": "Key saved, but the server is missing Chromaprint",
       "removed": "AcoustID key removed",
       "unsupported": "Your server is older than 1.3.2: update it to set the key here, or use the ACOUSTID_API_KEY variable."
-    }
+    },
+    "downloadFormat": "Download format",
+    "formats": {
+      "mp3": "MP3",
+      "aac": "AAC (m4a), re-encoded",
+      "m4a": "Original AAC (m4a), no re-encoding",
+      "opus": "Original Opus, no re-encoding"
+    },
+    "bitrate": "Bitrate",
+    "kbps": "{{value}} kbps",
+    "formatHints": {
+      "mp3": "The most compatible. YouTube serves audio at about 128 kbps (AAC) or 130-160 kbps (Opus): a higher bitrate adds size, not quality; 192 kbps already loses nothing audible.",
+      "aac": "Re-encoded to AAC at the chosen bitrate (useful to save space at 96-128 kbps). For the best AAC quality use “Original AAC”.",
+      "m4a": "Recommended: saved exactly as YouTube serves it (AAC ~128 kbps), with no extra loss and no CPU. Plays almost everywhere (iPhone, cars, Subsonic).",
+      "opus": "Saved as is (Opus ~130-160 kbps): the best quality for its size. Some old and car players don't support it."
+    },
+    "parallel": "Songs at once when downloading",
+    "parallelHint": "Most of a download is waiting for YouTube, so 2-3 at once is much faster. More may get the server's IP blocked by YouTube for a while."
   },
   "notifications": {
     "saved": "Notifications saved",

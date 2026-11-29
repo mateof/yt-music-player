@@ -173,7 +173,7 @@
   "server": {
     "description": "Axustes compartidos por todos os usuarios.",
     "sponsorBlock": "Quitar partes non musicais ao descargar",
-    "sponsorBlockHint": "SponsorBlock nos MP3 descargados no servidor.",
+    "sponsorBlockHint": "SponsorBlock nas cancións descargadas no servidor.",
     "country": "País predeterminado (listas de éxitos)",
     "cache": "Caché de streaming",
     "files_one": "{{count}} ficheiro",
@@ -206,7 +206,24 @@
       "savedNoChromaprint": "Clave gardada, pero ao servidor fáltalle Chromaprint",
       "removed": "Clave de AcoustID quitada",
       "unsupported": "O teu servidor é anterior á 1.3.2: actualízao para poñer a clave desde aquí, ou usa a variable ACOUSTID_API_KEY."
-    }
+    },
+    "downloadFormat": "Formato das descargas",
+    "formats": {
+      "mp3": "MP3",
+      "aac": "AAC (m4a), recodificado",
+      "m4a": "AAC orixinal (m4a), sen recodificar",
+      "opus": "Opus orixinal, sen recodificar"
+    },
+    "bitrate": "Bitrate",
+    "kbps": "{{value}} kbps",
+    "formatHints": {
+      "mp3": "O máis compatible. YouTube serve o audio a uns 128 kbps (AAC) ou 130-160 kbps (Opus): subir o bitrate non engade calidade, só tamaño; 192 kbps xa non perde nada audible.",
+      "aac": "Recodifícase a AAC ao bitrate escollido (útil para aforrar espazo con 96-128 kbps). Para a mellor calidade con AAC usa «AAC orixinal».",
+      "m4a": "Recomendado: gárdase tal como o serve YouTube (AAC ~128 kbps), sen perda extra e sen gastar CPU. Compatible con case todo (iPhone, coches, Subsonic).",
+      "opus": "Gárdase tal cal (Opus ~130-160 kbps): a mellor calidade polo seu tamaño. Algúns reprodutores antigos e de coche non o soportan."
+    },
+    "parallel": "Cancións á vez nas descargas",
+    "parallelHint": "Case todo o tempo dunha descarga é esperar por YouTube, así que 2-3 á vez van moito máis rápido. Máis pode facer que YouTube bloquee a IP do servidor durante un tempo."
   },
   "notifications": {
     "saved": "Notificacións gardadas",

@@ -129,7 +129,7 @@
     "kind": {
       "extract": "buscar audio",
       "download": "descarga á caché",
-      "mp3": "MP3",
+      "mp3": "conversión",
       "stream": "reprodución"
     },
     "phase": {
