@@ -509,6 +509,10 @@ dialog.now-playing {
   overscroll-behavior: contain;
 }
 dialog.now-playing::backdrop { background: var(--c-bg); overflow: hidden; overscroll-behavior: contain; }
+/* Con un diálogo modal abierto (Ahora suena, hojas, confirmaciones) la página de detrás no se
+   desplaza: al arrastrar sobre una zona sin scroll propio el gesto pasaba a la lista del fondo.
+   El hueco de la barra se conserva para que no salte el contenido. */
+html:has(dialog[open]:modal) { overflow: hidden; overscroll-behavior: none; scrollbar-gutter: stable; }
 @media (prefers-reduced-motion: no-preference) {
   dialog.now-playing {
     transition: opacity 220ms ease-out, translate 320ms cubic-bezier(.2,.8,.2,1), display 320ms, overlay 320ms;

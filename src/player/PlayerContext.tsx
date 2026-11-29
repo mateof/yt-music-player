@@ -84,6 +84,8 @@ function networkUrl(item: QueueItem): string {
 
 /** App Android (sin service worker): lo guardado sin conexión se reproduce desde la caché. */
 const NATIVE = isNativeApp()
+/** Segundos antes del final en los que se vuelve a preparar la siguiente (YouTube puede tardar hasta ~30 s). */
+const NEXT_RECHECK_SECONDS = 45
 
 /** URL que se da al motor; en Android, la copia sin conexión si ya se resolvió. */
 function itemUrl(item: QueueItem): string {
@@ -202,6 +204,8 @@ interface TrackSession {
   historySent: boolean
   startedAt: number
   segments: Segment[]
+  /** Ya se ha vuelto a pedir la siguiente cerca del final */
+  nextRechecked?: boolean
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -491,6 +495,12 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
           if (delta > 0 && delta < 2.5) ses.listened += delta
           ses.lastTime = time
           const dur = isFinite(d) && d > 0 ? d : itemDuration(cur) ?? 0
+          // La siguiente se pide al empezar esta; cerca del final se vuelve a pedir por si el
+          // servidor estaba ocupado o la cola ha cambiado (si ya está lista, no cuesta nada).
+          if (!ses.nextRechecked && dur > 0 && dur - time <= NEXT_RECHECK_SECONDS && ses.listened > 5) {
+            ses.nextRechecked = true
+            prepareNext()
+          }
           if (!ses.historySent && (ses.listened >= 30 || (dur > 0 && ses.listened >= dur * 0.5))) {
             ses.historySent = true
             if (settingsRef.current.syncServer) {
