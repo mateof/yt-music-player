@@ -188,8 +188,8 @@
     "title": "Security",
     "allGood": "No warnings: the server configuration is secure.",
     "warnings": {
-      "open_mode": "Without API_TOKEN the API asks for no key. Only the local network is accepted; set API_TOKEN to use it from outside.",
-      "short_token": "API_TOKEN is too short (under {{min}} characters). Use a long random one, e.g. “openssl rand -hex 32”.",
+      "open_mode": "Without API_TOKEN the API asks for no key. Only the local network is accepted; to use it from outside press “Protect with a key” or set API_TOKEN.",
+      "short_token": "API_TOKEN is too short (under {{min}} characters). Generate one below with “Generate new key” or use “openssl rand -hex 32”.",
       "docs_enabled": "The API documentation (/docs) is published (ENABLE_DOCS=1).",
       "forwarded_any": "FORWARDED_ALLOW_IPS=* lets clients fake their IP and dodge lockouts. Set only your proxy's IP."
     },
@@ -205,6 +205,29 @@
     "revoke": "Sign out all sessions",
     "revokeConfirm": "Sign out sessions",
     "revokeText": "Passkey sessions are closed on every device (yours too if you signed in that way). API keys don't change.",
-    "revokeDone": "Sessions closed"
+    "revokeDone": "Sessions closed",
+    "adminKey": {
+      "title": "Admin key",
+      "source_env": "API_TOKEN from docker-compose is in use.",
+      "source_app": "A key generated from the app is in use (it replaces API_TOKEN).",
+      "source_none": "No key: the API is open (local network only).",
+      "rotate": "Generate new key",
+      "enable": "Protect with a key",
+      "rotateConfirm": "Generate",
+      "rotateText": "The server generates a long random key and stops accepting the current one right away. This app switches to the new one; on other devices and apps (e.g. Tempus with an API key) you'll have to enter it by hand. The admin's passkey sessions are closed.",
+      "enableText": "The server generates a long random key and starts requiring it. This app switches to it; your current data (history, favourites…) moves to the admin user.",
+      "recovery": "If you lose it: change API_TOKEN in docker-compose and restart; the server goes back to the one from the environment.",
+      "restore": "Back to API_TOKEN",
+      "restoreConfirm": "Go back",
+      "restoreText": "The generated key is deleted and API_TOKEN from docker-compose works again. This app will be disconnected until you enter that key in Settings → Connection.",
+      "restored": "API_TOKEN is in use again: enter it in Settings → Connection",
+      "newTitle": "New admin key",
+      "newText": "Copy it and keep it somewhere safe (e.g. your password manager): it won't be shown again.",
+      "otherDevices": "This app already uses it. On other devices enter it in Settings → Connection.",
+      "copy": "Copy",
+      "copied": "Key copied",
+      "copyFailed": "Couldn't copy; select it and copy it by hand",
+      "saved": "I've saved it"
+    }
   }
 }

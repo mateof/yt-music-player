@@ -37,6 +37,18 @@ export interface SecuritySummary {
   allowed_networks: string[]
   max_failures: number
   lockout_seconds: number
+  /** Servidor 1.4.1: de dónde sale la clave del admin ('app' generada aquí, 'env' API_TOKEN, '' ninguna) */
+  admin_key?: { source: 'app' | 'env' | ''; env_available: boolean }
+}
+
+/** Genera una clave de administrador nueva; la anterior deja de valer al momento. */
+export async function rotateAdminKey(): Promise<string> {
+  return (await getApi().post<{ token: string }>('/api/admin/security/admin-key')).data.token
+}
+
+/** Deja de usar la clave generada y vuelve a API_TOKEN del entorno. */
+export async function restoreEnvAdminKey(): Promise<void> {
+  await getApi().delete('/api/admin/security/admin-key')
 }
 
 export async function unblockIps(): Promise<void> {

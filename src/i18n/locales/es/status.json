@@ -188,8 +188,8 @@
     "title": "Seguridad",
     "allGood": "Sin avisos: la configuración del servidor es segura.",
     "warnings": {
-      "open_mode": "Sin API_TOKEN la API no pide clave. Solo se acepta la red local; para usarla desde fuera define API_TOKEN.",
-      "short_token": "API_TOKEN es demasiado corto (menos de {{min}} caracteres). Usa uno largo y aleatorio, p. ej. «openssl rand -hex 32».",
+      "open_mode": "Sin API_TOKEN la API no pide clave. Solo se acepta la red local; para usarla desde fuera pulsa «Proteger con una clave» o define API_TOKEN.",
+      "short_token": "API_TOKEN es demasiado corto (menos de {{min}} caracteres). Genera uno abajo con «Generar clave nueva» o usa «openssl rand -hex 32».",
       "docs_enabled": "La documentación de la API (/docs) está publicada (ENABLE_DOCS=1).",
       "forwarded_any": "FORWARDED_ALLOW_IPS=* permite falsear la IP y saltarse los bloqueos. Pon solo la IP de tu proxy."
     },
@@ -205,6 +205,29 @@
     "revoke": "Cerrar todas las sesiones",
     "revokeConfirm": "Cerrar sesiones",
     "revokeText": "Se cierran las sesiones iniciadas con passkey en todos los dispositivos (también la tuya si entraste así). Las claves de API no cambian.",
-    "revokeDone": "Sesiones cerradas"
+    "revokeDone": "Sesiones cerradas",
+    "adminKey": {
+      "title": "Clave de administrador",
+      "source_env": "Se usa API_TOKEN del docker-compose.",
+      "source_app": "Se usa una clave generada desde la app (sustituye a API_TOKEN).",
+      "source_none": "No hay clave: la API está abierta (solo desde la red local).",
+      "rotate": "Generar clave nueva",
+      "enable": "Proteger con una clave",
+      "rotateConfirm": "Generar",
+      "rotateText": "El servidor genera una clave larga y aleatoria y deja de aceptar la actual al momento. Esta app pasa a usar la nueva; en los demás dispositivos y apps (p. ej. Tempus con clave de API) tendrás que ponerla a mano. Se cierran las sesiones de passkey del admin.",
+      "enableText": "El servidor genera una clave larga y aleatoria y empieza a pedirla. Esta app pasa a usarla; tus datos actuales (historial, favoritos…) pasan al usuario admin.",
+      "recovery": "Si la pierdes: cambia API_TOKEN en el docker-compose y reinicia; el servidor vuelve a usar la del entorno.",
+      "restore": "Volver a API_TOKEN",
+      "restoreConfirm": "Volver",
+      "restoreText": "Se borra la clave generada y vuelve a valer API_TOKEN del docker-compose. Esta app dejará de estar conectada hasta que escribas esa clave en Ajustes → Conexión.",
+      "restored": "Se vuelve a usar API_TOKEN: escríbelo en Ajustes → Conexión",
+      "newTitle": "Clave de administrador nueva",
+      "newText": "Cópiala y guárdala en un sitio seguro (p. ej. tu gestor de contraseñas): no se volverá a mostrar.",
+      "otherDevices": "Esta app ya la usa. En los demás dispositivos ponla en Ajustes → Conexión.",
+      "copy": "Copiar",
+      "copied": "Clave copiada",
+      "copyFailed": "No se pudo copiar; selecciónala y cópiala a mano",
+      "saved": "Ya la he guardado"
+    }
   }
 }

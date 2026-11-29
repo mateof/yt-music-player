@@ -2,17 +2,17 @@ import { ChangeEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useSta
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import {
-  Archive, ArchiveRestore, CheckCircle2, Cpu, Download, Gauge, HardDrive, ListChecks, LogOut, Plus, Power, RefreshCw, ScrollText, ShieldCheck, ShieldAlert, Trash2, TriangleAlert, Unlock, Upload, XCircle,
+  Archive, ArchiveRestore, CheckCircle2, Cpu, Download, Gauge, HardDrive, Copy, KeyRound, ListChecks, LogOut, Plus, Power, RefreshCw, ScrollText, ShieldCheck, ShieldAlert, Trash2, TriangleAlert, Unlock, Upload, XCircle,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { getErrorMessage, triggerDownload } from '../services/api'
+import { getErrorMessage, setApiToken, triggerDownload } from '../services/api'
 import {
   BackupInfo, SecuritySummary, ServerStatus, YtdlpUpdateStatus, backupDownloadUrl, cancelPendingRestore, createBackup, deleteBackup, getServerStatus, getYtdlpUpdate,
-  listBackups, restartServer, restoreBackup, restoreBackupUpload, revokeAllSessions, startYtdlpUpdate, unblockIps,
+  listBackups, restartServer, restoreBackup, restoreBackupUpload, restoreEnvAdminKey, revokeAllSessions, rotateAdminKey, startYtdlpUpdate, unblockIps,
 } from '../services/admin'
 import { formatBytes, formatDateTime, formatDuration, formatNumber, formatPercent, timeAgo } from '../i18n/format'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
-import { EmptyState, ErrorBox, PageTitle, SkeletonCards, Spinner } from '../ui/primitives'
+import { Dialog, EmptyState, ErrorBox, PageTitle, SkeletonCards, Spinner, copyText } from '../ui/primitives'
 import { toast } from '../ui/toast'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { ActivityPanel } from '../features/activity/ActivityPanel'
@@ -127,6 +127,87 @@ function ErrorsPanel({ errors }: { errors: ServerStatus['errors'] }) {
   )
 }
 
+/** Clave del administrador: generarla desde la app (sustituye a API_TOKEN) o volver a la del entorno. */
+function AdminKeySection({ info, onChanged }: { info: NonNullable<SecuritySummary['admin_key']>; onChanged: () => void }) {
+  const { t } = useTranslation('status')
+  const app = useApp()
+  const [confirm, setConfirm] = useState<'rotate' | 'restore' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [revealed, setRevealed] = useState<string | null>(null)
+  const open = info.source === ''
+
+  const rotate = async () => {
+    setBusy(true)
+    try {
+      const token = await rotateAdminKey()
+      // Esta app pasa a usar la clave nueva al momento; los demás dispositivos tendrán que cambiarla
+      setApiToken(token)
+      setRevealed(token)
+      app.refreshBackend()
+      onChanged()
+    } catch (e) {
+      toast(getErrorMessage(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const restore = async () => {
+    setBusy(true)
+    try {
+      await restoreEnvAdminKey()
+      toast(t('security.adminKey.restored'), 'success')
+      app.refreshBackend()
+    } catch (e) {
+      toast(getErrorMessage(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <h3 className="mt-4 mb-1.5 text-sm font-semibold flex items-center gap-2"><KeyRound className="size-4" aria-hidden /> {t('security.adminKey.title')}</h3>
+      <p className="text-sm text-muted">{t(`security.adminKey.source_${info.source || 'none'}`)}</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => setConfirm('rotate')}>
+          <KeyRound className="size-4" aria-hidden /> {t(open ? 'security.adminKey.enable' : 'security.adminKey.rotate')}
+        </button>
+        {info.source === 'app' && info.env_available && (
+          <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirm('restore')}>
+            {t('security.adminKey.restore')}
+          </button>
+        )}
+      </div>
+      <ConfirmDialog open={confirm === 'rotate'} onClose={() => setConfirm(null)} danger
+        title={t(open ? 'security.adminKey.enable' : 'security.adminKey.rotate')} confirmLabel={t('security.adminKey.rotateConfirm')}
+        onConfirm={() => { void rotate() }}>
+        <p>{t(open ? 'security.adminKey.enableText' : 'security.adminKey.rotateText')}</p>
+        <p className="mt-2 text-sm text-muted">{t('security.adminKey.recovery')}</p>
+      </ConfirmDialog>
+      <ConfirmDialog open={confirm === 'restore'} onClose={() => setConfirm(null)} danger
+        title={t('security.adminKey.restore')} confirmLabel={t('security.adminKey.restoreConfirm')}
+        onConfirm={() => { void restore() }}>
+        <p>{t('security.adminKey.restoreText')}</p>
+      </ConfirmDialog>
+      <Dialog open={revealed !== null} onClose={() => setRevealed(null)} title={t('security.adminKey.newTitle')} dismissible={false}
+        footer={<button type="button" className="btn btn-primary" onClick={() => setRevealed(null)}>{t('security.adminKey.saved')}</button>}>
+        <div className="space-y-3">
+          <p className="text-sm text-muted">{t('security.adminKey.newText')}</p>
+          <div className="flex gap-2">
+            <label htmlFor="new-admin-key" className="sr-only">{t('security.adminKey.title')}</label>
+            <input id="new-admin-key" readOnly value={revealed ?? ''} className="input font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" className="btn btn-primary shrink-0"
+              onClick={async () => toast((await copyText(revealed ?? '')) ? t('security.adminKey.copied') : t('security.adminKey.copyFailed'), 'info')}>
+              <Copy className="size-4" aria-hidden /> {t('security.adminKey.copy')}
+            </button>
+          </div>
+          <p className="text-sm">{t('security.adminKey.otherDevices')}</p>
+        </div>
+      </Dialog>
+    </>
+  )
+}
+
 /** Seguridad: avisos de configuración, IP bloqueadas y cierre de todas las sesiones. */
 function SecurityPanel({ security, onChanged }: { security: SecuritySummary; onChanged: () => void }) {
   const { t } = useTranslation('status')
@@ -167,6 +248,7 @@ function SecurityPanel({ security, onChanged }: { security: SecuritySummary; onC
         <dt className="text-muted">{t('security.networks')}</dt>
         <dd className="break-words">{security.allowed_networks.length ? security.allowed_networks.join(', ') : t('security.anyNetwork')}</dd>
       </dl>
+      {security.admin_key && <AdminKeySection info={security.admin_key} onChanged={onChanged} />}
       <h3 className="mt-4 mb-1.5 text-sm font-semibold">{t('security.blocked', { count: security.blocked_ips.length })}</h3>
       {security.blocked_ips.length === 0 ? <p className="text-sm text-muted">{t('security.noneBlocked')}</p> : (
         <ul className="text-sm space-y-1">
