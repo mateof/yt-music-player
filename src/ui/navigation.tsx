@@ -3,10 +3,21 @@ import { flushSync } from 'react-dom'
 import { NavigateOptions, To, useHref, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 
 /** Ejecuta una actualización del DOM dentro de una View Transition (si el navegador la soporta). */
+/**
+ * Pantallas táctiles (móvil, tablet): sin View Transitions. Capturan la página entera antes y
+ * después del cambio y, en estos dispositivos, eso duplicaba el trabajo de estilos y retrasaba
+ * la respuesta al toque. En su lugar, una animación de entrada ligera (useRouteEnterAnimation).
+ */
+export function isLightMotion(): boolean {
+  return window.matchMedia('(pointer: coarse)').matches
+}
+
+function motionAllowed(): boolean {
+  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches && document.documentElement.dataset.effects !== 'off'
+}
+
 export function withViewTransition(update: () => void): Promise<void> {
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  const effectsOff = document.documentElement.dataset.effects === 'off'
-  if (!document.startViewTransition || reduce || effectsOff) {
+  if (!document.startViewTransition || !motionAllowed() || isLightMotion()) {
     update()
     return Promise.resolve()
   }
@@ -14,6 +25,28 @@ export function withViewTransition(update: () => void): Promise<void> {
     flushSync(update)
   })
   return t.finished.catch(() => undefined)
+}
+
+/**
+ * Entrada suave de cada pantalla en dispositivos táctiles (donde no hay View Transition):
+ * solo opacidad y desplazamiento, que el compositor anima sin recalcular nada.
+ * Va dentro del router (en AppShell).
+ */
+export function useRouteEnterAnimation(): void {
+  const location = useLocation()
+  const first = useRef(true)
+  useLayoutEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    if (!isLightMotion() || !motionAllowed()) return
+    const main = document.getElementById('main')
+    main?.animate?.(
+      [{ opacity: 0, translate: '0 12px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' },
+    )
+  }, [location.key])
 }
 
 /** navigate() con View Transition y foco en el encabezado de la nueva vista. */

@@ -190,6 +190,8 @@
       animation: rise 420ms cubic-bezier(.2,.8,.2,1) both;
       animation-delay: calc(min(var(--i), 12) * 35ms);
     }
+    /* Solo los primeros: en listas largas animar cientos de filas a la vez atasca la entrada */
+    :root:not([data-effects='off']) .stagger > :nth-child(n + 25) { animation: none; }
   }
 
   /* Carátula con elevación al pasar el ratón */
@@ -477,6 +479,23 @@ dialog.modal[open]::backdrop { opacity: 1; }
   100% { transform: translate3d(-4%, -2%, 0) scale(1.15) rotate(0deg); }
 }
 .drift { transform: scale(1.2); }
+/* Fondo de Ahora suena: se desenfoca una imagen pequeña y se amplía después (el filtro se aplica
+   antes que la transformación), unas 16 veces menos píxeles que desenfocar a pantalla completa.
+   La capa se mueve sin volver a desenfocar. */
+.np-ambient { will-change: transform; contain: strict; }
+.np-ambient-img {
+  position: absolute; left: 0; top: 0; width: 25%; height: 25%;
+  object-fit: cover; transform: scale(4); transform-origin: 0 0;
+  filter: blur(18px) saturate(1.5); opacity: 0.7;
+}
+/* Paneles sobre ese fondo: sin backdrop-filter (desenfocar lo ya desenfocado no se nota y,
+   con el fondo en movimiento, obligaba a recalcularlo en cada fotograma) */
+.np-panel { background: var(--c-glass-strong); }
+.np-sheet { background: var(--c-elevated); box-shadow: var(--shadow-lift); }
+@media (prefers-reduced-motion: no-preference) {
+  .np-sheet { animation: sheet-up 260ms cubic-bezier(.2,.8,.2,1) both; }
+}
+@keyframes sheet-up { from { translate: 0 100%; } }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-effects='off']) .drift { animation: drift 28s ease-in-out infinite; }
   .spin { animation: spin 0.9s linear infinite; }

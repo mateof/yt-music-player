@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ChevronDown, ChevronUp, ListMusic, Maximize2, Mic2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
 import { getLocalCoverUrl } from '../../services/api'
 import * as Q from '../../player/queue'
@@ -50,6 +50,7 @@ function useBarMode(): ['bar' | 'bubble', (m: 'bar' | 'bubble') => void] {
 export function PlayerBar() {
   const { t } = useTranslation('player')
   const p = usePlayer()
+  const time = usePlayerTime()
   const app = useApp()
   const connect = useConnect()
   const cur = p.current
@@ -83,7 +84,7 @@ export function PlayerBar() {
   const open = () => withViewTransition(() => app.setNowPlayingOpen(true))
   const title = Q.itemTitle(cur)
   const cover = currentCover(p)
-  const progress = p.playback.duration > 0 ? (p.playback.currentTime / p.playback.duration) * 100 : 0
+  const progress = p.playback.duration > 0 ? (time.currentTime / p.playback.duration) * 100 : 0
 
   return (
     <div
@@ -168,9 +169,10 @@ export function PlayerBar() {
 function PlayerBubble({ onExpand, onClose }: { onExpand: () => void; onClose: () => void }) {
   const { t } = useTranslation('player')
   const p = usePlayer()
+  const time = usePlayerTime()
   const cur = p.current
   if (!cur) return null
-  const progress = p.playback.duration > 0 ? Math.min(1, p.playback.currentTime / p.playback.duration) : 0
+  const progress = p.playback.duration > 0 ? Math.min(1, time.currentTime / p.playback.duration) : 0
   const r = 26
   const len = 2 * Math.PI * r
   return (

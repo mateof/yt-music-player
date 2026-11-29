@@ -41,6 +41,14 @@ export interface PlaybackState {
   error: string | null
 }
 
+/** Estado de reproducción sin lo que cambia varias veces por segundo (eso va en usePlayerTime). */
+export type PlaybackInfo = Omit<PlaybackState, 'currentTime' | 'buffered'>
+
+export interface PlayerTime {
+  currentTime: number
+  buffered: number
+}
+
 interface PersistedState {
   queue: QueueState
   volume: number
@@ -130,7 +138,7 @@ export interface PlayerApi {
   current: QueueItem | null
   currentSong: Song | null
   currentLocal: { playlist: string; track: LocalTrack } | null
-  playback: PlaybackState
+  playback: PlaybackInfo
   hasNext: boolean
   hasPrevious: boolean
   sleepTimer: SleepTimer
@@ -178,11 +186,18 @@ export interface PlayerApi {
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
+// Aparte, para que las listas y los botones no se vuelvan a pintar con cada avance del tiempo
+const PlayerTimeContext = createContext<PlayerTime>({ currentTime: 0, buffered: 0 })
 
 export function usePlayer(): PlayerApi {
   const ctx = useContext(PlayerContext)
   if (!ctx) throw new Error('usePlayer must be used inside <PlayerProvider>')
   return ctx
+}
+
+/** Posición y búfer actuales (cambian varias veces por segundo: úsalo solo donde se pinten). */
+export function usePlayerTime(): PlayerTime {
+  return useContext(PlayerTimeContext)
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -1011,20 +1026,29 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [engine, setVolume, toggleMute])
 
-  const value: PlayerApi = {
+  const { isPlaying, isLoading, duration, volume, muted, error } = playback
+  const playbackInfo = useMemo<PlaybackInfo>(
+    () => ({ isPlaying, isLoading, duration, volume, muted, error }),
+    [isPlaying, isLoading, duration, volume, muted, error],
+  )
+  const time = useMemo<PlayerTime>(() => ({ currentTime: playback.currentTime, buffered: playback.buffered }), [playback.currentTime, playback.buffered])
+  const pastStart = playback.currentTime > 3
+  const analyser = useCallback(() => engine.analyser, [engine])
+
+  const value = useMemo<PlayerApi>(() => ({
     queue,
     current,
     currentSong,
     currentLocal,
-    playback,
+    playback: playbackInfo,
     hasNext: Q.hasNext(queue),
-    hasPrevious: Q.hasPrevious(queue) || playback.currentTime > 3,
+    hasPrevious: Q.hasPrevious(queue) || pastStart,
     sleepTimer,
     ratings,
     castState,
     castSupported: engine.castSupported,
     resumeOffer,
-    analyser: () => engine.analyser,
+    analyser,
     playSongs,
     playLocalTracks,
     playNextSongs,
@@ -1055,9 +1079,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     canProcessAudio: settings.processing,
     vocalReduction,
     setVocalReduction,
-  }
+  }), [
+    queue, current, currentSong, currentLocal, playbackInfo, pastStart, sleepTimer, ratings, castState, engine.castSupported,
+    resumeOffer, analyser, playSongs, playLocalTracks, playNextSongs, addSongsToQueue, startRadio, togglePlay, seek, setVolume,
+    toggleMute, next, previous, toggleShuffle, cycleRepeat, jumpTo, removeAt, move, clearUpcoming, stop, setSleepTimer,
+    setRating, isCurrentSong, isCurrentLocal, promptCast, playbackRate, setPlaybackRate, setAutoplayBlocked, silenceSaved,
+    settings.processing, vocalReduction, setVocalReduction,
+  ])
 
-  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>
+  return (
+    <PlayerContext.Provider value={value}>
+      <PlayerTimeContext.Provider value={time}>{children}</PlayerTimeContext.Provider>
+    </PlayerContext.Provider>
+  )
 }
 
 export type { QueueItem, RepeatMode }

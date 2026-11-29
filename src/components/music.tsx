@@ -11,6 +11,7 @@ import {
 import { usePlayer } from '../player/PlayerContext'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
+import { useProgressiveCount } from '../ui/useProgressiveCount'
 import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
@@ -231,10 +232,11 @@ export function SongList({ songs, showAlbum, showIndex, emptyText, extraMenu, co
 }) {
   const { t } = useTranslation('music')
   const player = usePlayer()
+  const shown = useProgressiveCount(songs.length)
   if (songs.length === 0) return <p className="text-sm text-muted py-6 text-center">{emptyText ?? t('noSongs')}</p>
   return (
     <div role="list" aria-label={contextLabel} className="stagger">
-      {songs.map((s, i) => (
+      {songs.slice(0, shown).map((s, i) => (
         <div key={`${s.videoId}-${i}`} style={{ ['--i' as string]: i }}>
           <SongRow song={s} index={i} showAlbum={showAlbum} showIndex={showIndex} onPlay={() => player.playSongs(songs, i)} extraMenu={extraMenu?.(s, i)} />
         </div>

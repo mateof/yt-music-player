@@ -21,6 +21,7 @@ import { SpeedMenu } from '../../features/playback/SpeedMenu'
 import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
 import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 import { useSwipe } from '../../ui/useSwipe'
+import { useMediaQuery } from '../../ui/useMediaQuery'
 
 type Tab = 'lyrics' | 'queue'
 
@@ -67,6 +68,11 @@ export function NowPlaying() {
   const swipeCover = useSwipe<HTMLDivElement>({ onSwipeLeft: () => p.next(), onSwipeRight: () => p.previous(), feedback: 'x', enabled: open })
   const cur = p.current
   const cover = hiResThumb(currentCover(p), 720)
+  // El fondo se desenfoca a partir de una miniatura: con 70 px de desenfoque no se nota la diferencia
+  const ambient = hiResThumb(currentCover(p), 120)
+  // Solo se monta lo que se ve: en móvil el panel lateral (cola o letra) no existe
+  const wide = useMediaQuery('(min-width: 1024px)')
+  const showVisualizer = useMediaQuery('(min-width: 640px)') && theme.visualizer
 
   return (
     <dialog
@@ -81,7 +87,11 @@ export function NowPlaying() {
         <div ref={swipeRoot} className="relative h-full w-full overflow-hidden">
           {/* Fondo ambiental desde la carátula */}
           <div className="absolute inset-0 -z-0 overflow-hidden" aria-hidden>
-            {cover && <img src={cover} alt="" className="drift absolute inset-[-20%] w-[140%] h-[140%] object-cover blur-[70px] saturate-150 opacity-70" referrerPolicy="no-referrer" />}
+            {ambient && (
+              <div className="np-ambient drift absolute inset-[-20%]">
+                <img src={ambient} alt="" className="np-ambient-img" referrerPolicy="no-referrer" decoding="async" />
+              </div>
+            )}
             <div className="absolute inset-0 bg-gradient-to-b from-bg/30 via-bg/60 to-bg" />
           </div>
 
@@ -154,16 +164,16 @@ export function NowPlaying() {
                       )}
                     </p>
                   )}
-                  {theme.visualizer && (
-                    <div className="mt-5 h-16 hidden sm:block">
+                  {showVisualizer && (
+                    <div className="mt-5 h-16">
                       <Visualizer getAnalyser={p.analyser} playing={p.playback.isPlaying} />
                     </div>
                   )}
                 </div>
               </div>
 
-              {/* Panel lateral */}
-              <div className="hidden lg:flex flex-col min-h-0 h-full max-h-[78dvh] glass rounded-3xl border border-line/50 p-5">
+              {/* Panel lateral (sin backdrop-filter: el fondo ya está desenfocado y se mueve) */}
+              {wide && <div className="flex flex-col min-h-0 h-full max-h-[78dvh] np-panel rounded-3xl border border-line/50 p-5">
                 <div className="flex items-center justify-between gap-2">
                   <Tabs tab={tab} setTab={setTab} hasLyrics={cur.kind === 'remote'} />
                   <EqualizerButton />
@@ -171,11 +181,11 @@ export function NowPlaying() {
                 <div className="flex-1 min-h-0 mt-4">
                   <PanelContent tab={tab} cur={cur} />
                 </div>
-              </div>
+              </div>}
             </div>
 
             {/* Paneles en móvil */}
-            <MobilePanels cur={cur} mobileTab={mobileTab} setMobileTab={setMobileTab} />
+            {!wide && <MobilePanels cur={cur} mobileTab={mobileTab} setMobileTab={setMobileTab} />}
           </div>
         </div>
       )}
@@ -200,7 +210,7 @@ function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobile
         <EqualizerButton short />
       </div>
       {mobileTab && (
-        <div ref={swipeSheet} className="fixed inset-x-0 bottom-0 z-20 h-[72dvh] glass-strong rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
+        <div ref={swipeSheet} className="np-sheet fixed inset-x-0 bottom-0 z-20 h-[72dvh] rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <Tabs tab={mobileTab} setTab={setMobileTab} hasLyrics={cur.kind === 'remote'} />
             <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>

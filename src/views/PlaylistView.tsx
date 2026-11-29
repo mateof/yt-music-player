@@ -16,6 +16,7 @@ import { RemoveFromListItem, SongRow, totalDuration } from '../components/music'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { RelatedSongs } from '../components/RelatedSongs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { useProgressiveCount } from '../ui/useProgressiveCount'
 
 const LIKED_ID = 'LM'
 
@@ -78,6 +79,8 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
   }, [playlistId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const tracks = useMemo(() => data?.tracks ?? [], [data])
+  // Las primeras filas ya; el resto por tandas (no bloquea la entrada en playlists enormes)
+  const shownTracks = useProgressiveCount(tracks.length)
   const canEdit = owned && !liked
   const canReorder = canEdit && tracks.every((t) => t.setVideoId)
   const duration = useMemo(() => totalDuration(tracks), [tracks])
@@ -229,7 +232,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
         <ReorderList tracks={tracks} onMove={moveTrack} />
       ) : (
         <div role="list" aria-label={t('songsOf', { title: data.title })} className="stagger">
-          {tracks.map((s, i) => (
+          {tracks.slice(0, shownTracks).map((s, i) => (
             <div key={`${s.setVideoId ?? s.videoId}-${i}`} style={{ ['--i' as string]: i }}>
               <SongRow
                 song={s}

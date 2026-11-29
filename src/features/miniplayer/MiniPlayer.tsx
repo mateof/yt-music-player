@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { Pause, PictureInPicture2, Play, SkipBack, SkipForward } from 'lucide-react'
-import { usePlayer } from '../../player/PlayerContext'
+import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { formatTime, hiResThumb } from '../../services/api'
 import { Cover, Slider } from '../../ui/primitives'
@@ -155,7 +155,8 @@ function MiniPlayerUI({ win }: { win: Window }) {
     return () => win.removeEventListener('keydown', onKey)
   }, [win, p])
 
-  const { currentTime, duration, isPlaying } = p.playback
+  const { duration, isPlaying } = p.playback
+  const { currentTime } = usePlayerTime()
   const max = isFinite(duration) && duration > 0 ? duration : 0
   const value = drag ?? Math.min(currentTime, max || currentTime)
   const commit = () => {
