@@ -36,6 +36,8 @@ export class AudioEngine {
   private ctx: AudioContext | null = null
   private eqNodes: BiquadFilterNode[] = []
   private master: GainNode | null = null
+  /** Atenuación automática antes del limitador para dejar margen a las subidas del EQ. */
+  private preamp: GainNode | null = null
   analyser: AnalyserNode | null = null
   private processingWanted: boolean
   private volume = 1
@@ -173,7 +175,17 @@ export class AudioEngine {
         return node
       })
       for (let i = 0; i < eq.length - 1; i++) eq[i].connect(eq[i + 1])
-      eq[eq.length - 1].connect(master)
+      // EQ → margen → limitador → volumen: lo que suba el EQ o la normalización no satura
+      const preamp = ctx.createGain()
+      const limiter = ctx.createDynamicsCompressor()
+      limiter.threshold.value = -1.5
+      limiter.knee.value = 1
+      limiter.ratio.value = 20
+      limiter.attack.value = 0.002
+      limiter.release.value = 0.15
+      eq[eq.length - 1].connect(preamp)
+      preamp.connect(limiter)
+      limiter.connect(master)
       master.connect(analyser)
       analyser.connect(ctx.destination)
       // Etapa previa al EQ: seca (normal) o "karaoke" (L−R + graves del centro)
@@ -216,6 +228,7 @@ export class AudioEngine {
       }
       this.ctx = ctx
       this.master = master
+      this.preamp = preamp
       this.analyser = analyser
       this.eqNodes = eq
       this.applyEq()
@@ -237,6 +250,11 @@ export class AudioEngine {
     this.eqNodes.forEach((n, i) => {
       n.gain.value = on ? this.eqGains[i] ?? 0 : 0
     })
+    // Margen: bajar tanto como suba la curva real del EQ (las bandas se solapan y suman)
+    if (this.preamp && this.ctx) {
+      const boost = on ? eqMaxBoostDb(this.eqNodes) : 0
+      this.preamp.gain.setTargetAtTime(10 ** (-boost / 20), this.ctx.currentTime, 0.03)
+    }
   }
 
   setEq(enabled: boolean, gains: number[]): void {
@@ -305,9 +323,11 @@ export class AudioEngine {
   private applyGains(): void {
     const vol = this.muted ? 0 : this.volume
     if (this.ctx && this.master) {
-      this.master.gain.value = vol
+      // Cambios suaves (un salto brusco de ganancia se oye como un clic)
+      const t = this.ctx.currentTime
+      this.master.gain.setTargetAtTime(vol, t, 0.015)
       for (const s of this.slots) {
-        if (s.gain) s.gain.gain.value = (this.processingWanted ? s.norm : 1) * s.fade
+        if (s.gain) s.gain.gain.setTargetAtTime((this.processingWanted ? s.norm : 1) * s.fade, t, 0.015)
       }
     } else {
       for (const s of this.slots) {
@@ -579,4 +599,20 @@ function bufferedEnd(el: HTMLAudioElement): number {
     end = Math.max(end, b.end(i))
   }
   return b.length ? end : 0
+}
+
+/** Subida máxima (dB) de la respuesta combinada de los filtros del EQ entre 20 Hz y 20 kHz. */
+export function eqMaxBoostDb(nodes: BiquadFilterNode[]): number {
+  if (!nodes.length) return 0
+  const n = 160
+  const freqs = new Float32Array(n)
+  for (let i = 0; i < n; i++) freqs[i] = 20 * 1000 ** (i / (n - 1))
+  const total = new Float32Array(n)
+  const mag = new Float32Array(n)
+  const phase = new Float32Array(n)
+  for (const node of nodes) {
+    node.getFrequencyResponse(freqs, mag, phase)
+    for (let i = 0; i < n; i++) total[i] += 20 * Math.log10(Math.max(mag[i], 1e-6))
+  }
+  return Math.max(0, ...total)
 }

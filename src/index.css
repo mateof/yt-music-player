@@ -295,6 +295,28 @@ input[type='range'].slider.vertical::-webkit-slider-thumb {
   box-shadow: 0 0 0 3px var(--c-bg);
 }
 input[type='range'].slider.vertical::-moz-range-thumb { box-shadow: 0 0 0 3px var(--c-bg); }
+/* Reserva para navegadores sin range vertical (WebView antiguos): horizontal girado −90° */
+.slider-rotated-box {
+  position: relative;
+  display: block;
+  flex: none;
+  inline-size: 2.75rem;
+  block-size: var(--slider-length, 12.5rem);
+}
+input[type='range'].slider.vertical.rotated {
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  inline-size: var(--slider-length, 12.5rem);
+  block-size: 2.75rem;
+  margin: 0;
+  transform: translate(-50%, -50%) rotate(-90deg);
+}
+input[type='range'].slider.vertical.rotated::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+}
 
 /* ================= Diálogos nativos ================= */
 dialog.modal {
