@@ -15,7 +15,7 @@
     "addToPlaylist": "Engadir á lista…",
     "goToArtist": "Ir ao artista",
     "goToAlbum": "Ir ao álbum",
-    "downloadMp3": "Descargar MP3",
+    "downloadMp3": "Descargar",
     "saveOffline": "Gardar sen conexión",
     "removeOffline": "Quitar de sen conexión",
     "removeFromPlaylist": "Quitar da lista"
@@ -28,7 +28,7 @@
     "offlineSaved": "\"{{title}}\" dispoñible sen conexión",
     "playNext": "Soará a continuación",
     "queued": "Engadida á cola",
-    "mp3": "Preparando o MP3… a descarga comezará nuns segundos"
+    "mp3": "Preparando o audio… a descarga comezará nuns segundos"
   },
   "errors": {
     "rate": "Non se puido valorar a canción",

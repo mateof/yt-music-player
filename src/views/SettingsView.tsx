@@ -8,7 +8,7 @@ import {
   CacheStats, NotificationSettings, ScrobblingSettings, ServerSettings, SubsonicInfo,
   cleanupCache, clearCache, disconnectLastfm, getApiToken, getBackendUrl, getCacheStats, getErrorMessage,
   getLastfmAuthUrl, getNotificationSettings, getRecognizeSettings, getScrobbling, getServerSettings, saveRecognizeKey, RecognizeSettings, getSubsonicInfo, isMixedContent, regenerateSubsonicPassword,
-  saveCacheSettings, saveNotificationSettings, saveScrobbling, saveServerSettings, setApiToken, setBackendUrl, testConnection, testNotifications, timeAgo,
+  saveCacheSettings, saveNotificationSettings, saveScrobbling, saveServerSettings, setApiToken, setBackendUrl, testConnection, testNotifications, timeAgo, DOWNLOAD_BITRATES, DownloadFormat,
 } from '../services/api'
 import { useApp } from '../context/AppContext'
 import { YtdlpVersion } from '../features/ytdlp/YtdlpVersion'
@@ -427,6 +427,34 @@ function ServerSection() {
       {server && (
         <div className="divide-y divide-line/50">
           <Switch checked={server.sponsorblock_downloads} onChange={(v) => saveServer({ sponsorblock_downloads: v })} label={t('server.sponsorBlock')} description={t('server.sponsorBlockHint')} />
+          {server.download_format !== undefined && (
+            <div className="py-3 space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="srv-format" className="label">{t('server.downloadFormat')}</label>
+                  <select id="srv-format" className="input" value={server.download_format} onChange={(e) => saveServer({ download_format: e.target.value as DownloadFormat })}>
+                    {(Object.keys(DOWNLOAD_BITRATES) as DownloadFormat[]).map((f) => <option key={f} value={f}>{t(`server.formats.${f}`)}</option>)}
+                  </select>
+                </div>
+                {DOWNLOAD_BITRATES[server.download_format].length > 0 && (
+                  <div>
+                    <label htmlFor="srv-bitrate" className="label">{t('server.bitrate')}</label>
+                    <select id="srv-bitrate" className="input" value={server.download_bitrate ?? ''} onChange={(e) => saveServer({ download_format: server.download_format, download_bitrate: Number(e.target.value) })}>
+                      {DOWNLOAD_BITRATES[server.download_format].map((b) => <option key={b} value={b}>{t('server.kbps', { value: b })}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+              <p className="hint">{t(`server.formatHints.${server.download_format}`)}</p>
+              <div>
+                <label htmlFor="srv-parallel" className="label">{t('server.parallel')}</label>
+                <select id="srv-parallel" className="input max-w-32" value={server.parallel_downloads ?? 1} onChange={(e) => saveServer({ parallel_downloads: Number(e.target.value) })}>
+                  {[1, 2, 3, 4].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+                <p className="hint">{t('server.parallelHint')}</p>
+              </div>
+            </div>
+          )}
           <div className="py-3">
             <label htmlFor="srv-country" className="label">{t('server.country')}</label>
             <input id="srv-country" className="input max-w-32 uppercase" maxLength={2} defaultValue={server.default_country} onBlur={(e) => e.target.value && e.target.value !== server.default_country && saveServer({ default_country: e.target.value.toUpperCase() })} />

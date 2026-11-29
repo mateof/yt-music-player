@@ -945,6 +945,22 @@ export interface ServerSettings {
   default_country: string
   /** v1.3.0 (feeds): escribir <carpeta>.m3u8 al terminar cada descarga */
   write_m3u?: boolean
+  /** v1.4.3: formato de las descargas (al servidor y al dispositivo) */
+  download_format?: DownloadFormat
+  /** kbps; null en los formatos que se guardan tal cual (m4a, opus) */
+  download_bitrate?: number | null
+  /** Canciones que se descargan a la vez en el servidor (1-4) */
+  parallel_downloads?: number
+}
+
+export type DownloadFormat = 'mp3' | 'aac' | 'm4a' | 'opus'
+
+/** Bitrates de cada formato (vacío = sin recodificar). Igual que DOWNLOAD_FORMATS del servidor. */
+export const DOWNLOAD_BITRATES: Record<DownloadFormat, number[]> = {
+  mp3: [128, 160, 192, 256, 320],
+  aac: [96, 128, 160, 192, 256],
+  m4a: [],
+  opus: [],
 }
 
 export async function getServerSettings(): Promise<ServerSettings> {
