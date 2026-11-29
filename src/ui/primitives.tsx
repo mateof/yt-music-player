@@ -179,6 +179,25 @@ interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onCha
   buffered?: number
 }
 
+let verticalRangeSupport: boolean | null = null
+
+/**
+ * ¿Dibuja el navegador un <input type="range"> en vertical con writing-mode? (Chrome 124+,
+ * Safari 17.4+, Firefox 120+). Los WebView de Android sin actualizar lo pintan en horizontal.
+ */
+function supportsVerticalRange(): boolean {
+  if (verticalRangeSupport !== null) return verticalRangeSupport
+  if (typeof document === 'undefined' || !document.body) return true
+  const probe = document.createElement('input')
+  probe.type = 'range'
+  probe.style.cssText = 'position:absolute;visibility:hidden;writing-mode:vertical-lr;inline-size:100px;block-size:10px;padding:0;margin:0'
+  document.body.appendChild(probe)
+  const r = probe.getBoundingClientRect()
+  probe.remove()
+  verticalRangeSupport = r.height > r.width
+  return verticalRangeSupport
+}
+
 /** <input type="range"> nativo estilizado; sincroniza --control-value para el relleno en WebKit. */
 export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
   { value, min = 0, max = 100, step = 1, onChange, label, valueText, accent, vertical, buffered, className = '', style, ...rest },
@@ -188,22 +207,26 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(function Slider(
     ...(style || {}), '--attr-min': min, '--attr-max': max, '--control-value': value,
     ...(buffered !== undefined ? { '--control-buffer': Math.min(Math.max(buffered, min), max) } : {}),
   } as CSSProperties
-  return (
+  const rotated = vertical && !supportsVerticalRange()
+  const input = (
     <input
       ref={ref}
       type="range"
-      className={`slider ${accent ? 'slider-accent' : ''} ${vertical ? 'vertical' : ''} ${className}`}
+      className={`slider ${accent ? 'slider-accent' : ''} ${vertical ? 'vertical' : ''} ${rotated ? 'rotated' : ''} ${className}`}
       min={min}
       max={max}
       step={step}
       value={value}
       aria-label={label}
       aria-valuetext={valueText}
+      aria-orientation={vertical ? 'vertical' : undefined}
       style={css}
       onChange={(e) => onChange(Number(e.target.value))}
       {...rest}
     />
   )
+  // Sin soporte: deslizador horizontal girado 90° dentro de una caja con las medidas del vertical
+  return rotated ? <span className="slider-rotated-box">{input}</span> : input
 })
 
 // ================= Switch =================

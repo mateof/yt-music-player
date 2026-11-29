@@ -109,9 +109,21 @@ export function useAudioSettings(): [AudioSettings, (changes: Partial<AudioSetti
   return [s, updateAudioSettings]
 }
 
-/** Ganancia lineal para normalizar a partir del loudnessDb de YouTube. */
+/** Nivel de referencia de YouTube (LUFS): a este volumen suena todo igual de fuerte. */
+export const TARGET_LUFS = -14
+/** El loudnessDb de YouTube es la sonoridad absoluta (trackAbsoluteLoudnessLkfs) + 7. */
+const LOUDNESS_DB_OFFSET = 7
+
+/**
+ * Ganancia lineal para normalizar a partir del loudnessDb de YouTube.
+ *
+ * Casi toda la música está masterizada entre −6 y −12 LUFS, más fuerte que la referencia:
+ * se baja. Solo las grabaciones más flojas que la referencia se suben, como mucho +3 dB y
+ * únicamente con el procesado activo (que tiene limitador para que no sature).
+ */
 export function normalizationGain(loudnessDb: number | null | undefined, canBoost: boolean): number {
   if (loudnessDb === null || loudnessDb === undefined || !isFinite(loudnessDb)) return 1
-  const g = 10 ** (-loudnessDb / 20)
-  return Math.max(0.25, Math.min(canBoost ? 1.5 : 1, g))
+  const lufs = loudnessDb - LOUDNESS_DB_OFFSET
+  const g = 10 ** ((TARGET_LUFS - lufs) / 20)
+  return Math.max(0.25, Math.min(canBoost ? 1.41 : 1, g))
 }
