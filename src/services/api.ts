@@ -180,6 +180,9 @@ export interface Podcast {
   thumbnail: string | null
   episodes: Song[]
   type: string
+  /** Servidor 1.3.8: el resto de episodios se pide por páginas con getPodcastEpisodes */
+  continuation?: string | null
+  hasMore?: boolean
 }
 
 export interface SearchResponse {
@@ -252,6 +255,14 @@ export async function getHome(): Promise<Song[]> {
 
 export async function getPodcastDetails(podcastId: string): Promise<Podcast> {
   const response = await api.get<Podcast>(`/api/podcast/${encodeURIComponent(podcastId)}`)
+  return response.data
+}
+
+export async function getPodcastEpisodes(podcastId: string, continuation: string): Promise<ChannelEpisodesResponse> {
+  const response = await api.get<ChannelEpisodesResponse>(`/api/podcast/${encodeURIComponent(podcastId)}/episodes`, {
+    params: { continuation },
+    timeout: 120_000, // la primera vez se baja la lista completa (miles de episodios en algunos)
+  })
   return response.data
 }
 

@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ArrowLeft, CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   ChannelInfo, Song, getChannelEpisodes, getChannelInfo, getErrorMessage, getLibraryChannels, getLibraryPodcasts,
-  getPodcastDetails, hiResThumb, isOfflineSupported, isSongOffline, saveSongOffline,
+  getPodcastDetails, getPodcastEpisodes, hiResThumb, isOfflineSupported, isSongOffline, saveSongOffline,
 } from '../services/api'
 import { toast } from '../ui/toast'
 import { TLink } from '../ui/navigation'
@@ -119,18 +119,82 @@ function SaveLatestOffline({ episodes }: { episodes: Song[] }) {
   )
 }
 
+/** Añade episodios sin repetir (por videoId). */
+function appendEpisodes(prev: Song[], more: Song[], artist: string): Song[] {
+  const seen = new Set(prev.map((e) => e.videoId))
+  return [...prev, ...more.filter((e) => e.videoId && !seen.has(e.videoId)).map((e) => ({ ...e, artist: e.artist || artist }))]
+}
+
+/** Paginación de episodios con scroll infinito (y botón de reserva / reintento). */
+function usePagedEpisodes(fetchPage: (cont: string) => Promise<{ episodes: Song[]; continuation: string | null; hasMore: boolean }>, artist: string) {
+  const [episodes, setEpisodes] = useState<Song[]>([])
+  const [cont, setCont] = useState<string | null>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const sentinel = useRef<HTMLDivElement>(null)
+
+  const reset = useCallback((initial: Song[], next: string | null | undefined) => {
+    setEpisodes(initial.map((e) => ({ ...e, artist: e.artist || artist })))
+    setCont(next ?? null)
+    setFailed(false)
+  }, [artist])
+
+  const loadMore = async () => {
+    if (!cont || loadingMore) return
+    setLoadingMore(true)
+    setFailed(false)
+    try {
+      const r = await fetchPage(cont)
+      setEpisodes((prev) => appendEpisodes(prev, r.episodes, artist))
+      setCont(r.hasMore ? r.continuation : null)
+    } catch {
+      setFailed(true) // sin reintento automático: el botón queda para reintentar
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !cont || failed) return
+    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMore() }, { rootMargin: '400px' })
+    io.observe(el)
+    return () => io.disconnect()
+  })
+
+  return { episodes, hasMore: !!cont, loadingMore, failed, sentinel, loadMore, reset }
+}
+
+function MoreEpisodes({ pages }: { pages: ReturnType<typeof usePagedEpisodes> }) {
+  const { t } = useTranslation('podcasts')
+  return (
+    <div ref={pages.sentinel} className="flex flex-col items-center gap-2 py-6">
+      {pages.loadingMore && <Spinner />}
+      {pages.failed && <p className="text-sm text-danger" role="alert">{t('loadMoreFailed')}</p>}
+      {pages.hasMore && !pages.loadingMore && <button type="button" className="btn btn-secondary" onClick={pages.loadMore}>{t('loadMore')}</button>}
+    </div>
+  )
+}
+
 export function PodcastView() {
   const { podcastId = '' } = useParams<{ podcastId: string }>()
   const res = useAsync(() => getPodcastDetails(podcastId), [podcastId])
   const { t } = useTranslation('podcasts')
   useDocumentTitle(res.data?.title)
-  if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
-  if (res.loading || !res.data) return <><SkeletonHero /><SkeletonRows count={8} /></>
   const p = res.data
+  const pages = usePagedEpisodes((c) => getPodcastEpisodes(podcastId, c), p?.title ?? '')
+  const { reset } = pages
+  useEffect(() => {
+    if (p) reset(p.episodes, p.hasMore ? p.continuation : null)
+  }, [p, reset])
+  if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
+  if (res.loading || !p) return <><SkeletonHero /><SkeletonRows count={8} /></>
+  const episodes = pages.episodes.length ? pages.episodes : p.episodes
   return (
     <div>
-      <ShowHeader title={p.title} author={p.author} description={p.description} thumbnail={p.thumbnail} episodes={p.episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
-      <Section title={t('episodes')}><SongList songs={p.episodes} contextLabel={t('episodes')} emptyText={t('noEpisodes')} /></Section>
+      <ShowHeader title={p.title} author={p.author} description={p.description} thumbnail={p.thumbnail} episodes={episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
+      <Section title={t('episodes')}><SongList songs={episodes} contextLabel={t('episodes')} emptyText={t('noEpisodes')} /></Section>
+      <MoreEpisodes pages={pages} />
     </div>
   )
 }
@@ -138,70 +202,38 @@ export function PodcastView() {
 export function ChannelView() {
   const { channelId = '' } = useParams<{ channelId: string }>()
   const [info, setInfo] = useState<ChannelInfo | null>(null)
-  const [episodes, setEpisodes] = useState<Song[]>([])
-  const [cont, setCont] = useState<string | null>(null)
-  const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [loadingMore, setLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const sentinel = useRef<HTMLDivElement>(null)
   const { t } = useTranslation('podcasts')
   useDocumentTitle(info?.title)
+  const pages = usePagedEpisodes((c) => getChannelEpisodes(channelId, c), info?.title ?? '')
+  const { reset } = pages
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
     setError(null)
-    setEpisodes([])
+    reset([], null)
     Promise.all([getChannelInfo(channelId), getChannelEpisodes(channelId)])
       .then(([i, e]) => {
         if (cancelled) return
         setInfo(i)
-        setEpisodes(e.episodes.map((ep) => ({ ...ep, artist: ep.artist || i.title })))
-        setCont(e.continuation)
-        setHasMore(e.hasMore)
+        reset(e.episodes.map((ep) => ({ ...ep, artist: ep.artist || i.title })), e.hasMore ? e.continuation : null)
       })
       .catch((e) => !cancelled && setError(getErrorMessage(e)))
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
-  }, [channelId])
-
-  const loadMore = async () => {
-    if (!cont || loadingMore) return
-    setLoadingMore(true)
-    try {
-      const r = await getChannelEpisodes(channelId, cont)
-      setEpisodes((prev) => [...prev, ...r.episodes.map((ep) => ({ ...ep, artist: ep.artist || info?.title || '' }))])
-      setCont(r.continuation)
-      setHasMore(r.hasMore)
-    } catch {
-      setHasMore(false)
-    } finally {
-      setLoadingMore(false)
-    }
-  }
-
-  // Scroll infinito
-  useEffect(() => {
-    const el = sentinel.current
-    if (!el || !hasMore) return
-    const io = new IntersectionObserver((entries) => { if (entries[0].isIntersecting) loadMore() }, { rootMargin: '400px' })
-    io.observe(el)
-    return () => io.disconnect()
-  })
+  }, [channelId]) // eslint-disable-line react-hooks/exhaustive-deps -- reset cambia con el título del canal
 
   if (error) return <ErrorBox>{error}</ErrorBox>
   if (loading || !info) return <><SkeletonHero /><SkeletonRows count={8} /></>
   return (
     <div>
-      <ShowHeader title={info.title} description={info.description} thumbnail={info.thumbnail} episodes={episodes} scheduleId={channelId} kind="channel" />
-      <Section title={t('episodes')}><SongList songs={episodes} contextLabel={t('episodes')} /></Section>
-      <div ref={sentinel} className="flex justify-center py-6">
-        {loadingMore && <Spinner />}
-        {hasMore && !loadingMore && <button type="button" className="btn btn-secondary" onClick={loadMore}>{t('loadMore')}</button>}
-      </div>
+      <ShowHeader title={info.title} description={info.description} thumbnail={info.thumbnail} episodes={pages.episodes} scheduleId={channelId} kind="channel" />
+      <Section title={t('episodes')}><SongList songs={pages.episodes} contextLabel={t('episodes')} /></Section>
+      <MoreEpisodes pages={pages} />
     </div>
   )
 }
