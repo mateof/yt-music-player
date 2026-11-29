@@ -25,6 +25,26 @@ export interface ServerStatus {
   backups: { last: string | null; count: number; pending_restore?: boolean }
   /** Extensión del servidor: hay cambios (yt-dlp o restauración) que se aplican al reiniciar. */
   restart_required?: boolean
+  /** Servidor 1.4.0: avisos de configuración, IP bloqueadas por intentos fallidos y redes permitidas */
+  security?: SecuritySummary
+}
+
+export type SecurityWarningCode = 'open_mode' | 'short_token' | 'docs_enabled' | 'forwarded_any'
+
+export interface SecuritySummary {
+  warnings: { code: SecurityWarningCode | string; level: 'danger' | 'warning' | 'info'; min?: number }[]
+  blocked_ips: { ip: string; seconds: number }[]
+  allowed_networks: string[]
+  max_failures: number
+  lockout_seconds: number
+}
+
+export async function unblockIps(): Promise<void> {
+  await getApi().post('/api/admin/security/unblock')
+}
+
+export async function revokeAllSessions(): Promise<number> {
+  return (await getApi().post<{ revoked: number }>('/api/admin/sessions/revoke')).data.revoked
 }
 
 export type YtdlpUpdateState = 'idle' | 'running' | 'done' | 'error'

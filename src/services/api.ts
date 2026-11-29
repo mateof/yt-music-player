@@ -61,15 +61,60 @@ export function setApiToken(token: string): void {
     localStorage.removeItem(TOKEN_KEY)
   }
   api = createApiInstance(getBackendUrl())
+  void refreshMediaToken()
 }
 
-/** URL absoluta al backend con `api_key` si hay token (para <audio>, enlaces de descarga y ZIP). */
+// ---- Token de medios (servidor 1.4.0) ----
+// Las URL de <audio>, carátulas y descargas llevan la credencial en la query (el navegador no
+// manda cabeceras ahí) y acaban en logs e historial. En vez de la clave de verdad se usa un token
+// que caduca a las 24 h y solo sirve para leer audio. Con un servidor antiguo se usa la clave.
+const MEDIA_PATHS = ['/api/stream/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/']
+const MEDIA_MARGIN_S = 2 * 3600
+let media: { owner: string; token: string; exp: number } | null = null
+let mediaPending: Promise<void> | null = null
+let mediaUnsupported = ''
+
+function mediaOwner(): string {
+  return `${normalizeUrl(getBackendUrl())}|${getApiToken().length}|${getApiToken().slice(-4)}`
+}
+
+/** Pide (o renueva) el token de medios en segundo plano. */
+export function refreshMediaToken(): Promise<void> {
+  const owner = mediaOwner()
+  if (!getApiToken() || mediaUnsupported === owner) return Promise.resolve()
+  if (media && media.owner === owner && media.exp - Date.now() / 1000 > MEDIA_MARGIN_S) return Promise.resolve()
+  if (mediaPending) return mediaPending
+  mediaPending = getApi()
+    .post<{ token: string; expires_at: number }>('/api/me/media-token', null, { timeout: 10_000 })
+    .then((r) => {
+      if (mediaOwner() === owner) media = { owner, token: r.data.token, exp: r.data.expires_at }
+    })
+    .catch((e: unknown) => {
+      const status = axios.isAxiosError(e) ? e.response?.status : undefined
+      if (status === 404 || status === 405) mediaUnsupported = owner // servidor anterior a 1.4.0
+    })
+    .finally(() => {
+      mediaPending = null
+    })
+  return mediaPending
+}
+
+function mediaTokenFor(path: string): string | null {
+  if (!MEDIA_PATHS.some((p) => path.startsWith(p))) return null
+  const owner = mediaOwner()
+  const fresh = media && media.owner === owner && media.exp - Date.now() / 1000 > 60
+  if (!media || media.owner !== owner || media.exp - Date.now() / 1000 < MEDIA_MARGIN_S) void refreshMediaToken()
+  return fresh && media ? media.token : null
+}
+
+/** URL absoluta al backend con credencial si hay token (para <audio>, enlaces de descarga y ZIP). */
 export function buildBackendUrl(path: string): string {
   const url = `${normalizeUrl(getBackendUrl())}${path}`
   const token = getApiToken()
   if (!token) return url
   const sep = url.includes('?') ? '&' : '?'
-  return `${url}${sep}api_key=${encodeURIComponent(token)}`
+  const credential = mediaTokenFor(path) ?? token
+  return `${url}${sep}api_key=${encodeURIComponent(credential)}`
 }
 
 /** True si la pagina se sirve por HTTPS y el backend es HTTP: el navegador bloqueara las peticiones. */
@@ -1285,3 +1330,6 @@ export function formatTime(seconds: number | null | undefined): string {
 export function timeAgo(iso: string | null | undefined): string {
   return fmtTimeAgo(iso)
 }
+
+// Pedir el token de medios al cargar, antes de que suene nada
+if (typeof window !== 'undefined') queueMicrotask(() => void refreshMediaToken())

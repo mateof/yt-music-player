@@ -2,13 +2,13 @@ import { ChangeEvent, ReactNode, useCallback, useEffect, useMemo, useRef, useSta
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router-dom'
 import {
-  Archive, ArchiveRestore, CheckCircle2, Cpu, Download, Gauge, HardDrive, ListChecks, Plus, Power, RefreshCw, ScrollText, Trash2, TriangleAlert, Upload, XCircle,
+  Archive, ArchiveRestore, CheckCircle2, Cpu, Download, Gauge, HardDrive, ListChecks, LogOut, Plus, Power, RefreshCw, ScrollText, ShieldCheck, ShieldAlert, Trash2, TriangleAlert, Unlock, Upload, XCircle,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { getErrorMessage, triggerDownload } from '../services/api'
 import {
-  BackupInfo, ServerStatus, YtdlpUpdateStatus, backupDownloadUrl, cancelPendingRestore, createBackup, deleteBackup, getServerStatus, getYtdlpUpdate,
-  listBackups, restartServer, restoreBackup, restoreBackupUpload, startYtdlpUpdate,
+  BackupInfo, SecuritySummary, ServerStatus, YtdlpUpdateStatus, backupDownloadUrl, cancelPendingRestore, createBackup, deleteBackup, getServerStatus, getYtdlpUpdate,
+  listBackups, restartServer, restoreBackup, restoreBackupUpload, revokeAllSessions, startYtdlpUpdate, unblockIps,
 } from '../services/admin'
 import { formatBytes, formatDateTime, formatDuration, formatNumber, formatPercent, timeAgo } from '../i18n/format'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
@@ -123,6 +123,72 @@ function ErrorsPanel({ errors }: { errors: ServerStatus['errors'] }) {
           })}
         </ul>
       )}
+    </Panel>
+  )
+}
+
+/** Seguridad: avisos de configuración, IP bloqueadas y cierre de todas las sesiones. */
+function SecurityPanel({ security, onChanged }: { security: SecuritySummary; onChanged: () => void }) {
+  const { t } = useTranslation('status')
+  const [busy, setBusy] = useState(false)
+  const [confirmRevoke, setConfirmRevoke] = useState(false)
+  const ok = security.warnings.every((w) => w.level === 'info')
+  const run = async (fn: () => Promise<unknown>, done: string) => {
+    setBusy(true)
+    try {
+      await fn()
+      toast(done, 'success')
+      onChanged()
+    } catch (e) {
+      toast(getErrorMessage(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Panel id="status-security" title={t('security.title')} icon={ok ? ShieldCheck : ShieldAlert}>
+      {security.warnings.length === 0 ? (
+        <p className="flex items-center gap-2 text-sm text-success"><CheckCircle2 className="size-4 shrink-0" aria-hidden /> {t('security.allGood')}</p>
+      ) : (
+        <ul className="space-y-2">
+          {security.warnings.map((w) => (
+            <li key={w.code} className={`rounded-xl p-2.5 text-sm ${w.level === 'danger' ? 'bg-danger/10' : w.level === 'warning' ? 'bg-warning/10' : 'bg-surface2/70'}`}>
+              <p className="font-medium flex items-start gap-2">
+                <TriangleAlert className={`size-4 mt-0.5 shrink-0 ${w.level === 'danger' ? 'text-danger' : w.level === 'warning' ? 'text-warning' : 'text-muted'}`} aria-hidden />
+                {t(`security.warnings.${w.code}`, { defaultValue: w.code, min: w.min })}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+      <dl className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted">{t('security.lockout')}</dt>
+        <dd>{t('security.lockoutValue', { count: security.max_failures, minutes: Math.round(security.lockout_seconds / 60) })}</dd>
+        <dt className="text-muted">{t('security.networks')}</dt>
+        <dd className="break-words">{security.allowed_networks.length ? security.allowed_networks.join(', ') : t('security.anyNetwork')}</dd>
+      </dl>
+      <h3 className="mt-4 mb-1.5 text-sm font-semibold">{t('security.blocked', { count: security.blocked_ips.length })}</h3>
+      {security.blocked_ips.length === 0 ? <p className="text-sm text-muted">{t('security.noneBlocked')}</p> : (
+        <ul className="text-sm space-y-1">
+          {security.blocked_ips.map((b) => (
+            <li key={b.ip} className="flex justify-between gap-2"><code className="truncate">{b.ip}</code><span className="text-muted shrink-0">{t('security.remaining', { minutes: Math.max(1, Math.ceil(b.seconds / 60)) })}</span></li>
+          ))}
+        </ul>
+      )}
+      <div className="mt-4 flex flex-wrap gap-2">
+        {security.blocked_ips.length > 0 && (
+          <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={() => run(unblockIps, t('security.unblocked'))}>
+            <Unlock className="size-4" aria-hidden /> {t('security.unblock')}
+          </button>
+        )}
+        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirmRevoke(true)}>
+          <LogOut className="size-4" aria-hidden /> {t('security.revoke')}
+        </button>
+      </div>
+      <ConfirmDialog open={confirmRevoke} onClose={() => setConfirmRevoke(false)} title={t('security.revoke')} confirmLabel={t('security.revokeConfirm')} danger
+        onConfirm={() => { run(revokeAllSessions, t('security.revokeDone')) }}>
+        <p>{t('security.revokeText')}</p>
+      </ConfirmDialog>
     </Panel>
   )
 }
@@ -496,6 +562,7 @@ export function StatusView() {
             </dl>
           </Panel>
 
+          {status.security && <SecurityPanel security={status.security} onChanged={() => load(true)} />}
           <DiskPanel disk={status.disk} />
           <YtdlpPanel status={status} onRestart={() => setConfirmRestart(true)} />
           {app.hasFeature('activity') && <ActivityPanel initialVideo={params.get('video')} />}
