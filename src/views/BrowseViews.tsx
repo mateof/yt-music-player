@@ -21,7 +21,7 @@ import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 export function AlbumView() {
   const { albumId = '' } = useParams<{ albumId: string }>()
-  const res = useAsync(() => getAlbum(albumId), [albumId])
+  const res = useAsync(() => getAlbum(albumId), [albumId], { cacheKey: `album:${albumId}` })
   const player = usePlayer()
   const { t } = useTranslation('browse')
   useDocumentTitle(res.data?.title)
@@ -59,7 +59,7 @@ export function AlbumView() {
 
 export function ArtistView() {
   const { artistId = '' } = useParams<{ artistId: string }>()
-  const res = useAsync(() => getArtist(artistId), [artistId])
+  const res = useAsync(() => getArtist(artistId), [artistId], { cacheKey: `artist:${artistId}` })
   const player = usePlayer()
   const { t } = useTranslation('browse')
   useDocumentTitle(res.data?.name)
@@ -111,8 +111,8 @@ type LibTab = 'playlists' | 'history'
 export function LibraryView() {
   const [params, setParams] = useSearchParams()
   const tab: LibTab = params.get('tab') === 'history' ? 'history' : 'playlists'
-  const playlists = useAsync(getLibraryPlaylists, [], { enabled: tab === 'playlists' })
-  const history = useAsync(getYtHistory, [], { enabled: tab === 'history' })
+  const playlists = useAsync(getLibraryPlaylists, [], { enabled: tab === 'playlists', cacheKey: 'library:playlists' })
+  const history = useAsync(getYtHistory, [], { enabled: tab === 'history', cacheKey: 'library:history' })
   const player = usePlayer()
   const [createOpen, setCreateOpen] = useState(false)
   const { t } = useTranslation('browse')

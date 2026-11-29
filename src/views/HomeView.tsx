@@ -24,7 +24,7 @@ export function HomeView() {
   const app = useApp()
   const { t } = useTranslation('home')
   useDocumentTitle(t('title'))
-  const home = useAsync(getHome, [app.backendUrl])
+  const home = useAsync(getHome, [app.backendUrl], { cacheKey: `home:${app.backendUrl}` })
   const recent = useAsync(() => getHistory(12).then((r) => r.items), [app.backendUrl])
   const local = useAsync(getLocalPlaylists, [app.backendUrl])
   const offline = getOfflineSongs()

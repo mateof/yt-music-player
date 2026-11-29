@@ -25,7 +25,7 @@ function MoodChips({ items, label }: { items: Array<{ title: string; params: str
 function Charts() {
   const { t } = useTranslation('explore')
   const [country, setCountry] = useState<string>(() => localStorage.getItem(COUNTRY_KEY) || '')
-  const charts = useAsync(() => getCharts(country || undefined), [country])
+  const charts = useAsync(() => getCharts(country || undefined), [country], { cacheKey: `charts:${country}` })
   const data = charts.data
 
   const changeCountry = (c: string) => {
@@ -109,7 +109,7 @@ function Charts() {
 export function ExploreView() {
   const { t } = useTranslation('explore')
   useDocumentTitle(t('title'))
-  const explore = useAsync(getExplore, [])
+  const explore = useAsync(getExplore, [], { cacheKey: 'explore' })
   const d = explore.data
   const player = usePlayer()
   return (
@@ -164,7 +164,7 @@ export function MoodView() {
   const { t } = useTranslation('explore')
   const title = search.get('title') || t('playlists')
   useDocumentTitle(title)
-  const res = useAsync(() => getMoodPlaylists(params), [params])
+  const res = useAsync(() => getMoodPlaylists(params), [params], { cacheKey: `mood:${params}` })
   return (
     <div>
       <PageTitle eyebrow={t('title')}>{title}</PageTitle>

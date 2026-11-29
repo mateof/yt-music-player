@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ArrowLeft, CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv, WifiOff } from 'lucide-react'
+import { CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   ChannelInfo, Song, getChannelEpisodes, getChannelInfo, getErrorMessage, getLibraryChannels, getLibraryPodcasts,
   getPodcastDetails, getPodcastEpisodes, hiResThumb, isOfflineSupported, isSongOffline, saveSongOffline,
 } from '../services/api'
 import { toast } from '../ui/toast'
-import { TLink } from '../ui/navigation'
 import { usePlayer } from '../player/PlayerContext'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
@@ -16,8 +15,8 @@ import { CardGrid, MediaCard, SongList } from '../components/music'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 export function PodcastsView() {
-  const podcasts = useAsync(() => getLibraryPodcasts(200), [])
-  const channels = useAsync(() => getLibraryChannels(200), [])
+  const podcasts = useAsync(() => getLibraryPodcasts(200), [], { cacheKey: 'podcasts:shows' })
+  const channels = useAsync(() => getLibraryChannels(200), [], { cacheKey: 'podcasts:channels' })
   const { t } = useTranslation('podcasts')
   useDocumentTitle(t('title'))
   return (
@@ -63,7 +62,6 @@ function ShowHeader({ title, author, description, thumbnail, episodes, scheduleI
   const { t } = useTranslation('podcasts')
   return (
     <>
-    <TLink to="/podcasts" className="btn btn-ghost btn-sm -ml-2 mb-2"><ArrowLeft className="size-4" aria-hidden /> {t('backToList')}</TLink>
     <header className="flex flex-col sm:flex-row gap-6 items-center sm:items-end text-center sm:text-left mb-8">
       <Cover src={hiResThumb(thumbnail, 480)} size={240} priority rounded={kind === 'channel' ? 'rounded-full' : 'rounded-3xl'} className="size-44 sm:size-52 shadow-lift" />
       <div className="min-w-0">

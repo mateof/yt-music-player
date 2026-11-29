@@ -22,6 +22,5 @@
     "done_other": "{{count}} episodios guardados sin conexión",
     "partial": "Guardados {{saved}} de {{total}}; algunos fallaron"
   },
-  "backToList": "Podcasts y canales",
   "loadMoreFailed": "No se pudieron cargar más episodios. Vuelve a intentarlo."
 }

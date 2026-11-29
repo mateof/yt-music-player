@@ -22,7 +22,7 @@ import { useDocumentTitle } from '../ui/useDocumentTitle'
 // ================= Descargas del servidor =================
 
 export function LocalView() {
-  const res = useAsync(getLocalPlaylists, [])
+  const res = useAsync(getLocalPlaylists, [], { cacheKey: 'local:playlists' })
   const { t } = useTranslation('local')
   useDocumentTitle(t('serverDownloads'))
   return (
@@ -46,7 +46,7 @@ export function LocalView() {
 
 export function LocalPlaylistView() {
   const { playlistName = '' } = useParams<{ playlistName: string }>()
-  const res = useAsync(() => getLocalPlaylistDetail(playlistName), [playlistName])
+  const res = useAsync(() => getLocalPlaylistDetail(playlistName), [playlistName], { cacheKey: `local:${playlistName}` })
   const player = usePlayer()
   const go = useTransitionNavigate()
   const [offline, setOffline] = useState<Set<string>>(new Set())

@@ -4,6 +4,7 @@ import {
   checkAuthNow, getAuthStatus, getBackendUrl, getHealth, getMe, logout as apiLogout,
 } from '../services/api'
 import { toast, ToastKind } from '../ui/toast'
+import { clearAsyncCache } from '../ui/useAsync'
 
 export interface ScheduleDraft extends Partial<ScheduleInput> {
   type: 'playlist' | 'podcast'
@@ -128,6 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     backendUrl,
     refreshBackend: () => {
       // La URL o el token han cambiado: recargar la información del servidor
+      clearAsyncCache()
       setBackendUrlState(getBackendUrl())
       loadBackendInfo()
     },
