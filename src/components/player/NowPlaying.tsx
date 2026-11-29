@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { AudioLines, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal } from 'lucide-react'
+import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -123,6 +123,16 @@ export function NowPlaying() {
                       <SpeedMenu />
                       <SleepTimerMenu />
                       <MiniPlayerButton />
+                      <button
+                        type="button"
+                        className="icon-btn icon-btn-sm max-sm:hidden"
+                        aria-pressed={theme.visualizer}
+                        aria-label={t('visualizer')}
+                        title={t(theme.visualizer ? 'visualizerOff' : 'visualizerOn')}
+                        onClick={() => theme.setVisualizer(!theme.visualizer)}
+                      >
+                        <AudioWaveform className={`size-5 ${theme.visualizer ? 'text-accent' : ''}`} aria-hidden />
+                      </button>
                       <CastButton />
                       <DevicePicker className="icon-btn" />
                     </div>

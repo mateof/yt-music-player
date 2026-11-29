@@ -122,5 +122,8 @@
   "device": {
     "generic": "Device",
     "browser": "Browser"
-  }
+  },
+  "visualizer": "Audio visualizer",
+  "visualizerOn": "Show the audio visualizer",
+  "visualizerOff": "Hide the audio visualizer"
 }
