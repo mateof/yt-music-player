@@ -68,7 +68,7 @@ export function setApiToken(token: string): void {
 // Las URL de <audio>, carátulas y descargas llevan la credencial en la query (el navegador no
 // manda cabeceras ahí) y acaban en logs e historial. En vez de la clave de verdad se usa un token
 // que caduca a las 24 h y solo sirve para leer audio. Con un servidor antiguo se usa la clave.
-const MEDIA_PATHS = ['/api/stream/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/']
+const MEDIA_PATHS = ['/api/stream/', '/api/video/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/']
 const MEDIA_MARGIN_S = 2 * 3600
 let media: { owner: string; token: string; exp: number } | null = null
 let mediaPending: Promise<void> | null = null
@@ -331,8 +331,20 @@ export function prefetchSong(videoId: string): void {
   api.post(`/api/prefetch/${encodeURIComponent(videoId)}`).catch(() => undefined)
 }
 
-export function getDownloadUrl(videoId: string): string {
-  return buildBackendUrl(`/api/download/${encodeURIComponent(videoId)}`)
+export function getDownloadUrl(videoId: string, media: MediaKind = 'audio'): string {
+  return buildBackendUrl(`/api/download/${encodeURIComponent(videoId)}${media === 'video' ? '?media=video' : ''}`)
+}
+
+/** Qué se descarga: solo el audio o el vídeo con su audio (servidor 1.4.9). */
+export type MediaKind = 'audio' | 'video'
+
+/** Servidor 1.4.9: pista de vídeo (sin audio) para verla mientras suena el audio. */
+export function getVideoUrl(videoId: string): string {
+  return buildBackendUrl(`/api/video/${encodeURIComponent(videoId)}`)
+}
+
+export async function getVideoInfo(videoId: string): Promise<{ hasVideo: boolean; width?: number | null; height?: number | null }> {
+  return (await api.get(`/api/video/${encodeURIComponent(videoId)}/info`, { timeout: 30000 })).data
 }
 
 // ============ Autenticación ============
@@ -411,6 +423,8 @@ export interface Job {
   folder: string
   user?: string | null
   source?: { type: 'manual' | 'schedule'; schedule_id?: string | null } | null
+  /** Servidor 1.4.9 */
+  media?: MediaKind
 }
 
 export interface JobCreatedResponse {
@@ -424,11 +438,13 @@ export function isJobActive(job: Pick<Job, 'status'>): boolean {
 
 export async function downloadPlaylistToServer(
   playlistName: string,
-  tracks: Array<{ videoId: string; title: string; artist?: string }>
+  tracks: Array<{ videoId: string; title: string; artist?: string }>,
+  media: MediaKind = 'audio',
 ): Promise<JobCreatedResponse> {
   const response = await api.post<JobCreatedResponse>('/api/library/download-playlist', {
     playlist_name: playlistName,
     tracks,
+    ...(media === 'video' ? { media } : {}),
   })
   return response.data
 }
@@ -897,13 +913,15 @@ export interface Schedule {
   interval_hours: number
   enabled: boolean
   max_episodes: number
+  /** Servidor 1.4.9: solo audio o vídeo con audio */
+  media?: MediaKind
   last_run: string | null
   next_run: string | null
   last_job_id: string | null
   last_result: string | null
 }
 
-export type ScheduleInput = Pick<Schedule, 'type' | 'source_id' | 'name' | 'interval_hours'> & Partial<Pick<Schedule, 'enabled' | 'max_episodes'>>
+export type ScheduleInput = Pick<Schedule, 'type' | 'source_id' | 'name' | 'interval_hours'> & Partial<Pick<Schedule, 'enabled' | 'max_episodes' | 'media'>>
 
 export async function getSchedules(): Promise<Schedule[]> {
   return (await api.get<{ schedules: Schedule[] }>('/api/schedules')).data.schedules
@@ -957,6 +975,8 @@ export interface ServerSettings {
   download_bitrate?: number | null
   /** Canciones que se descargan a la vez en el servidor (1-4) */
   parallel_downloads?: number
+  /** v1.4.9: altura máxima de las descargas en vídeo */
+  download_video_height?: number
 }
 
 export type DownloadFormat = 'mp3' | 'aac' | 'm4a' | 'opus'

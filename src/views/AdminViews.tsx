@@ -3,7 +3,7 @@ import { CalendarClock, Copy, KeyRound, Play, Plus, Shield, Trash2, UserPlus, Us
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
-  AppUser, Schedule, createUser, deleteSchedule, deleteUser, getErrorMessage, getSchedules, getUsers, regenerateUserToken, runSchedule, updateSchedule, timeAgo,
+  AppUser, MediaKind, Schedule, createUser, deleteSchedule, deleteUser, getErrorMessage, getSchedules, getUsers, regenerateUserToken, runSchedule, updateSchedule, timeAgo,
 } from '../services/api'
 import { useApp } from '../context/AppContext'
 import { useJobs } from '../context/JobsContext'
@@ -14,6 +14,7 @@ import { toast } from '../ui/toast'
 import { ConfirmDialog, INTERVALS } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { formatDateTime } from '../i18n/format'
+import { MediaChoice } from '../features/video/MediaChoice'
 
 function intervalLabel(h: number, t: TFunction<'admin'>): string {
   if (h === 168) return t('interval.weekly')
@@ -29,6 +30,7 @@ export function SchedulesView() {
   const res = useAsync(getSchedules, [])
   const [toDelete, setToDelete] = useState<Schedule | null>(null)
   const [editing, setEditing] = useState<Schedule | null>(null)
+  const { t: tc } = useTranslation('common')
   const { t } = useTranslation('admin')
   useDocumentTitle(t('schedules.title'))
 
@@ -69,7 +71,7 @@ export function SchedulesView() {
                 <span className={`grid place-items-center size-10 rounded-xl ${s.enabled ? 'bg-accent/15 text-accent' : 'bg-surface2 text-subtle'}`} aria-hidden><CalendarClock className="size-5" /></span>
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold truncate">{s.name}</p>
-                  <p className="text-xs text-muted">{s.type === 'podcast' ? t('schedules.podcastEpisodes', { count: s.max_episodes }) : t('schedules.playlist')} · {intervalLabel(s.interval_hours, t)}</p>
+                  <p className="text-xs text-muted">{s.type === 'podcast' ? t('schedules.podcastEpisodes', { count: s.max_episodes }) : t('schedules.playlist')} · {intervalLabel(s.interval_hours, t)}{s.media === 'video' && ` · ${tc('media.video')}`}</p>
                   <p className="text-xs text-subtle mt-1">{t('schedules.last', { when: s.last_run ? timeAgo(s.last_run) : t('never') })}{s.last_result && ` · ${s.last_result}`}{s.enabled && s.next_run && ` · ${t('schedules.next', { when: formatDateTime(s.next_run) })}`}</p>
                 </div>
                 <div className="shrink-0 -mt-3">
@@ -102,6 +104,7 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
   const [name, setName] = useState('')
   const [hours, setHours] = useState(24)
   const [maxEp, setMaxEp] = useState(5)
+  const [media, setMedia] = useState<MediaKind>('audio')
   const [busy, setBusy] = useState(false)
   const [lastId, setLastId] = useState<string | null>(null)
   const { t } = useTranslation('admin')
@@ -110,6 +113,7 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
     setName(schedule.name)
     setHours(schedule.interval_hours)
     setMaxEp(schedule.max_episodes)
+    setMedia(schedule.media ?? 'audio')
   }
   return (
     <Dialog open={!!schedule} onClose={() => { setLastId(null); onClose() }} title={t('schedules.editTitle')}>
@@ -117,7 +121,7 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
         e.preventDefault()
         if (!schedule) return
         setBusy(true)
-        await onSave(schedule, { name: name.trim(), interval_hours: hours, ...(schedule.type === 'podcast' ? { max_episodes: maxEp } : {}) })
+        await onSave(schedule, { name: name.trim(), interval_hours: hours, ...(schedule.type === 'podcast' ? { max_episodes: maxEp } : {}), ...(schedule.media !== undefined || media === 'video' ? { media } : {}) })
         setBusy(false)
         setLastId(null)
         onClose()
@@ -130,6 +134,7 @@ function EditScheduleDialog({ schedule, onClose, onSave }: { schedule: Schedule 
           </select>
         </div>
         {schedule?.type === 'podcast' && <div><label htmlFor="es-max" className="label">{t('schedules.keepEpisodes')}</label><input id="es-max" type="number" min={1} max={50} className="input" value={maxEp} onChange={(e) => setMaxEp(Number(e.target.value))} /></div>}
+        {schedule?.media !== undefined && <MediaChoice id="es-media" value={media} onChange={setMedia} />}
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-secondary" onClick={onClose}>{t('cancel')}</button>
           <button type="submit" className="btn btn-primary" disabled={busy}>{busy && <Spinner className="size-4 !text-on-accent" />} {t('save')}</button>

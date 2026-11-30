@@ -125,5 +125,14 @@
   },
   "visualizer": "Visualizador de audio",
   "visualizerOn": "Amosar o visualizador de audio",
-  "visualizerOff": "Agochar o visualizador de audio"
+  "visualizerOff": "Agochar o visualizador de audio",
+  "video": {
+    "toggle": "Vídeo",
+    "show": "Ver o vídeo",
+    "hide": "Ver a portada",
+    "label": "Vídeo",
+    "loading": "Cargando o vídeo…",
+    "error": "Non se puido cargar o vídeo. O audio segue soando.",
+    "fullscreen": "Pantalla completa"
+  }
 }

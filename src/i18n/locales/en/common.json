@@ -69,5 +69,12 @@
     "ok": "Connection successful",
     "okVersion": "Connection successful (server v{{version}})",
     "badToken": "Connected, but the access token is invalid or missing"
+  },
+  "media": {
+    "label": "What to download",
+    "audio": "Audio only",
+    "video": "Video with audio",
+    "audioHint": "In the audio format chosen in Settings › Server.",
+    "videoHint": "MP4 in the quality chosen in Settings › Server. Takes much more space than audio; it plays the same and you can watch the video in Now Playing."
   }
 }

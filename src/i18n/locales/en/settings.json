@@ -235,7 +235,9 @@
       "opus": "Saved as is (Opus ~130-160 kbps): the best quality for its size. Some old and car players don't support it."
     },
     "parallel": "Songs at once when downloading",
-    "parallelHint": "Most of a download is waiting for YouTube, so 2-3 at once is much faster. More may get the server's IP blocked by YouTube for a while."
+    "parallelHint": "Most of a download is waiting for YouTube, so 2-3 at once is much faster. More may get the server's IP blocked by YouTube for a while.",
+    "videoHeight": "Video quality",
+    "videoHeightHint": "Maximum height of video downloads (MP4). The higher, the bigger the files."
   },
   "notifications": {
     "saved": "Notifications saved",

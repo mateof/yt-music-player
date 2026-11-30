@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import {
-  ChevronDown, Clock, CloudOff, Disc3, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, WifiOff,
+  ChevronDown, Clock, CloudOff, Disc3, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
 } from 'lucide-react'
 import {
   LikeStatus, Song, getDownloadUrl, getErrorMessage, isOfflineSupported, isSongOffline, rateSong,
@@ -107,6 +107,9 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
           {song.albumId && <MenuItem icon={<Disc3 />} onClick={() => { close(); go(`/album/${encodeURIComponent(song.albumId!)}`) }}>{t('menu.goToAlbum')}</MenuItem>}
           <MenuSeparator />
           <MenuItem icon={<Download />} onClick={() => { close(); triggerDownload(getDownloadUrl(song.videoId)); toast(t('toast.mp3')) }}>{t('menu.downloadMp3')}</MenuItem>
+          {(song.type === 'video' || song.type === 'episode') && (
+            <MenuItem icon={<Video />} onClick={() => { close(); triggerDownload(getDownloadUrl(song.videoId, 'video')); toast(t('toast.video')) }}>{t('menu.downloadVideo')}</MenuItem>
+          )}
           {isOfflineSupported() && (
             <MenuItem icon={offline ? <CloudOff /> : <WifiOff />} onClick={() => { close(); toggleOffline() }}>
               {offline ? t('menu.removeOffline') : t('menu.saveOffline')}

@@ -1,15 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CloudDownload, GripVertical, Pencil, Play, RefreshCw, Shuffle, Trash2, WifiOff } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarClock, CloudDownload, GripVertical, Music, Pencil, Play, RefreshCw, Shuffle, Trash2, Video, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  PlaylistDetail, Privacy, Song, addSongToPlaylist, deletePlaylist, downloadPlaylistToServer, editPlaylist, getErrorMessage, getLikedSongs,
+  MediaKind, PlaylistDetail, Privacy, Song, addSongToPlaylist, deletePlaylist, downloadPlaylistToServer, editPlaylist, getErrorMessage, getLikedSongs,
   getPlaylistDetail, hiResThumb, isOfflineSupported, movePlaylistItem, removeSongFromPlaylist, saveSongOffline, syncPlaylistToServer, formatTime,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
 import { useApp } from '../context/AppContext'
 import { useJobs } from '../context/JobsContext'
-import { Cover, Dialog, ErrorBox, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
+import { Cover, Dialog, ErrorBox, Menu, MenuItem, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
 import { useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { RemoveFromListItem, SongDuration, SongRow, totalDuration } from '../components/music'
@@ -42,6 +42,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
   const [savingOffline, setSavingOffline] = useState<{ done: number; total: number } | null>(null)
   const [announce, setAnnounce] = useState('')
   const loadSeq = useRef(0)
+  const { t: tc } = useTranslation('common')
   const { t } = useTranslation('playlist')
   useDocumentTitle(data?.title)
 
@@ -87,10 +88,10 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
 
   const runningJob = jobs.jobs.find((j) => (j.status === 'running' || j.status === 'queued') && j.playlist_name === data?.title)
 
-  const downloadAll = async () => {
+  const downloadAll = async (media: MediaKind = 'audio') => {
     if (!data) return
     try {
-      const r = await downloadPlaylistToServer(data.title, tracks.filter((t) => t.videoId).map((t) => ({ videoId: t.videoId, title: t.title, artist: t.artist })))
+      const r = await downloadPlaylistToServer(data.title, tracks.filter((t) => t.videoId).map((t) => ({ videoId: t.videoId, title: t.title, artist: t.artist })), media)
       jobs.trackJob(r.job_id)
       toast(t('downloadQueued', { title: data.title }), 'success', { action: { label: t('view'), onClick: () => go('/downloads') } })
     } catch (e) {
@@ -203,9 +204,24 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
             if (!player.queue.shuffle) player.toggleShuffle()
             player.playSongs(tracks, Math.floor(Math.random() * tracks.length))
           }} disabled={!tracks.length}><Shuffle className="size-4" aria-hidden /> {t('shuffle')}</button>
-          <button type="button" className="btn btn-secondary" onClick={downloadAll} disabled={!!runningJob || !tracks.length} title={t('downloadAllTitle')}>
-            {runningJob ? <Spinner className="size-4" /> : <CloudDownload className="size-4" aria-hidden />} {runningJob ? t('downloading', { done: runningJob.done, total: runningJob.total }) : t('downloadToServer')}
-          </button>
+          {runningJob || !tracks.length ? (
+            <button type="button" className="btn btn-secondary" disabled title={t('downloadAllTitle')}>
+              {runningJob ? <Spinner className="size-4" /> : <CloudDownload className="size-4" aria-hidden />} {runningJob ? t('downloading', { done: runningJob.done, total: runningJob.total }) : t('downloadToServer')}
+            </button>
+          ) : (
+            <Menu
+              label={t('downloadAllTitle')}
+              triggerClassName="btn btn-secondary"
+              trigger={<><CloudDownload className="size-4" aria-hidden /> {t('downloadToServer')}</>}
+            >
+              {(close) => (
+                <>
+                  <MenuItem icon={<Music />} onClick={() => { close(); void downloadAll('audio') }}>{tc('media.audio')}</MenuItem>
+                  <MenuItem icon={<Video />} onClick={() => { close(); void downloadAll('video') }}>{tc('media.video')}</MenuItem>
+                </>
+              )}
+            </Menu>
+          )}
           {app.isAuthenticated && (
             <button type="button" className="btn btn-secondary" onClick={sync} disabled={!!runningJob}><RefreshCw className="size-4" aria-hidden /> {t('sync')}</button>
           )}

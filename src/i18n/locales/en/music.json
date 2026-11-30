@@ -22,7 +22,8 @@
     "removeFromPlaylist": "Remove from playlist",
     "markPlayed": "Mark as played",
     "markUnplayed": "Mark as unplayed",
-    "forgetPosition": "Start from the beginning"
+    "forgetPosition": "Start from the beginning",
+    "downloadVideo": "Download video (MP4)"
   },
   "toast": {
     "liked": "Added to \"Liked\"",
@@ -35,7 +36,8 @@
     "mp3": "Preparing the audio… the download will start in a few seconds",
     "markedPlayed": "Marked as played",
     "markedUnplayed": "Marked as unplayed",
-    "positionCleared": "It will start from the beginning next time"
+    "positionCleared": "It will start from the beginning next time",
+    "video": "Preparing the video… the download will start when it is ready"
   },
   "errors": {
     "rate": "Couldn't rate the song",

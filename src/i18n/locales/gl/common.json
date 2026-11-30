@@ -69,5 +69,12 @@
     "ok": "Conexión correcta",
     "okVersion": "Conexión correcta (servidor v{{version}})",
     "badToken": "Conectado, pero o token de acceso non é válido ou falta"
+  },
+  "media": {
+    "label": "Que descargar",
+    "audio": "Só audio",
+    "video": "Vídeo con audio",
+    "audioHint": "No formato de audio escollido en Axustes › Servidor.",
+    "videoHint": "MP4 coa calidade escollida en Axustes › Servidor. Ocupa bastante máis ca o audio; escóitase igual e pódese ver o vídeo en «Agora soa»."
   }
 }

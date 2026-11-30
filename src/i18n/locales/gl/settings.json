@@ -235,7 +235,9 @@
       "opus": "Gárdase tal cal (Opus ~130-160 kbps): a mellor calidade polo seu tamaño. Algúns reprodutores antigos e de coche non o soportan."
     },
     "parallel": "Cancións á vez nas descargas",
-    "parallelHint": "Case todo o tempo dunha descarga é esperar por YouTube, así que 2-3 á vez van moito máis rápido. Máis pode facer que YouTube bloquee a IP do servidor durante un tempo."
+    "parallelHint": "Case todo o tempo dunha descarga é esperar por YouTube, así que 2-3 á vez van moito máis rápido. Máis pode facer que YouTube bloquee a IP do servidor durante un tempo.",
+    "videoHeight": "Calidade dos vídeos",
+    "videoHeightHint": "Altura máxima das descargas en vídeo (MP4). Canto máis alta, máis ocupan."
   },
   "notifications": {
     "saved": "Notificacións gardadas",

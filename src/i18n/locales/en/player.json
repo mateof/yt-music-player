@@ -125,5 +125,14 @@
   },
   "visualizer": "Audio visualizer",
   "visualizerOn": "Show the audio visualizer",
-  "visualizerOff": "Hide the audio visualizer"
+  "visualizerOff": "Hide the audio visualizer",
+  "video": {
+    "toggle": "Video",
+    "show": "Watch the video",
+    "hide": "Show the cover",
+    "label": "Video",
+    "loading": "Loading the video…",
+    "error": "Couldn't load the video. The audio keeps playing.",
+    "fullscreen": "Full screen"
+  }
 }

@@ -130,7 +130,8 @@
       "extract": "find audio",
       "download": "cache download",
       "mp3": "conversion",
-      "stream": "playback"
+      "stream": "playback",
+      "video": "video"
     },
     "phase": {
       "extracting": "Finding the audio…",
