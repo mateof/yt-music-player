@@ -29,5 +29,16 @@
   "subscribedTo": "Te has suscrito a {{name}}",
   "unsubscribedFrom": "Ya no estás suscrito a {{name}}",
   "undo": "Deshacer",
-  "subscribeError": "No se pudo cambiar la suscripción"
+  "subscribeError": "No se pudo cambiar la suscripción",
+  "save": "Añadir a la biblioteca",
+  "saved": "En tu biblioteca",
+  "savedTo": "«{{name}}» añadido a tu biblioteca",
+  "removedFrom": "«{{name}}» quitado de tu biblioteca",
+  "saveError": "No se pudo cambiar la biblioteca",
+  "related": "Relacionados",
+  "hideRelated": "Ocultar relacionados",
+  "relatedPodcasts": "Podcasts relacionados",
+  "relatedEpisodes": "Episodios que te pueden gustar",
+  "noRelated": "YouTube no sugiere nada relacionado con este programa.",
+  "relatedError": "No se pudieron cargar los relacionados"
 }

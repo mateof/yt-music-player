@@ -193,7 +193,7 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
         <p className="truncate text-xs text-muted">
           <ArtistLinks song={song} />
           {song.type === 'video' && <span className="badge bg-surface2 ml-2">{t('video')}</span>}
-          {when && <span title={song.publishedAt ? formatDate(song.publishedAt, { dateStyle: 'full' }) : undefined}> · {when}</span>}
+          {when && <span title={song.publishedAt ? formatDate(song.publishedAt, { dateStyle: 'full' }) : undefined}>{song.artist ? ' · ' : ''}{when}</span>}
         </p>
         {/* Duración (en móvil; en pantallas grandes va en su columna) y reproducciones, en su línea:
             tras un artista largo se cortaban */}

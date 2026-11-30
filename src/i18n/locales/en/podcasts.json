@@ -29,5 +29,16 @@
   "subscribedTo": "Subscribed to {{name}}",
   "unsubscribedFrom": "Unsubscribed from {{name}}",
   "undo": "Undo",
-  "subscribeError": "Couldn't change the subscription"
+  "subscribeError": "Couldn't change the subscription",
+  "save": "Add to library",
+  "saved": "In your library",
+  "savedTo": "“{{name}}” added to your library",
+  "removedFrom": "“{{name}}” removed from your library",
+  "saveError": "Couldn't change your library",
+  "related": "Related",
+  "hideRelated": "Hide related",
+  "relatedPodcasts": "Related podcasts",
+  "relatedEpisodes": "Episodes you might like",
+  "noRelated": "YouTube doesn't suggest anything related to this show.",
+  "relatedError": "Couldn't load related shows"
 }

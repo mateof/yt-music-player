@@ -666,6 +666,8 @@ export interface LibraryPodcast {
   podcastId: string
   title: string
   author: string
+  /** Servidor 1.4.8: canal del autor */
+  authorId?: string | null
   thumbnail: string | null
   type: string
 }
@@ -1187,6 +1189,30 @@ export async function getChannelSubscription(channelId: string): Promise<Channel
 export async function setChannelSubscription(channelId: string, subscribed: boolean): Promise<void> {
   const url = `/api/podcasts/channel/${encodeURIComponent(channelId)}/subscription`
   await (subscribed ? api.put(url) : api.delete(url))
+}
+
+/** Servidor 1.4.8: ¿está el podcast en la biblioteca? (null = sin sesión de YouTube Music) */
+export async function getPodcastSaved(podcastId: string): Promise<boolean | null> {
+  return (await api.get<{ saved: boolean | null }>(`/api/podcasts/podcast/${encodeURIComponent(podcastId)}/library`)).data.saved
+}
+
+export async function setPodcastSaved(podcastId: string, saved: boolean): Promise<void> {
+  const url = `/api/podcasts/podcast/${encodeURIComponent(podcastId)}/library`
+  await (saved ? api.put(url) : api.delete(url))
+}
+
+export interface RelatedPodcast {
+  podcastId: string
+  title: string
+  author: string | null
+  authorId: string | null
+  thumbnail: string | null
+}
+
+/** Servidor 1.4.8: podcasts y episodios relacionados con un podcast o canal */
+export async function getShowRelated(showId: string, videoId?: string): Promise<{ podcasts: RelatedPodcast[]; episodes: Song[] }> {
+  const params = videoId ? { videoId } : undefined
+  return (await api.get<{ podcasts: RelatedPodcast[]; episodes: Song[] }>(`/api/podcasts/related/${encodeURIComponent(showId)}`, { params })).data
 }
 
 export async function searchAll(q: string, signal?: AbortSignal): Promise<SearchAll> {
