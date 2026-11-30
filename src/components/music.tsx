@@ -12,6 +12,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
+import { useSongViews } from '../features/playback/songStats'
 import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
@@ -143,7 +144,13 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   const description = isEpisode ? song.description?.trim() ?? '' : ''
   // Episodios: "hace 3 días · 98 mil visualizaciones" (si el servidor da la fecha real)
   const when = song.publishedAt ? timeAgo(song.publishedAt) : song.date || null
-  const views = song.views ? t('views', { value: formatNumber(song.views, { notation: 'compact' }) }) : song.viewsText || null
+  // Reproducciones de la comunidad: las trae la lista (álbumes, artistas, vídeos) o se piden al verse la fila
+  const lazy = useSongViews(!song.views && !song.viewsText && song.videoId && !song.videoId.startsWith('local-') ? song.videoId : null)
+  const viewCount = song.views || lazy.views
+  const views = viewCount
+    ? t(isEpisode || song.type === 'video' ? 'views' : 'plays', { value: formatNumber(viewCount, { notation: 'compact' }) })
+    : song.viewsText || null
+  const durationText = song.duration || (song.durationSeconds ? formatTime(song.durationSeconds) : '')
 
   const toggle = () => {
     if (isCurrent) player.togglePlay()
@@ -152,6 +159,7 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
 
   return (
     <div
+      ref={lazy.ref}
       role="listitem"
       className={`group cv-row relative flex ${expanded ? 'flex-wrap' : ''} items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${isCurrent ? 'bg-accent/10' : 'hover:bg-surface2/80'}`}
       onDoubleClick={toggle}
@@ -183,9 +191,15 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
           <ArtistLinks song={song} />
           {song.type === 'video' && <span className="badge bg-surface2 ml-2">{t('video')}</span>}
           {when && <span title={song.publishedAt ? formatDate(song.publishedAt, { dateStyle: 'full' }) : undefined}> · {when}</span>}
-          {isEpisode && song.durationSeconds > 0 && <span className="sm:hidden"> · {formatDuration(song.durationSeconds, 'narrow')}</span>}
-          {isEpisode && views && <span className="max-sm:hidden"> · {views}</span>}
         </p>
+        {/* Duración (en móvil; en pantallas grandes va en su columna) y reproducciones, en su línea:
+            tras un artista largo se cortaban */}
+        {(durationText || views) && (
+          <p className={`truncate text-[11px] leading-4 text-subtle tabular-nums ${views ? '' : 'sm:hidden'}`}>
+            {durationText && <span className="sm:hidden">{durationText}{views && ' · '}</span>}
+            {views && <span title={viewCount ? formatNumber(viewCount) : undefined}>{views}</span>}
+          </p>
+        )}
         {longForm && <ListenProgress id={song.videoId} />}
       </div>
       {showAlbum && song.album && (
@@ -193,7 +207,7 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
           {song.album.id ? <TLink to={`/album/${encodeURIComponent(song.album.id)}`} className="hover:underline">{song.album.name}</TLink> : song.album.name}
         </div>
       )}
-      <div className="hidden sm:block w-12 text-right text-xs tabular-nums text-subtle shrink-0">{song.duration || (song.durationSeconds ? formatTime(song.durationSeconds) : '')}</div>
+      <div className="hidden sm:block w-12 text-right text-xs tabular-nums text-subtle shrink-0">{durationText}</div>
       {trailing}
       {description && (
         <button

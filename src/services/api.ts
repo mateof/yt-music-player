@@ -1110,6 +1110,16 @@ export async function getMoodPage(params: string): Promise<MoodSection[]> {
   return d.playlists.length ? [{ title: '', kind: 'playlists', items: d.playlists }] : []
 }
 
+export interface SongStats {
+  views: number | null
+  publishedAt: string | null
+}
+
+/** Servidor 1.4.5: reproducciones de la comunidad de varias canciones (máx. 100). */
+export async function getSongStats(ids: string[]): Promise<Record<string, SongStats>> {
+  return (await api.post<{ stats: Record<string, SongStats> }>('/api/songs/stats', { ids })).data.stats
+}
+
 export async function getCharts(country?: string): Promise<ChartsData> {
   return (await api.get<ChartsData>('/api/charts', { params: country ? { country } : {} })).data
 }
