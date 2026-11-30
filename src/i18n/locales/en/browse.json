@@ -51,5 +51,12 @@
   "clearHistoryBody": "Your listening history will be deleted on all your devices. Your YouTube Music history isn't affected.",
   "seeAll": "See all",
   "seeAllOf": "See all: {{what}}",
-  "nothingHere": "Nothing here"
+  "nothingHere": "Nothing here",
+  "artistByName": {
+    "title": "Which “{{name}}”?",
+    "pick": "No artist matches that exact name. Pick one:",
+    "none": "Couldn’t find “{{name}}”",
+    "search": "Search for it",
+    "subscribers": "{{value}} subscribers"
+  }
 }

@@ -10,6 +10,7 @@ import { TLink } from '../../ui/navigation'
 import { withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, PlayPauseButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { ArtistLinks } from '../music'
+import { ArtistNameLinks } from '../../features/artist/artistLinks'
 import { useConnect } from '../../features/connect/ConnectProvider'
 import { RemoteBar } from '../../features/connect/RemoteBar'
 import { DevicePicker } from '../../features/connect/DevicePicker'
@@ -114,7 +115,7 @@ export function PlayerBar() {
             <div className="min-w-0 hidden md:block">
               <button type="button" onClick={open} className="block max-w-full truncate text-sm font-semibold hover:underline text-left">{title}</button>
               <p className="truncate text-xs text-muted">
-                {p.playback.isLoading && !p.playback.duration ? t('preparing') : cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{Q.itemSubtitle(cur)}</TLink>}
+                {p.playback.isLoading && !p.playback.duration ? t('preparing') : cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : cur.track.artist ? <ArtistNameLinks text={cur.track.artist} /> : <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{cur.playlist}</TLink>}
               </p>
               {p.playback.error && <p className="text-xs text-danger truncate" role="alert">{p.playback.error}</p>}
             </div>

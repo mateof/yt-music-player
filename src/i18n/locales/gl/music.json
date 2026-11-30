@@ -23,7 +23,8 @@
     "markPlayed": "Marcar como escoitado",
     "markUnplayed": "Marcar como non escoitado",
     "forgetPosition": "Comezar desde o principio",
-    "downloadVideo": "Descargar vídeo (MP4)"
+    "downloadVideo": "Descargar vídeo (MP4)",
+    "goToArtistNamed": "Ir a {{name}}"
   },
   "toast": {
     "liked": "Engadida a \"Gústame\"",

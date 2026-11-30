@@ -17,6 +17,7 @@ import { CardGrid, CardRow, CardRowItem, MediaCard, SongList, SongRow, totalDura
 import { SubscribeButton } from '../features/channels/SubscribeButton'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { artistByNameHref } from '../features/artist/artistLinks'
 
 // ================= Álbum =================
 
@@ -39,7 +40,7 @@ export function AlbumView() {
           <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold mt-1 outline-none">{a.title}</h1>
           <p className="text-sm text-muted mt-2">
             {(a.artists?.length ? a.artists : [{ name: a.artist, id: null }]).map((ar, i) => (
-              <span key={`${ar.name}-${i}`}>{i > 0 && ', '}{ar.id ? <TLink to={`/artist/${encodeURIComponent(ar.id)}`} className="font-semibold text-fg hover:underline">{ar.name}</TLink> : ar.name}</span>
+              <span key={`${ar.name}-${i}`}>{i > 0 && ', '}{ar.name ? <TLink to={ar.id ? `/artist/${encodeURIComponent(ar.id)}` : artistByNameHref(ar.name)} className="font-semibold text-fg hover:underline">{ar.name}</TLink> : null}</span>
             ))}
             {' · '}{t('songs', { count: a.trackCount })}{dur > 0 && ` · ${formatTime(dur)}`}
           </p>

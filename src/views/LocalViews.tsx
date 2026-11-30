@@ -15,6 +15,7 @@ import { Cover, EmptyState, ErrorBox, Menu, MenuItem, MenuSeparator, PageTitle, 
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { CardGrid, EqBars, MediaCard, SongList } from '../components/music'
+import { artistByNameHref, splitArtistNames } from '../features/artist/artistLinks'
 import { LocalFeedActions } from '../features/feeds/LocalFeedActions'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
@@ -55,6 +56,7 @@ export function LocalPlaylistView() {
   const [busyOffline, setBusyOffline] = useState<string | 'all' | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<null | { kind: 'all' } | { kind: 'file'; track: LocalTrack }>(null)
   const { t } = useTranslation('local')
+  const { t: tm } = useTranslation('music')
   useDocumentTitle(res.data?.name ?? playlistName)
 
   useEffect(() => {
@@ -163,6 +165,9 @@ export function LocalPlaylistView() {
                         </MenuItem>
                       )}
                       {longKey && <PlayedMenuItems id={longKey} duration={track.durationSeconds} close={close} />}
+                      {splitArtistNames(track.artist).map((name, _k, all) => (
+                        <MenuItem key={name} icon={<User />} onClick={() => { close(); go(artistByNameHref(name)) }}>{all.length > 1 ? tm('menu.goToArtistNamed', { name }) : tm('menu.goToArtist')}</MenuItem>
+                      ))}
                       <MenuSeparator />
                       <MenuItem icon={<Trash2 />} danger onClick={() => { close(); setConfirmDelete({ kind: 'file', track }) }}>{t('deleteFromServer')}</MenuItem>
                     </>
