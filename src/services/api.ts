@@ -221,6 +221,8 @@ export interface Podcast {
   podcastId: string
   title: string
   author: string
+  /** Servidor 1.4.7: canal del autor, para abrirlo */
+  authorId?: string | null
   description: string
   thumbnail: string | null
   episodes: Song[]
@@ -681,6 +683,8 @@ export interface ChannelInfo {
   description: string
   thumbnail: string | null
   episodeCount: number
+  /** Servidor 1.4.7: es un canal de artista (se abre su página de artista) */
+  isArtist?: boolean
 }
 
 export interface ChannelEpisodesResponse {
