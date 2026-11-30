@@ -43,6 +43,7 @@
     "radio": "Couldn't start the radio"
   },
   "views": "{{value}} views",
+  "plays": "{{value}} plays",
   "showDetails": "Show details for {{title}}",
   "hideDetails": "Hide details for {{title}}"
 }

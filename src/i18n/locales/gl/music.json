@@ -43,6 +43,7 @@
     "radio": "Non se puido iniciar a radio"
   },
   "views": "{{value}} visualizacións",
+  "plays": "{{value}} reproducións",
   "showDetails": "Ver detalles de {{title}}",
   "hideDetails": "Agochar detalles de {{title}}"
 }
