@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal } from 'lucide-react'
+import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -12,6 +12,8 @@ import { TLink, withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { currentCover } from './PlayerBar'
 import { LyricsPanel } from './LyricsPanel'
+import { VideoView } from '../../features/video/VideoView'
+import { useCurrentVideo, useVideoPreference } from '../../features/video/useCurrentVideo'
 import { QueuePanel } from './QueuePanel'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
@@ -68,6 +70,10 @@ export function NowPlaying() {
   const swipeCover = useSwipe<HTMLDivElement>({ onSwipeLeft: () => p.next(), onSwipeRight: () => p.previous(), feedback: 'x', enabled: open })
   const cur = p.current
   const cover = hiResThumb(currentCover(p), 720)
+  // Vídeo (servidor 1.4.9): solo si el elemento lo tiene; la preferencia se recuerda
+  const video = useCurrentVideo(open)
+  const [videoOn, setVideoOn] = useVideoPreference()
+  const showVideo = !!video && videoOn
   // El fondo se desenfoca a partir de una miniatura: con 70 px de desenfoque no se nota la diferencia
   const ambient = hiResThumb(currentCover(p), 120)
   // Solo se monta lo que se ve: en móvil el panel lateral (cola o letra) no existe
@@ -110,7 +116,9 @@ export function NowPlaying() {
               {/* Columna principal */}
               <div className="flex flex-col items-center justify-center min-h-0 min-w-0 gap-6 max-w-xl w-full mx-auto [@media(orientation:landscape)_and_(max-height:540px)]:flex-row [@media(orientation:landscape)_and_(max-height:540px)]:max-w-none [@media(orientation:landscape)_and_(max-height:540px)]:gap-6">
                 <div className="relative w-full max-w-[min(26rem,70vw,46dvh)] [@media(orientation:landscape)_and_(max-height:540px)]:max-w-[min(60dvh,40vw)] shrink-0" style={{ viewTransitionName: 'now-cover' }} ref={swipeCover}>
-                  <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full h-auto max-w-full aspect-square object-cover shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />
+                  {showVideo
+                    ? <VideoView src={video.src} aspect={video.aspect} />
+                    : <Cover src={cover} size={720} rounded="rounded-[2rem]" priority className={`w-full h-auto max-w-full aspect-square object-cover shadow-lift transition-[scale] duration-500 ${p.playback.isPlaying ? 'scale-100' : 'scale-[0.94]'}`} icon={<Disc3 className="size-1/3" />} />}
                 </div>
                 <div className="w-full min-w-0">
                   <div className="flex items-start gap-3">
@@ -133,6 +141,18 @@ export function NowPlaying() {
                       <SpeedMenu />
                       <SleepTimerMenu />
                       <MiniPlayerButton />
+                      {video && (
+                        <button
+                          type="button"
+                          className="icon-btn icon-btn-sm"
+                          aria-pressed={videoOn}
+                          aria-label={t('video.toggle')}
+                          title={t(videoOn ? 'video.hide' : 'video.show')}
+                          onClick={() => setVideoOn(!videoOn)}
+                        >
+                          <Video className={`size-5 ${videoOn ? 'text-accent' : ''}`} aria-hidden />
+                        </button>
+                      )}
                       <button
                         type="button"
                         className="icon-btn icon-btn-sm max-sm:hidden"

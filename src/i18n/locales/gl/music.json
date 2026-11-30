@@ -22,7 +22,8 @@
     "removeFromPlaylist": "Quitar da lista",
     "markPlayed": "Marcar como escoitado",
     "markUnplayed": "Marcar como non escoitado",
-    "forgetPosition": "Comezar desde o principio"
+    "forgetPosition": "Comezar desde o principio",
+    "downloadVideo": "Descargar vídeo (MP4)"
   },
   "toast": {
     "liked": "Engadida a \"Gústame\"",
@@ -35,7 +36,8 @@
     "mp3": "Preparando o audio… a descarga comezará nuns segundos",
     "markedPlayed": "Marcado como escoitado",
     "markedUnplayed": "Marcado como non escoitado",
-    "positionCleared": "A próxima vez comezará desde o principio"
+    "positionCleared": "A próxima vez comezará desde o principio",
+    "video": "Preparando o vídeo… a descarga comezará en canto estea lista"
   },
   "errors": {
     "rate": "Non se puido valorar a canción",

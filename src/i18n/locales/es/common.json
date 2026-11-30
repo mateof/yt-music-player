@@ -69,5 +69,12 @@
     "ok": "Conexión correcta",
     "okVersion": "Conexión correcta (servidor v{{version}})",
     "badToken": "Conectado, pero el token de acceso no es válido o falta"
+  },
+  "media": {
+    "label": "Qué descargar",
+    "audio": "Solo audio",
+    "video": "Vídeo con audio",
+    "audioHint": "En el formato de audio elegido en Ajustes › Servidor.",
+    "videoHint": "MP4 con la calidad elegida en Ajustes › Servidor. Ocupa bastante más que el audio; se puede escuchar igual y ver el vídeo en «Ahora suena»."
   }
 }

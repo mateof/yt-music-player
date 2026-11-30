@@ -147,6 +147,8 @@ export interface PlayerApi {
   castSupported: boolean
   resumeOffer: ResumeOffer | null
   analyser: () => AnalyserNode | null
+  /** Elemento de audio que suena ahora (para sincronizar el vídeo) */
+  mediaElement: () => HTMLMediaElement | null
 
   playSongs: (songs: Song[], index: number) => void
   playLocalTracks: (playlist: string, tracks: LocalTrack[], index: number) => void
@@ -1034,6 +1036,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const time = useMemo<PlayerTime>(() => ({ currentTime: playback.currentTime, buffered: playback.buffered }), [playback.currentTime, playback.buffered])
   const pastStart = playback.currentTime > 3
   const analyser = useCallback(() => engine.analyser, [engine])
+  const mediaElement = useCallback(() => engine.active, [engine])
 
   const value = useMemo<PlayerApi>(() => ({
     queue,
@@ -1049,6 +1052,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     castSupported: engine.castSupported,
     resumeOffer,
     analyser,
+    mediaElement,
     playSongs,
     playLocalTracks,
     playNextSongs,
@@ -1081,7 +1085,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setVocalReduction,
   }), [
     queue, current, currentSong, currentLocal, playbackInfo, pastStart, sleepTimer, ratings, castState, engine.castSupported,
-    resumeOffer, analyser, playSongs, playLocalTracks, playNextSongs, addSongsToQueue, startRadio, togglePlay, seek, setVolume,
+    resumeOffer, analyser, mediaElement, playSongs, playLocalTracks, playNextSongs, addSongsToQueue, startRadio, togglePlay, seek, setVolume,
     toggleMute, next, previous, toggleShuffle, cycleRepeat, jumpTo, removeAt, move, clearUpcoming, stop, setSleepTimer,
     setRating, isCurrentSong, isCurrentLocal, promptCast, playbackRate, setPlaybackRate, setAutoplayBlocked, silenceSaved,
     settings.processing, vocalReduction, setVocalReduction,

@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import {
-  Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, runSchedule,
+  MediaKind, Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, runSchedule,
 } from '../../services/api'
 import { useApp } from '../../context/AppContext'
 import { usePlayer } from '../../player/PlayerContext'
 import { useJobs } from '../../context/JobsContext'
 import { Cover, Dialog, Spinner, Switch } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
+import { MediaChoice } from '../../features/video/MediaChoice'
 
 // ================= Confirmación =================
 
@@ -226,10 +227,12 @@ export function ScheduleDialog() {
   const [hours, setHours] = useState(24)
   const [maxEpisodes, setMaxEpisodes] = useState(5)
   const [runNow, setRunNow] = useState(true)
+  const [media, setMedia] = useState<MediaKind>('audio')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     if (!draft) return
+    setMedia('audio')
     setName(draft.name)
     setHours(draft.interval_hours ?? 24)
     setMaxEpisodes(draft.max_episodes ?? 5)
@@ -240,7 +243,7 @@ export function ScheduleDialog() {
     if (!draft) return
     setBusy(true)
     try {
-      const s = await createSchedule({ type: draft.type, source_id: draft.source_id, name: name.trim(), interval_hours: hours, enabled: true, ...(draft.type === 'podcast' ? { max_episodes: maxEpisodes } : {}) })
+      const s = await createSchedule({ type: draft.type, source_id: draft.source_id, name: name.trim(), interval_hours: hours, enabled: true, ...(draft.type === 'podcast' ? { max_episodes: maxEpisodes } : {}), ...(media === 'video' ? { media } : {}) })
       toast(t('schedule.created', { name: s.name }), 'success')
       if (runNow) {
         const r = await runSchedule(s.id)
@@ -278,6 +281,7 @@ export function ScheduleDialog() {
             <input id="sch-max" type="number" min={1} max={50} className="input" value={maxEpisodes} onChange={(e) => setMaxEpisodes(Number(e.target.value))} />
           </div>
         )}
+        <MediaChoice id="sch-media" value={media} onChange={setMedia} />
         <Switch checked={runNow} onChange={setRunNow} label={t('schedule.runNow')} description={t('schedule.runNowDesc')} />
         <div className="flex justify-end gap-2">
           <button type="button" className="btn btn-secondary" onClick={app.closeScheduleDraft}>{t('common:actions.cancel')}</button>

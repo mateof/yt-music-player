@@ -448,6 +448,15 @@ function ServerSection() {
                 )}
               </div>
               <p className="hint">{t(`server.formatHints.${server.download_format}`)}</p>
+              {server.download_video_height !== undefined && (
+                <div>
+                  <label htmlFor="srv-video" className="label">{t('server.videoHeight')}</label>
+                  <select id="srv-video" className="input max-w-40" value={server.download_video_height} onChange={(e) => saveServer({ download_video_height: Number(e.target.value) })}>
+                    {[480, 720, 1080].map((h) => <option key={h} value={h}>{h}p</option>)}
+                  </select>
+                  <p className="hint">{t('server.videoHeightHint')}</p>
+                </div>
+              )}
               <div>
                 <label htmlFor="srv-parallel" className="label">{t('server.parallel')}</label>
                 <select id="srv-parallel" className="input max-w-32" value={server.parallel_downloads ?? 1} onChange={(e) => saveServer({ parallel_downloads: Number(e.target.value) })}>
