@@ -145,6 +145,8 @@ export function LocalPlaylistView() {
               <div className="min-w-0 flex-1">
                 <p className={`truncate text-sm font-semibold ${isCurrent ? 'text-accent' : ''}`}>{title}</p>
                 <p className="truncate text-xs text-muted">{[track.artist, track.album].filter(Boolean).join(' · ') || track.extension.replace('.', '').toUpperCase()}</p>
+                {/* En móvil (en pantallas grandes van en sus columnas) */}
+                <p className="sm:hidden truncate text-[11px] leading-4 text-subtle tabular-nums">{[track.durationSeconds ? formatTime(track.durationSeconds) : null, track.sizeFormatted].filter(Boolean).join(' · ')}</p>
                 {longKey && <ListenProgress id={longKey} />}
               </div>
               {offline.has(track.filename) && <WifiOff className="size-4 text-accent shrink-0" aria-label={t('availableOffline')} />}

@@ -4,6 +4,7 @@ import { BarChart3, Play, Share2, Sparkles } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { usePlayer } from '../player/PlayerContext'
 import { getErrorMessage } from '../services/api'
+import { SongDuration } from '../components/music'
 import { StatsPeriod, getStats } from '../services/stats'
 import { useAsync } from '../ui/useAsync'
 import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, Spinner } from '../ui/primitives'
@@ -162,7 +163,7 @@ export function WrappedView() {
                         <Cover src={x.track.thumbnail} size={48} rounded="rounded-lg" className="size-12" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-semibold">{x.track.title}</span>
-                          <span className="block truncate text-xs text-muted">{x.track.artist}</span>
+                          <span className="block truncate text-xs text-muted">{x.track.artist}<SongDuration song={x.track} prefix=" · " /></span>
                         </span>
                         <span className="text-xs text-subtle tabular-nums">{t('playsShort', { value: formatNumber(x.plays) })}</span>
                       </button>

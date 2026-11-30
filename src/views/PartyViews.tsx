@@ -13,6 +13,7 @@ import {
   isPrivateHost, normalizePartyCode, partyInviteUrl, partyItemSeconds, setGuestIdentity, setLastGuestName, sortPartyQueue,
 } from '../services/party'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
+import { SongDuration } from '../components/music'
 import { Cover, EmptyState, ErrorBox, PageTitle, Spinner, Switch, copyText } from '../ui/primitives'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { toast } from '../ui/toast'
@@ -45,7 +46,7 @@ function NowPlayingCard({ item, label }: { item: PartyItem | null; label: string
           <Cover src={item.thumbnail} size={96} rounded="rounded-2xl" className="size-20 sm:size-24 shrink-0 shadow-soft" />
           <div className="min-w-0">
             <p className="text-lg sm:text-xl font-bold truncate">{item.title}</p>
-            <p className="text-sm text-muted truncate">{item.artist}</p>
+            <p className="text-sm text-muted truncate">{item.artist}{itemDuration(item) && <span className="tabular-nums"> · {itemDuration(item)}</span>}</p>
             {item.added_by && <p className="text-xs text-subtle mt-1 truncate">{t('queue.addedBy', { name: item.added_by })}</p>}
           </div>
         </div>
@@ -608,7 +609,7 @@ function GuestSearch({ client, inParty, onProposed }: { client: GuestPartyClient
                   <Cover src={song.thumbnail} size={48} rounded="rounded-lg" className="size-12 shrink-0" icon={<Music2 className="size-5" />} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{song.title}</p>
-                    <p className="truncate text-xs text-muted">{song.artist}{song.duration ? ` · ${song.duration}` : ''}</p>
+                    <p className="truncate text-xs text-muted">{song.artist}<SongDuration song={song} prefix=" · " /></p>
                   </div>
                   <button type="button" className="btn btn-secondary btn-sm shrink-0" disabled={already || proposing === song.videoId} onClick={() => propose(song)} aria-label={already ? t('search.alreadyIn', { title: song.title }) : t('search.proposeTitle', { title: song.title })}>
                     {proposing === song.videoId ? <Spinner className="size-4" /> : <Plus className="size-4" aria-hidden />} {already ? t('search.inQueue') : t('search.propose')}

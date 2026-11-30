@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Minimize2, MicVocal, Pause, Play } from 'lucide-react'
-import { LyricsLine, getLyrics } from '../../services/api'
+import { LyricsLine, formatTime, getLyrics } from '../../services/api'
 import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { Spinner } from '../../ui/primitives'
@@ -116,7 +116,7 @@ export function Karaoke({ videoId, onClose }: { videoId: string; onClose: () => 
         <div className="flex items-center gap-3 h-12">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{cur ? Q.itemTitle(cur) : ''}</p>
-            <p className="truncate text-xs text-muted">{cur ? Q.itemSubtitle(cur) : ''}</p>
+            <p className="truncate text-xs text-muted">{cur ? Q.itemSubtitle(cur) : ''}{p.playback.duration > 0 && isFinite(p.playback.duration) && <span className="tabular-nums"> · {formatTime(p.playback.duration)}</span>}</p>
           </div>
           {p.canProcessAudio && (
             <button
