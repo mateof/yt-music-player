@@ -5,6 +5,7 @@ import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
 import io.github.mateof.ytmusicplayer.audio.AudioRoutePlugin;
+import io.github.mateof.ytmusicplayer.lan.LanInfoPlugin;
 import io.github.mateof.ytmusicplayer.updater.AppUpdaterPlugin;
 import io.github.mateof.ytmusicplayer.ytlogin.YtLoginPlugin;
 
@@ -20,6 +21,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(YtLoginPlugin.class);
         registerPlugin(AppUpdaterPlugin.class);
         registerPlugin(AudioRoutePlugin.class);
+        registerPlugin(LanInfoPlugin.class);
         super.onCreate(savedInstanceState);
 
         // Sin esto, Atrás cierra la actividad: ahora cierra diálogos y vuelve de pantalla, y en

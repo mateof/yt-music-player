@@ -36,7 +36,19 @@
     "ytdlpNew": "New version: {{version}}",
     "ytdlpUpdate": "Update",
     "ytdlpUpToDate": "Up to date",
-    "ytdlpManage": "View and update"
+    "ytdlpManage": "View and update",
+    "lan": {
+      "search": "Search the network",
+      "stop": "Stop",
+      "scanning": "Looking for servers… {{percent}}%",
+      "found": "Servers found",
+      "use": "Use",
+      "needsToken": "needs a token",
+      "none": "No server found on {{networks}} (port 8000). Check that the device is on the same Wi-Fi or type the URL.",
+      "blocked": "To find the server on your local network, use the Android app or open the app from the server itself (http): this page is HTTPS and the browser does not allow searching the local network.",
+      "network": "Network",
+      "networkHint": "Your home network, like 192.168.1.x or 192.168.0.x (the one in your computer or phone IP). The Android app detects it automatically."
+    }
   },
   "appearance": {
     "description": "Language, theme, colours and visual effects.",

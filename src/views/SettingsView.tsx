@@ -12,6 +12,7 @@ import {
 } from '../services/api'
 import { useApp } from '../context/AppContext'
 import { YtdlpVersion } from '../features/ytdlp/YtdlpVersion'
+import { LanSearch } from '../features/discovery/LanSearch'
 import { ColorScheme, THEMES, useTheme } from '../theme/theme'
 import { isIOS, useAudioSettings } from '../player/audioSettings'
 import { usePwaInstall } from '../pwa/install'
@@ -91,6 +92,7 @@ function ConnectionSection() {
           <label htmlFor="s-url" className="label">{t('connection.url')}</label>
           <input id="s-url" className="input" type="url" inputMode="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t('connection.urlPlaceholder')} required />
           {isMixedContent(url) && <p className="hint text-warning">{t('connection.mixedContent')}</p>}
+          <div className="mt-2"><LanSearch current={url} onPick={(u) => { setUrl(u); setResult(null) }} /></div>
         </div>
         <div>
           <label htmlFor="s-token" className="label">{t('connection.token')}</label>

@@ -36,7 +36,19 @@
     "ytdlpNew": "Nova versión: {{version}}",
     "ytdlpUpdate": "Actualizar",
     "ytdlpUpToDate": "Ao día",
-    "ytdlpManage": "Ver e actualizar"
+    "ytdlpManage": "Ver e actualizar",
+    "lan": {
+      "search": "Buscar na rede",
+      "stop": "Parar",
+      "scanning": "Buscando servidores… {{percent}} %",
+      "found": "Servidores atopados",
+      "use": "Usar",
+      "needsToken": "pide token",
+      "none": "Non se atopou ningún servidor en {{networks}} (porto 8000). Comproba que o móbil está na mesma wifi ou escribe o URL.",
+      "blocked": "Para buscar o servidor na túa rede local usa a app Android ou abre a app desde o propio servidor (http): esta páxina é HTTPS e o navegador non deixa buscar na rede local.",
+      "network": "Rede",
+      "networkHint": "A rede da túa casa, como 192.168.1.x ou 192.168.0.x (a da IP do teu ordenador ou móbil). Na app Android detéctase soa."
+    }
   },
   "appearance": {
     "description": "Idioma, tema, cores e efectos visuais.",
