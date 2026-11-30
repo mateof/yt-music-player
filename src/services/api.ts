@@ -1113,6 +1113,8 @@ export async function getMoodPage(params: string): Promise<MoodSection[]> {
 export interface SongStats {
   views: number | null
   publishedAt: string | null
+  /** Servidor 1.4.5 (segunda versión): duración exacta */
+  durationSeconds?: number | null
 }
 
 /** Servidor 1.4.5: reproducciones de la comunidad de varias canciones (máx. 100). */

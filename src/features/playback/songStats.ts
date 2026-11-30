@@ -2,8 +2,8 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { getSongStats, SongStats } from '../../services/api'
 
 /**
- * Reproducciones de la comunidad (YouTube) de las canciones que no las traen en la lista
- * (playlists, búsqueda de canciones…). Solo se piden las filas que llegan a verse, juntas en
+ * Reproducciones de la comunidad (YouTube) y duración de las canciones que no las traen en la lista
+ * (playlists, episodios de la búsqueda, inicio…). Solo se piden las filas que llegan a verse, juntas en
  * una petición; el servidor las guarda, así que solo la primera vez cuesta.
  */
 const stats = new Map<string, SongStats | null>()
@@ -62,14 +62,19 @@ function watch(el: Element, id: string) {
   return () => observer?.unobserve(el)
 }
 
-/** Reproducciones de la canción cuando la fila (ref) se ve. `id` null = no hace falta pedirlas. */
-export function useSongViews(id: string | null | undefined) {
-  const ref = useRef<HTMLDivElement>(null)
+/** Reproducciones y duración de la canción cuando el elemento (ref) se ve. `id` null = no hace falta. */
+export function useSongStats<T extends Element = HTMLDivElement>(id: string | null | undefined) {
+  const ref = useRef<T>(null)
   useEffect(() => {
     const el = ref.current
     if (!id || !el || disabled || stats.has(id)) return
     return watch(el, id)
   }, [id])
-  const views = useSyncExternalStore(subscribe, () => (id ? stats.get(id)?.views ?? null : null))
-  return { ref, views }
+  const got = useSyncExternalStore(subscribe, () => (id ? stats.get(id) ?? null : null))
+  return { ref, views: got?.views ?? null, seconds: got?.durationSeconds ?? null }
+}
+
+/** Solo canciones de YouTube (no archivos locales ni otras fuentes). */
+export function isYouTubeId(id: string | null | undefined): id is string {
+  return !!id && /^[A-Za-z0-9_-]{11}$/.test(id)
 }

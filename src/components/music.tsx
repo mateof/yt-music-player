@@ -12,7 +12,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
-import { useSongViews } from '../features/playback/songStats'
+import { isYouTubeId, useSongStats } from '../features/playback/songStats'
 import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
@@ -145,12 +145,15 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   // Episodios: "hace 3 días · 98 mil visualizaciones" (si el servidor da la fecha real)
   const when = song.publishedAt ? timeAgo(song.publishedAt) : song.date || null
   // Reproducciones de la comunidad: las trae la lista (álbumes, artistas, vídeos) o se piden al verse la fila
-  const lazy = useSongViews(!song.views && !song.viewsText && song.videoId && !song.videoId.startsWith('local-') ? song.videoId : null)
+  // y la duración, que falta en algunas (episodios de la búsqueda, inicio, explorar)
+  const needsStats = (!song.views && !song.viewsText) || (!song.durationSeconds && !song.duration)
+  const lazy = useSongStats(needsStats && isYouTubeId(song.videoId) ? song.videoId : null)
   const viewCount = song.views || lazy.views
+  const seconds = song.durationSeconds || lazy.seconds || 0
   const views = viewCount
     ? t(isEpisode || song.type === 'video' ? 'views' : 'plays', { value: formatNumber(viewCount, { notation: 'compact' }) })
     : song.viewsText || null
-  const durationText = song.duration || (song.durationSeconds ? formatTime(song.durationSeconds) : '')
+  const durationText = song.duration || (seconds ? formatTime(seconds) : '')
 
   const toggle = () => {
     if (isCurrent) player.togglePlay()
@@ -271,9 +274,24 @@ interface MediaCardProps {
   priority?: boolean
   badge?: ReactNode
   icon?: ReactNode
+  /** Abajo a la izquierda de la imagen (p. ej. <CardDuration>) */
+  corner?: ReactNode
 }
 
-export function MediaCard({ to, title, subtitle, image, round, onPlay, priority, badge, icon }: MediaCardProps) {
+/** Duración sobre la carátula de una tarjeta de canción */
+export function CardDuration({ song }: { song: Pick<Song, 'videoId' | 'duration' | 'durationSeconds'> }) {
+  return <SongDuration song={song} className="rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-medium leading-4 text-white" />
+}
+
+/** Duración de una canción; si la lista no la trae, se pide al servidor cuando se ve. */
+export function SongDuration({ song, className = '', prefix = '' }: { song: Pick<Song, 'videoId' | 'duration' | 'durationSeconds'>; className?: string; prefix?: string }) {
+  const known = song.duration || (song.durationSeconds ? formatTime(song.durationSeconds) : '')
+  const lazy = useSongStats<HTMLSpanElement>(!known && isYouTubeId(song.videoId) ? song.videoId : null)
+  const text = known || (lazy.seconds ? formatTime(lazy.seconds) : '')
+  return <span ref={lazy.ref} className={`${text ? '' : 'invisible'} tabular-nums ${className}`}>{text && prefix}{text}</span>
+}
+
+export function MediaCard({ to, title, subtitle, image, round, onPlay, priority, badge, icon, corner }: MediaCardProps) {
   const { t } = useTranslation('music')
   return (
     <div className="group relative w-full min-w-0">
@@ -281,6 +299,7 @@ export function MediaCard({ to, title, subtitle, image, round, onPlay, priority,
         <div className="relative">
           <Cover src={image} size={240} rounded={round ? 'rounded-full' : 'rounded-2xl'} priority={priority} icon={icon} className="w-full cover-hover" />
           {badge && <span className="absolute top-2 left-2">{badge}</span>}
+          {corner && <span className="absolute bottom-2 left-2 flex">{corner}</span>}
         </div>
         <p className="mt-2.5 text-sm font-semibold text-fg truncate">{title}</p>
         {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
