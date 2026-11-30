@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
@@ -58,6 +59,17 @@ export function NowPlaying() {
   useLayoutEffect(() => {
     if (!open) setMobileTab(null)
   }, [open])
+
+  // Al navegar desde aquí (artista, álbum, menú de la canción…) se minimiza para que se vea la página
+  const location = useLocation()
+  // Con la ruta además de la clave: al ir atrás o cambiar la dirección a mano la clave puede repetirse ("default")
+  const where = `${location.key}|${location.pathname}${location.search}`
+  const lastWhere = useRef(where)
+  useEffect(() => {
+    if (lastWhere.current === where) return
+    lastWhere.current = where
+    if (app.nowPlayingOpen) app.setNowPlayingOpen(false)
+  }, [where]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => withViewTransition(() => app.setNowPlayingOpen(false))
   const showQueue = () => {

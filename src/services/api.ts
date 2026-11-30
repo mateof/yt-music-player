@@ -491,6 +491,19 @@ export interface ArtistDetail {
   songs: Song[]
   albums: AlbumSummary[]
   singles: AlbumSummary[]
+  /** Playlist con todas las canciones del artista («Ver todo») */
+  songsPlaylistId?: string | null
+  /** Hay más álbumes/sencillos que los de la ficha (servidor 1.4.10) */
+  albumsMore?: boolean
+  singlesMore?: boolean
+}
+
+export type ArtistReleaseKind = 'albums' | 'singles'
+
+/** Todos los álbumes o sencillos y EP del artista (servidor 1.4.10). */
+export async function getArtistReleases(channelId: string, kind: ArtistReleaseKind): Promise<AlbumSummary[]> {
+  const response = await api.get<{ results: AlbumSummary[] }>(`/api/artist/${encodeURIComponent(channelId)}/${kind}`)
+  return response.data.results
 }
 
 export interface AlbumDetail {
