@@ -19,6 +19,7 @@ import { QueuePanel } from './QueuePanel'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
+import { ArtistNameLinks } from '../../features/artist/artistLinks'
 import { DevicePicker } from '../../features/connect/DevicePicker'
 import { SpeedMenu } from '../../features/playback/SpeedMenu'
 import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
@@ -138,7 +139,10 @@ export function NowPlaying() {
                       <h1 className="text-2xl sm:text-3xl font-extrabold truncate">{Q.itemTitle(cur)}</h1>
                       <p className="text-base text-muted truncate mt-0.5">
                         {cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : (
-                          <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline" onClick={() => app.setNowPlayingOpen(false)}>{Q.itemSubtitle(cur)}</TLink>
+                          <>
+                            {cur.track.artist && <><ArtistNameLinks text={cur.track.artist} />{' · '}</>}
+                            <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{cur.playlist}</TLink>
+                          </>
                         )}
                       </p>
                     </div>

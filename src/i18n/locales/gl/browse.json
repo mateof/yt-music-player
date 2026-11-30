@@ -51,5 +51,12 @@
   "clearHistoryBody": "Borrarase o que escoitaches en todos os teus dispositivos. Non afecta ao historial de YouTube Music.",
   "seeAll": "Ver todo",
   "seeAllOf": "Ver todo: {{what}}",
-  "nothingHere": "Non hai nada aquí"
+  "nothingHere": "Non hai nada aquí",
+  "artistByName": {
+    "title": "Que «{{name}}» buscas?",
+    "pick": "Non hai un artista con ese nome exacto. Escolle un:",
+    "none": "Non se atopou a «{{name}}»",
+    "search": "Buscalo",
+    "subscribers": "{{value}} subscritores"
+  }
 }

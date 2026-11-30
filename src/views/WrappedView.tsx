@@ -9,6 +9,7 @@ import { StatsPeriod, getStats } from '../services/stats'
 import { useAsync } from '../ui/useAsync'
 import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, Spinner } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
+import { artistByNameHref } from '../features/artist/artistLinks'
 import { toast } from '../ui/toast'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { formatNumber, monthName, weekdayName } from '../i18n/format'
@@ -179,7 +180,7 @@ export function WrappedView() {
                     <li key={a.artist} className="flex items-center gap-3 rounded-xl px-2 py-1.5">
                       <span className="w-6 text-center text-sm tabular-nums text-subtle">{i + 1}</span>
                       <Cover src={a.thumbnail} size={48} rounded="rounded-full" className="size-12" />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold">{a.artist}</span>
+                      <TLink to={artistByNameHref(a.artist)} className="min-w-0 flex-1 truncate text-sm font-semibold hover:underline">{a.artist}</TLink>
                       <span className="text-xs text-subtle tabular-nums">{t('minutesShort', { count: Math.round(a.minutes), value: formatNumber(Math.round(a.minutes)) })}</span>
                     </li>
                   ))}

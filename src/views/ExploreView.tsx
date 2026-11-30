@@ -145,7 +145,7 @@ export function ExploreView() {
               <CardRow label={t('newVideos')}>
                 {d.newVideos.map((v, i) => (
                   <CardRowItem key={v.videoId} index={i}>
-                    <MediaCard to="#" title={v.title} subtitle={v.artist} image={hiResThumb(v.thumbnail, 300)} corner={<CardDuration song={v} />} onPlay={() => player.playSongs(d.newVideos, i)} />
+                    <MediaCard to="#" title={v.title} subtitle={v.artist} song={v} image={hiResThumb(v.thumbnail, 300)} corner={<CardDuration song={v} />} onPlay={() => player.playSongs(d.newVideos, i)} />
                   </CardRowItem>
                 ))}
               </CardRow>

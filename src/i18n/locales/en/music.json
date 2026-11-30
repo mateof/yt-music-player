@@ -23,7 +23,8 @@
     "markPlayed": "Mark as played",
     "markUnplayed": "Mark as unplayed",
     "forgetPosition": "Start from the beginning",
-    "downloadVideo": "Download video (MP4)"
+    "downloadVideo": "Download video (MP4)",
+    "goToArtistNamed": "Go to {{name}}"
   },
   "toast": {
     "liked": "Added to \"Liked\"",

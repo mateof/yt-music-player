@@ -16,6 +16,7 @@ import { isYouTubeId, useSongStats } from '../features/playback/songStats'
 import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
+import { artistTargets } from '../features/artist/artistLinks'
 import { toast } from '../ui/toast'
 import { ListenLaterMenuItem } from '../features/playback/ListenLaterButton'
 import { formatDate, formatDuration, formatNumber, timeAgo } from '../i18n/format'
@@ -30,16 +31,15 @@ export function EqBars({ playing }: { playing: boolean }) {
 
 /** Enlaces a los artistas de una canción. */
 export function ArtistLinks({ song, className = '' }: { song: Song; className?: string }) {
-  const artists = song.artists?.length ? song.artists : null
-  if (!artists) return <span className={className}>{song.artist}</span>
+  // Con id cuando lo trae; si no, por nombre (se busca al pulsar). Los episodios, sin enlace
+  const targets = artistTargets(song)
+  if (!targets.length) return <span className={className}>{song.artist}</span>
   return (
     <span className={className}>
-      {artists.map((a, i) => (
+      {targets.map((a, i) => (
         <span key={`${a.name}-${i}`}>
           {i > 0 && ', '}
-          {a.id ? (
-            <TLink to={`/artist/${encodeURIComponent(a.id)}`} className="hover:underline hover:text-fg" onClick={(e) => e.stopPropagation()}>{a.name}</TLink>
-          ) : a.name}
+          <TLink to={a.to} className="hover:underline hover:text-fg" onClick={(e) => e.stopPropagation()}>{a.name}</TLink>
         </span>
       ))}
     </span>
@@ -58,6 +58,7 @@ function useOffline(videoId: string): boolean {
 
 /** Menú de acciones de una canción (compartido por filas, tarjetas y reproductor). */
 export function SongActionsMenu({ song, extra, label, triggerClassName }: { song: Song; extra?: (close: () => void) => ReactNode; label?: string; triggerClassName?: string }) {
+  const artists = artistTargets(song)
   const { t } = useTranslation('music')
   const player = usePlayer()
   const app = useApp()
@@ -103,7 +104,9 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
             {rating === 'LIKE' ? t('menu.unlike') : t('menu.like')}
           </MenuItem>
           <MenuItem icon={<ListPlus />} onClick={() => { close(); app.openAddToPlaylist(song) }}>{t('menu.addToPlaylist')}</MenuItem>
-          {song.artistId && <MenuItem icon={<User />} onClick={() => { close(); go(`/artist/${encodeURIComponent(song.artistId!)}`) }}>{t('menu.goToArtist')}</MenuItem>}
+          {artists.map((a) => (
+            <MenuItem key={a.to} icon={<User />} onClick={() => { close(); go(a.to) }}>{artists.length > 1 ? t('menu.goToArtistNamed', { name: a.name }) : t('menu.goToArtist')}</MenuItem>
+          ))}
           {song.albumId && <MenuItem icon={<Disc3 />} onClick={() => { close(); go(`/album/${encodeURIComponent(song.albumId!)}`) }}>{t('menu.goToAlbum')}</MenuItem>}
           <MenuSeparator />
           <MenuItem icon={<Download />} onClick={() => { close(); triggerDownload(getDownloadUrl(song.videoId)); toast(t('toast.mp3')) }}>{t('menu.downloadMp3')}</MenuItem>
@@ -279,6 +282,8 @@ interface MediaCardProps {
   icon?: ReactNode
   /** Abajo a la izquierda de la imagen (p. ej. <CardDuration>) */
   corner?: ReactNode
+  /** Canción de la tarjeta: el artista se enlaza a su página */
+  song?: Song
 }
 
 /** Duración sobre la carátula de una tarjeta de canción */
@@ -294,7 +299,7 @@ export function SongDuration({ song, className = '', prefix = '' }: { song: Pick
   return <span ref={lazy.ref} className={`${text ? '' : 'invisible'} tabular-nums ${className}`}>{text && prefix}{text}</span>
 }
 
-export function MediaCard({ to, title, subtitle, image, round, onPlay, priority, badge, icon, corner }: MediaCardProps) {
+export function MediaCard({ to, title, subtitle, image, round, onPlay, priority, badge, icon, corner, song }: MediaCardProps) {
   const { t } = useTranslation('music')
   return (
     <div className="group relative w-full min-w-0">
@@ -305,8 +310,10 @@ export function MediaCard({ to, title, subtitle, image, round, onPlay, priority,
           {corner && <span className="absolute bottom-2 left-2 flex">{corner}</span>}
         </div>
         <p className="mt-2.5 text-sm font-semibold text-fg truncate">{title}</p>
-        {subtitle && <p className="text-xs text-muted truncate">{subtitle}</p>}
+        {subtitle && !song && <p className="text-xs text-muted truncate">{subtitle}</p>}
       </TLink>
+      {/* Con canción: el artista enlaza a su página (fuera del enlace de la tarjeta, no se pueden anidar) */}
+      {song && <p className="text-xs text-muted truncate"><ArtistLinks song={song} /></p>}
       {onPlay && (
         <button
           type="button"
