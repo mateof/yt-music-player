@@ -1156,10 +1156,38 @@ export interface SearchAll {
   playlists: PlaylistSummary[]
   podcasts: PodcastSummary[]
   episodes: Song[]
+  /** Servidor 1.4.7: canales de YouTube */
+  channels: ChannelSummary[]
+}
+
+export interface ChannelSummary {
+  channelId: string
+  title: string
+  handle: string | null
+  thumbnail: string | null
+}
+
+export interface ChannelSubscription {
+  channelId: string
+  /** null = sin sesión de YouTube Music */
+  subscribed: boolean | null
+  subscribers: number | null
+  canSubscribe: boolean
+}
+
+/** Servidor 1.4.7: ¿suscrito al canal o artista? */
+export async function getChannelSubscription(channelId: string): Promise<ChannelSubscription> {
+  return (await api.get<ChannelSubscription>(`/api/podcasts/channel/${encodeURIComponent(channelId)}/subscription`)).data
+}
+
+export async function setChannelSubscription(channelId: string, subscribed: boolean): Promise<void> {
+  const url = `/api/podcasts/channel/${encodeURIComponent(channelId)}/subscription`
+  await (subscribed ? api.put(url) : api.delete(url))
 }
 
 export async function searchAll(q: string, signal?: AbortSignal): Promise<SearchAll> {
-  return (await api.get<SearchAll>('/api/search/all', { params: { q }, signal })).data
+  const d = (await api.get<SearchAll>('/api/search/all', { params: { q }, signal })).data
+  return { ...d, channels: d.channels ?? [] }
 }
 
 export type SearchCategory = Exclude<keyof SearchAll, 'top'>

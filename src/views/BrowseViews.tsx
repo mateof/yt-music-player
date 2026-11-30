@@ -14,6 +14,7 @@ import { useSwipe } from '../ui/useSwipe'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { CardGrid, CardRow, CardRowItem, MediaCard, SongList, SongRow, totalDuration } from '../components/music'
+import { SubscribeButton } from '../features/channels/SubscribeButton'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 
@@ -80,6 +81,7 @@ export function ArtistView() {
             <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
               {a.songs.length > 0 && <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(a.songs, 0)}><Play className="size-5 fill-current" aria-hidden /> {t('play')}</button>}
               {a.songs[0] && <button type="button" className="btn btn-secondary h-12" onClick={() => player.startRadio(a.songs[0])}><Radio className="size-4" aria-hidden /> {t('radio')}</button>}
+              <SubscribeButton channelId={a.artistId} name={a.name} />
             </div>
           </div>
         </div>

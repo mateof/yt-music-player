@@ -12,6 +12,7 @@ import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
 import { CardGrid, MediaCard, SongList } from '../components/music'
+import { SubscribeButton } from '../features/channels/SubscribeButton'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 export function PodcastsView() {
@@ -77,6 +78,7 @@ function ShowHeader({ title, author, description, thumbnail, episodes, scheduleI
               <CalendarClock className="size-4" aria-hidden /> {t('scheduleDownloads')}
             </button>
           )}
+          {kind === 'channel' && <SubscribeButton channelId={scheduleId} name={title} />}
         </div>
       </div>
     </header>

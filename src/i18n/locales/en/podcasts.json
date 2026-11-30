@@ -22,5 +22,12 @@
     "done_other": "{{count}} episodes saved offline",
     "partial": "Saved {{saved}} of {{total}}; some failed"
   },
-  "loadMoreFailed": "Couldn't load more episodes. Try again."
+  "loadMoreFailed": "Couldn't load more episodes. Try again.",
+  "subscribe": "Subscribe",
+  "subscribed": "Subscribed",
+  "subscribers": "{{value}} subscribers",
+  "subscribedTo": "Subscribed to {{name}}",
+  "unsubscribedFrom": "Unsubscribed from {{name}}",
+  "undo": "Undo",
+  "subscribeError": "Couldn't change the subscription"
 }

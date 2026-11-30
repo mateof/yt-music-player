@@ -11,13 +11,15 @@
     "artists": "Artistas",
     "playlists": "Listas",
     "podcasts": "Podcasts",
-    "episodes": "Episodios"
+    "episodes": "Episodios",
+    "channels": "Canles"
   },
   "type": {
     "artist": "Artista",
     "album": "Álbum",
     "playlist": "Lista",
-    "podcast": "Podcast"
+    "podcast": "Podcast",
+    "channel": "Canle"
   },
   "noResults": "Sen resultados para «{{q}}»",
   "tryOther": "Proba con outras palabras.",

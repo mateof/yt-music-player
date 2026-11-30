@@ -22,5 +22,12 @@
     "done_other": "{{count}} episodios gardados sen conexión",
     "partial": "Gardados {{saved}} de {{total}}; algúns fallaron"
   },
-  "loadMoreFailed": "Non se puideron cargar máis episodios. Téntao de novo."
+  "loadMoreFailed": "Non se puideron cargar máis episodios. Téntao de novo.",
+  "subscribe": "Subscribirse",
+  "subscribed": "Subscrito",
+  "subscribers": "{{value}} subscritores",
+  "subscribedTo": "Subscribícheste a {{name}}",
+  "unsubscribedFrom": "Xa non estás subscrito a {{name}}",
+  "undo": "Desfacer",
+  "subscribeError": "Non se puido cambiar a subscrición"
 }
