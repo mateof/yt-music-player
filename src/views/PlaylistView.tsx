@@ -12,7 +12,7 @@ import { useJobs } from '../context/JobsContext'
 import { Cover, Dialog, ErrorBox, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
 import { useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
-import { RemoveFromListItem, SongRow, totalDuration } from '../components/music'
+import { RemoveFromListItem, SongDuration, SongRow, totalDuration } from '../components/music'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { RelatedSongs } from '../components/RelatedSongs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
@@ -325,7 +325,7 @@ function ReorderList({ tracks, onMove }: { tracks: Song[]; onMove: (from: number
           <Cover src={s.thumbnail} size={40} rounded="rounded-lg" className="size-10" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-semibold">{s.title}</span>
-            <span className="block truncate text-xs text-muted">{s.artist}</span>
+            <span className="block truncate text-xs text-muted">{s.artist}<SongDuration song={s} prefix=" · " /></span>
           </span>
           <button type="button" className="icon-btn icon-btn-sm" onClick={() => onMove(i, i - 1)} disabled={i === 0} aria-label={t('moveUp', { title: s.title })}><ArrowUp className="size-4" aria-hidden /></button>
           <button type="button" className="icon-btn icon-btn-sm" onClick={() => onMove(i, i + 1)} disabled={i === tracks.length - 1} aria-label={t('moveDown', { title: s.title })}><ArrowDown className="size-4" aria-hidden /></button>

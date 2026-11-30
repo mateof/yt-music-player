@@ -286,7 +286,7 @@ export function RecentView() {
                   ) : (
                     <div className="flex items-center gap-3 px-2 py-1.5">
                       <Cover src={h.thumbnail} size={48} rounded="rounded-lg" className="size-12" />
-                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{h.title}</p><p className="truncate text-xs text-muted">{h.artist} · {t('localDownload')}</p></div>
+                      <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{h.title}</p><p className="truncate text-xs text-muted">{h.artist}{h.durationSeconds ? <span className="tabular-nums"> · {formatTime(h.durationSeconds)}</span> : null} · {t('localDownload')}</p></div>
                       <span className="text-xs text-subtle">{timeAgo(h.played_at)}</span>
                     </div>
                   )}

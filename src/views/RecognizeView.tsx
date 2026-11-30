@@ -5,6 +5,7 @@ import axios from 'axios'
 import { useApp } from '../context/AppContext'
 import { usePlayer } from '../player/PlayerContext'
 import { getErrorMessage, hiResThumb } from '../services/api'
+import { SongDuration } from '../components/music'
 import { RecognizeResult, isRecordingSupported, recognizeAudio } from '../features/recognize/recognize'
 import { RecorderError, useRecorder } from '../features/recognize/useRecorder'
 import { Cover, EmptyState, PageTitle, Spinner } from '../ui/primitives'
@@ -180,7 +181,7 @@ export function RecognizeView() {
             <Cover src={hiResThumb(song?.thumbnail, 400)} size={160} rounded="rounded-2xl" className="size-32 sm:size-40 shadow-lift" priority />
             <div className="min-w-0 flex-1">
               <h2 id="rec-result" className="text-2xl sm:text-3xl font-extrabold line-clamp-2">{match.title}</h2>
-              <p className="text-muted mt-1 truncate">{match.artist}</p>
+              <p className="text-muted mt-1 truncate">{match.artist}{song && <SongDuration song={song} prefix=" · " />}</p>
               {match.album && <p className="text-sm text-subtle mt-0.5 truncate">{t('result.album', { album: match.album })}</p>}
               {match.score > 0 && <p className="mt-2 badge bg-surface2">{t('result.score', { value: formatPercent(match.score > 1 ? match.score / 100 : match.score) })}</p>}
             </div>
