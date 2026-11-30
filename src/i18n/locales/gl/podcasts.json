@@ -29,5 +29,16 @@
   "subscribedTo": "Subscribícheste a {{name}}",
   "unsubscribedFrom": "Xa non estás subscrito a {{name}}",
   "undo": "Desfacer",
-  "subscribeError": "Non se puido cambiar a subscrición"
+  "subscribeError": "Non se puido cambiar a subscrición",
+  "save": "Engadir á biblioteca",
+  "saved": "Na túa biblioteca",
+  "savedTo": "«{{name}}» engadido á túa biblioteca",
+  "removedFrom": "«{{name}}» quitado da túa biblioteca",
+  "saveError": "Non se puido cambiar a biblioteca",
+  "related": "Relacionados",
+  "hideRelated": "Agochar relacionados",
+  "relatedPodcasts": "Podcasts relacionados",
+  "relatedEpisodes": "Episodios que che poden gustar",
+  "noRelated": "YouTube non suxire nada relacionado con este programa.",
+  "relatedError": "Non se puideron cargar os relacionados"
 }

@@ -1,18 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv, WifiOff } from 'lucide-react'
+import { CalendarClock, ChevronUp, Mic, Play, Podcast as PodcastIcon, Sparkles, Tv, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
   ChannelInfo, Song, getChannelEpisodes, getChannelInfo, getErrorMessage, getLibraryChannels, getLibraryPodcasts,
-  getPodcastDetails, getPodcastEpisodes, hiResThumb, isOfflineSupported, isSongOffline, saveSongOffline,
+  getPodcastDetails, getPodcastEpisodes, getShowRelated, hiResThumb, isOfflineSupported, isSongOffline, saveSongOffline,
 } from '../services/api'
 import { toast } from '../ui/toast'
 import { usePlayer } from '../player/PlayerContext'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
-import { CardGrid, MediaCard, SongList } from '../components/music'
+import { CardGrid, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
 import { SubscribeButton } from '../features/channels/SubscribeButton'
+import { SavePodcastButton } from '../features/channels/SavePodcastButton'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { TLink } from '../ui/navigation'
 
@@ -62,6 +63,7 @@ function ShowHeader({ title, author, authorId, description, thumbnail, episodes,
   const player = usePlayer()
   const app = useApp()
   const { t } = useTranslation('podcasts')
+  const [related, setRelated] = useState(false)
   return (
     <>
     <header className="flex flex-col sm:flex-row gap-6 items-center sm:items-end text-center sm:text-left mb-8">
@@ -85,11 +87,51 @@ function ShowHeader({ title, author, authorId, description, thumbnail, episodes,
               <CalendarClock className="size-4" aria-hidden /> {t('scheduleDownloads')}
             </button>
           )}
+          {kind === 'podcast' && <SavePodcastButton podcastId={scheduleId} name={title} />}
           {kind === 'channel' && <SubscribeButton channelId={scheduleId} name={title} />}
+          <button type="button" className="btn btn-secondary h-12" aria-expanded={related} aria-controls="show-related" onClick={() => setRelated((v) => !v)}>
+            {related ? <ChevronUp className="size-4" aria-hidden /> : <Sparkles className="size-4" aria-hidden />}
+            {related ? t('hideRelated') : t('related')}
+          </button>
         </div>
       </div>
     </header>
+    {related && <RelatedShows showId={scheduleId} videoId={episodes[0]?.videoId} />}
     </>
+  )
+}
+
+/** Podcasts y episodios relacionados (la pestaña «Relacionado» de YouTube Music), al pedirlos. */
+function RelatedShows({ showId, videoId }: { showId: string; videoId?: string }) {
+  const { t } = useTranslation('podcasts')
+  const res = useAsync(() => getShowRelated(showId, videoId), [showId], { cacheKey: `podcasts:related:${showId}` })
+  const d = res.data
+  return (
+    <div id="show-related" className="mb-8">
+      {res.error ? <ErrorBox onRetry={res.reload}>{t('relatedError')}</ErrorBox>
+        : res.loading || !d ? <SkeletonCards count={4} />
+        : !d.podcasts.length && !d.episodes.length ? <p className="text-sm text-muted">{t('noRelated')}</p>
+        : (
+          <>
+            {d.podcasts.length > 0 && (
+              <Section title={t('relatedPodcasts')}>
+                <CardRow label={t('relatedPodcasts')}>
+                  {d.podcasts.map((p, i) => (
+                    <CardRowItem key={p.podcastId} index={i}>
+                      <MediaCard to={`/podcast/${encodeURIComponent(p.podcastId)}`} title={p.title} subtitle={p.author ?? undefined} image={hiResThumb(p.thumbnail, 300)} />
+                    </CardRowItem>
+                  ))}
+                </CardRow>
+              </Section>
+            )}
+            {d.episodes.length > 0 && (
+              <Section title={t('relatedEpisodes')}>
+                <SongList songs={d.episodes.slice(0, 10)} contextLabel={t('relatedEpisodes')} />
+              </Section>
+            )}
+          </>
+        )}
+    </div>
   )
 }
 
@@ -199,7 +241,7 @@ export function PodcastView() {
   const episodes = pages.episodes.length ? pages.episodes : p.episodes
   return (
     <div>
-      <ShowHeader title={p.title} author={p.author} authorId={p.type === 'channel' ? null : p.authorId} description={p.description} thumbnail={p.thumbnail} episodes={episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
+      <ShowHeader key={podcastId} title={p.title} author={p.author} authorId={p.type === 'channel' ? null : p.authorId} description={p.description} thumbnail={p.thumbnail} episodes={episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
       <Section title={t('episodes')}><SongList songs={episodes} contextLabel={t('episodes')} emptyText={t('noEpisodes')} /></Section>
       <MoreEpisodes pages={pages} />
     </div>
@@ -248,7 +290,7 @@ export function ChannelView() {
   if (loading || !info) return <><SkeletonHero /><SkeletonRows count={8} /></>
   return (
     <div>
-      <ShowHeader title={info.title} description={info.description} thumbnail={info.thumbnail} episodes={pages.episodes} scheduleId={channelId} kind="channel" />
+      <ShowHeader key={channelId} title={info.title} description={info.description} thumbnail={info.thumbnail} episodes={pages.episodes} scheduleId={channelId} kind="channel" />
       <Section title={t('episodes')}><SongList songs={pages.episodes} contextLabel={t('episodes')} /></Section>
       <MoreEpisodes pages={pages} />
     </div>
