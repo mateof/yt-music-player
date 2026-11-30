@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import { Heart, History, Library, ListMusic, Play, Plus, Radio, Shuffle, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  Privacy, Song, clearHistory, createPlaylist, getAlbum, getArtist, getErrorMessage, getHistory, getLibraryPlaylists, getYtHistory, hiResThumb,
+  AlbumSummary, Privacy, Song, clearHistory, createPlaylist, getAlbum, getArtist, getArtistReleases, getErrorMessage, getPlaylistDetail, getHistory, getLibraryPlaylists, getYtHistory, hiResThumb,
   formatTime, timeAgo,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
@@ -68,6 +68,7 @@ export function ArtistView() {
   if (res.loading || !res.data) return <><SkeletonHero /><SkeletonRows count={5} /><SkeletonCards count={5} /></>
   const a = res.data
   const img = hiResThumb(a.thumbnail, 720)
+  const base = `/artist/${encodeURIComponent(artistId)}`
   return (
     <div>
       <header className="relative -mx-4 sm:-mx-6 -mt-4 mb-8 overflow-hidden">
@@ -86,22 +87,80 @@ export function ArtistView() {
           </div>
         </div>
       </header>
-      {a.songs.length > 0 && <Section title={t('popularSongs')}><SongList songs={a.songs} showIndex showAlbum contextLabel={t('popularSongs')} /></Section>}
+      {a.songs.length > 0 && <Section title={t('popularSongs')} action={a.songsPlaylistId ? <SeeAll to={`${base}/songs`} label={t('seeAllOf', { what: t('popularSongs') })} /> : undefined}><SongList songs={a.songs} showIndex showAlbum contextLabel={t('popularSongs')} /></Section>}
       {a.albums.length > 0 && (
-        <Section title={t('albums')}>
+        <Section title={t('albums')} action={a.albumsMore ? <SeeAll to={`${base}/albums`} label={t('seeAllOf', { what: t('albums') })} /> : undefined}>
           <CardRow label={t('albums')}>
             {a.albums.map((al, i) => <CardRowItem key={al.albumId} index={i}><MediaCard to={`/album/${encodeURIComponent(al.albumId)}`} title={al.title} subtitle={[al.type, al.year].filter(Boolean).join(' · ')} image={hiResThumb(al.thumbnail, 300)} /></CardRowItem>)}
           </CardRow>
         </Section>
       )}
       {a.singles.length > 0 && (
-        <Section title={t('singlesEps')}>
+        <Section title={t('singlesEps')} action={a.singlesMore ? <SeeAll to={`${base}/singles`} label={t('seeAllOf', { what: t('singlesEps') })} /> : undefined}>
           <CardRow label={t('singles')}>
             {a.singles.map((al, i) => <CardRowItem key={al.albumId} index={i}><MediaCard to={`/album/${encodeURIComponent(al.albumId)}`} title={al.title} subtitle={al.year ?? ''} image={hiResThumb(al.thumbnail, 300)} /></CardRowItem>)}
           </CardRow>
         </Section>
       )}
       {a.description && <Section title={t('about')}><p className="text-sm text-muted max-w-3xl whitespace-pre-line">{a.description}</p></Section>}
+    </div>
+  )
+}
+
+function SeeAll({ to, label }: { to: string; label: string }) {
+  const { t } = useTranslation('browse')
+  return <TLink to={to} className="btn btn-ghost btn-sm shrink-0" aria-label={label}>{t('seeAll')}</TLink>
+}
+
+type ArtistSection = 'songs' | 'albums' | 'singles'
+
+/** «Ver todo» de una sección del artista: todas sus canciones, álbumes o sencillos y EP. */
+export function ArtistAllView() {
+  const { artistId = '', section: rawSection } = useParams<{ artistId: string; section: string }>()
+  const section: ArtistSection = rawSection === 'albums' || rawSection === 'singles' ? rawSection : 'songs'
+  const { t } = useTranslation('browse')
+  const player = usePlayer()
+  const artist = useAsync(() => getArtist(artistId), [artistId], { cacheKey: `artist:${artistId}` })
+  const playlistId = artist.data?.songsPlaylistId?.replace(/^VL/, '') ?? ''
+  const res = useAsync<{ songs?: Song[]; releases?: AlbumSummary[] }>(async () => {
+    if (!artist.data) return {}
+    if (section === 'songs') {
+      if (!playlistId) return { songs: artist.data.songs }
+      return { songs: (await getPlaylistDetail(playlistId)).tracks }
+    }
+    const more = section === 'albums' ? artist.data.albumsMore : artist.data.singlesMore
+    return { releases: more ? await getArtistReleases(artistId, section) : artist.data[section] }
+  }, [artistId, section, !!artist.data], { enabled: !!artist.data, cacheKey: `artist:${artistId}:${section}` })
+  const name = artist.data?.name ?? ''
+  const heading = section === 'songs' ? t('songsOf', { title: name }) : `${t(section === 'albums' ? 'albums' : 'singlesEps')} · ${name}`
+  useDocumentTitle(artist.data ? heading : undefined)
+  const error = artist.error || res.error
+  const reload = artist.error ? artist.reload : res.reload
+  if (error) return <ErrorBox onRetry={reload}>{error}</ErrorBox>
+  const songs = res.data?.songs
+  const releases = res.data?.releases
+  return (
+    <div>
+      <div className="mb-6">
+        {artist.data && <TLink to={`/artist/${encodeURIComponent(artistId)}`} className="text-xs font-semibold uppercase tracking-[0.14em] text-accent hover:underline">{name}</TLink>}
+        <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-4xl font-extrabold mt-1 outline-none">{artist.data ? heading : '\u00a0'}</h1>
+        {songs && songs.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 mt-4">
+            <button type="button" className="btn btn-primary" onClick={() => player.playSongs(songs, 0)}><Play className="size-4 fill-current" aria-hidden /> {t('play')}</button>
+            <button type="button" className="btn btn-secondary" onClick={() => { if (!player.queue.shuffle) player.toggleShuffle(); player.playSongs(songs, Math.floor(Math.random() * songs.length)) }}><Shuffle className="size-4" aria-hidden /> {t('shuffle')}</button>
+            <span className="text-sm text-muted">{t('songs', { count: songs.length })}</span>
+          </div>
+        )}
+      </div>
+      {!res.data ? (section === 'songs' ? <SkeletonRows count={10} /> : <SkeletonCards count={10} />) : songs ? (
+        <SongList songs={songs} showIndex showAlbum contextLabel={heading} />
+      ) : releases && releases.length > 0 ? (
+        <CardGrid>
+          {releases.map((al) => <MediaCard key={al.albumId} to={`/album/${encodeURIComponent(al.albumId)}`} title={al.title} subtitle={[section === 'albums' ? al.type : null, al.year].filter(Boolean).join(' · ')} image={hiResThumb(al.thumbnail, 300)} />)}
+        </CardGrid>
+      ) : (
+        <EmptyState icon={<Library className="size-6" aria-hidden />} title={t('nothingHere')} />
+      )}
     </div>
   )
 }

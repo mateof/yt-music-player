@@ -29,6 +29,7 @@ const MoodView = lazyNamed(() => import('./views/ExploreView'), 'MoodView')
 const PlaylistView = lazyNamed(() => import('./views/PlaylistView'), 'PlaylistView') as ComponentType<{ owned?: boolean; liked?: boolean }>
 const AlbumView = lazyNamed(() => import('./views/BrowseViews'), 'AlbumView')
 const ArtistView = lazyNamed(() => import('./views/BrowseViews'), 'ArtistView')
+const ArtistAllView = lazyNamed(() => import('./views/BrowseViews'), 'ArtistAllView')
 const LibraryView = lazyNamed(() => import('./views/BrowseViews'), 'LibraryView')
 const RecentView = lazyNamed(() => import('./views/BrowseViews'), 'RecentView')
 const ChannelView = lazyNamed(() => import('./views/PodcastViews'), 'ChannelView')
@@ -97,6 +98,7 @@ function AppRoutes() {
           <Route path="/explore" element={<ExploreView />} />
           <Route path="/mood/:params" element={<MoodView />} />
           <Route path="/artist/:artistId" element={<ArtistView />} />
+          <Route path="/artist/:artistId/:section" element={<ArtistAllView />} />
           <Route path="/album/:albumId" element={<AlbumView />} />
           <Route path="/playlist/:playlistId" element={<PlaylistView />} />
           <Route path="/library" element={<RequireAuth><LibraryView /></RequireAuth>} />

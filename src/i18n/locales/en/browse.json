@@ -48,5 +48,8 @@
   "clearHistoryConfirm": "Clear your history?",
   "clear": "Clear",
   "historyCleared": "History cleared",
-  "clearHistoryBody": "Your listening history will be deleted on all your devices. Your YouTube Music history isn't affected."
+  "clearHistoryBody": "Your listening history will be deleted on all your devices. Your YouTube Music history isn't affected.",
+  "seeAll": "See all",
+  "seeAllOf": "See all: {{what}}",
+  "nothingHere": "Nothing here"
 }

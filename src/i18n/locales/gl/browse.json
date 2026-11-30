@@ -48,5 +48,8 @@
   "clearHistoryConfirm": "Borrar o historial?",
   "clear": "Borrar",
   "historyCleared": "Historial borrado",
-  "clearHistoryBody": "Borrarase o que escoitaches en todos os teus dispositivos. Non afecta ao historial de YouTube Music."
+  "clearHistoryBody": "Borrarase o que escoitaches en todos os teus dispositivos. Non afecta ao historial de YouTube Music.",
+  "seeAll": "Ver todo",
+  "seeAllOf": "Ver todo: {{what}}",
+  "nothingHere": "Non hai nada aquí"
 }
