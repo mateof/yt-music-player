@@ -22,6 +22,7 @@ const FILTERS = [
   { id: 'playlists' },
   { id: 'podcasts' },
   { id: 'episodes' },
+  { id: 'channels' },
 ] as const
 type FilterId = (typeof FILTERS)[number]['id']
 
@@ -86,10 +87,14 @@ function TopResult({ item, data }: { item: SearchItem; data: SearchAll }) {
   )
 }
 
-type CardItem = SearchAll['albums'][number] | SearchAll['artists'][number] | SearchAll['playlists'][number] | SearchAll['podcasts'][number]
+type CardItem = SearchAll['albums'][number] | SearchAll['artists'][number] | SearchAll['playlists'][number] | SearchAll['podcasts'][number] | SearchAll['channels'][number]
 type T = TFunction<'search'>
 
-function cardFor(kind: 'albums' | 'artists' | 'playlists' | 'podcasts', item: CardItem, t: T): JSX.Element {
+function cardFor(kind: 'albums' | 'artists' | 'playlists' | 'podcasts' | 'channels', item: CardItem, t: T): JSX.Element {
+  if (kind === 'channels') {
+    const c = item as SearchAll['channels'][number]
+    return <MediaCard key={c.channelId} round to={`/channel/${encodeURIComponent(c.channelId)}`} title={c.title} subtitle={c.handle ?? t('type.channel')} image={hiResThumb(c.thumbnail, 300)} />
+  }
   if (kind === 'albums') {
     const a = item as SearchAll['albums'][number]
     return <MediaCard key={a.albumId} to={`/album/${encodeURIComponent(a.albumId)}`} title={a.title} subtitle={[a.type, a.year, a.artist].filter(Boolean).join(' · ')} image={hiResThumb(a.thumbnail, 300)} />
@@ -119,10 +124,10 @@ function Results({ q, onFilter }: { q: string; onFilter: (id: FilterId) => void 
   if (res.error) return <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>
   const d = res.data
   if (!d) return null
-  const empty = !d.top && !d.songs.length && !d.albums.length && !d.artists.length && !d.playlists.length && !d.videos.length && !d.podcasts.length && !d.episodes.length
+  const empty = !d.top && !d.songs.length && !d.albums.length && !d.artists.length && !d.playlists.length && !d.videos.length && !d.podcasts.length && !d.episodes.length && !d.channels.length
   if (empty) return <EmptyState icon={<SearchIcon />} title={t('noResults', { q })}>{t('tryOther')}</EmptyState>
 
-  const row = (kind: 'albums' | 'artists' | 'playlists' | 'podcasts') => d[kind].length > 0 && (
+  const row = (kind: 'albums' | 'artists' | 'playlists' | 'podcasts' | 'channels') => d[kind].length > 0 && (
     <Section title={t(`filter.${kind}`)} action={<SeeAll onClick={() => onFilter(kind)} />}>
       <CardRow label={t('results')}>{(d[kind] as CardItem[]).slice(0, 10).map((item, i) => {
         const el = cardFor(kind, item, t)
@@ -166,13 +171,14 @@ function Results({ q, onFilter }: { q: string; onFilter: (id: FilterId) => void 
           <SongList songs={d.episodes.slice(0, 6)} contextLabel={t('filter.episodes')} />
         </Section>
       )}
+      {row('channels')}
     </div>
   )
 }
 
 function itemKey(item: object): string {
   const o = item as Record<string, unknown>
-  return String(o.videoId ?? o.playlistId ?? o.albumId ?? o.artistId ?? o.podcastId ?? JSON.stringify(o))
+  return String(o.videoId ?? o.playlistId ?? o.albumId ?? o.artistId ?? o.podcastId ?? o.channelId ?? JSON.stringify(o))
 }
 
 const categoryCache = new Map<string, { at: number; items: object[]; next: number | null }>()

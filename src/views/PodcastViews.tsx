@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { CalendarClock, Mic, Play, Podcast as PodcastIcon, Tv, WifiOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -12,7 +12,9 @@ import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
 import { CardGrid, MediaCard, SongList } from '../components/music'
+import { SubscribeButton } from '../features/channels/SubscribeButton'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
+import { TLink } from '../ui/navigation'
 
 export function PodcastsView() {
   const podcasts = useAsync(() => getLibraryPodcasts(200), [], { cacheKey: 'podcasts:shows' })
@@ -54,8 +56,8 @@ export function PodcastsView() {
   )
 }
 
-function ShowHeader({ title, author, description, thumbnail, episodes, scheduleId, kind }: {
-  title: string; author?: string; description?: string; thumbnail: string | null; episodes: Song[]; scheduleId: string; kind: 'podcast' | 'channel'
+function ShowHeader({ title, author, authorId, description, thumbnail, episodes, scheduleId, kind }: {
+  title: string; author?: string; authorId?: string | null; description?: string; thumbnail: string | null; episodes: Song[]; scheduleId: string; kind: 'podcast' | 'channel'
 }) {
   const player = usePlayer()
   const app = useApp()
@@ -67,7 +69,13 @@ function ShowHeader({ title, author, description, thumbnail, episodes, scheduleI
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{kind === 'channel' ? t('channel') : t('podcast')}</p>
         <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold mt-1 outline-none">{title}</h1>
-        {author && <p className="text-sm text-muted mt-1">{author}</p>}
+        {author && (
+          <p className="text-sm text-muted mt-1">
+            {authorId
+              ? <TLink to={`/channel/${encodeURIComponent(authorId)}`} className="font-semibold text-fg hover:underline">{author}</TLink>
+              : author}
+          </p>
+        )}
         {description && <p className="text-sm text-muted mt-2 line-clamp-3 max-w-3xl">{description}</p>}
         <div className="flex flex-wrap gap-2 mt-5 justify-center sm:justify-start">
           {episodes[0] && <button type="button" className="btn btn-primary h-12 px-6" onClick={() => player.playSongs(episodes, 0)}><Play className="size-5 fill-current" aria-hidden /> {t('latestEpisode')}</button>}
@@ -77,6 +85,7 @@ function ShowHeader({ title, author, description, thumbnail, episodes, scheduleI
               <CalendarClock className="size-4" aria-hidden /> {t('scheduleDownloads')}
             </button>
           )}
+          {kind === 'channel' && <SubscribeButton channelId={scheduleId} name={title} />}
         </div>
       </div>
     </header>
@@ -190,7 +199,7 @@ export function PodcastView() {
   const episodes = pages.episodes.length ? pages.episodes : p.episodes
   return (
     <div>
-      <ShowHeader title={p.title} author={p.author} description={p.description} thumbnail={p.thumbnail} episodes={episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
+      <ShowHeader title={p.title} author={p.author} authorId={p.type === 'channel' ? null : p.authorId} description={p.description} thumbnail={p.thumbnail} episodes={episodes} scheduleId={podcastId} kind={p.type === 'channel' ? 'channel' : 'podcast'} />
       <Section title={t('episodes')}><SongList songs={episodes} contextLabel={t('episodes')} emptyText={t('noEpisodes')} /></Section>
       <MoreEpisodes pages={pages} />
     </div>
@@ -199,6 +208,7 @@ export function PodcastView() {
 
 export function ChannelView() {
   const { channelId = '' } = useParams<{ channelId: string }>()
+  const navigate = useNavigate()
   const [info, setInfo] = useState<ChannelInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -212,8 +222,17 @@ export function ChannelView() {
     setLoading(true)
     setError(null)
     reset([], null)
-    Promise.all([getChannelInfo(channelId), getChannelEpisodes(channelId)])
-      .then(([i, e]) => {
+    // Los episodios se piden a la vez; si es un canal de artista, se abre su página de artista
+    const episodes = getChannelEpisodes(channelId)
+    episodes.catch(() => {})
+    getChannelInfo(channelId)
+      .then(async (i) => {
+        if (cancelled) return
+        if (i.isArtist) {
+          navigate(`/artist/${encodeURIComponent(channelId)}`, { replace: true })
+          return
+        }
+        const e = await episodes
         if (cancelled) return
         setInfo(i)
         reset(e.episodes.map((ep) => ({ ...ep, artist: ep.artist || i.title })), e.hasMore ? e.continuation : null)
