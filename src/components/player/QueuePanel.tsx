@@ -7,7 +7,7 @@ import { getLocalCoverUrl } from '../../services/api'
 import { Cover, EmptyState, Switch } from '../../ui/primitives'
 import { usePlaybackPrefs } from '../../features/playback/prefs'
 import { useApp } from '../../context/AppContext'
-import { EqBars } from '../music'
+import { EqBars, SongDuration } from '../music'
 
 /**
  * Cola de reproducción: reordenar con asa (puntero) o botones subir/bajar (teclado y lector de pantalla),
@@ -140,7 +140,12 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
                   <span className={`block truncate text-sm font-semibold ${isCurrent ? 'text-accent' : 'text-fg'}`}>{title}</span>
                   <span className="block truncate text-xs text-muted">{Q.itemSubtitle(item)}</span>
                 </span>
-                {isCurrent && <EqBars playing={player.playback.isPlaying} />}
+                {isCurrent ? <EqBars playing={player.playback.isPlaying} /> : (
+                  <SongDuration
+                    song={item.kind === 'remote' ? item.song : { videoId: '', duration: null, durationSeconds: item.track.durationSeconds ?? 0 }}
+                    className="shrink-0 text-xs text-subtle"
+                  />
+                )}
               </button>
               <div className="flex items-center reveal">
                 <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={t('queue.moveUp', { title })}><ArrowUp className="size-4" aria-hidden /></button>

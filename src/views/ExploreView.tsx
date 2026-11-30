@@ -7,7 +7,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { useAsync } from '../ui/useAsync'
 import { EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonRows } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
-import { CardGrid, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
+import { CardDuration, CardGrid, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 
 const COUNTRY_KEY = 'yt-music-charts-country'
@@ -145,7 +145,7 @@ export function ExploreView() {
               <CardRow label={t('newVideos')}>
                 {d.newVideos.map((v, i) => (
                   <CardRowItem key={v.videoId} index={i}>
-                    <MediaCard to="#" title={v.title} subtitle={v.artist} image={hiResThumb(v.thumbnail, 300)} onPlay={() => player.playSongs(d.newVideos, i)} />
+                    <MediaCard to="#" title={v.title} subtitle={v.artist} image={hiResThumb(v.thumbnail, 300)} corner={<CardDuration song={v} />} onPlay={() => player.playSongs(d.newVideos, i)} />
                   </CardRowItem>
                 ))}
               </CardRow>

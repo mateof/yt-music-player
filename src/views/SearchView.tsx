@@ -9,7 +9,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonRows, Spinner } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
-import { CardGrid, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
+import { CardGrid, CardRow, CardRowItem, MediaCard, SongDuration, SongList } from '../components/music'
 import { SearchBox } from '../components/shell/SearchBox'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 
@@ -65,7 +65,10 @@ function TopResult({ item, data }: { item: SearchItem; data: SearchAll }) {
       <Cover src={hiResThumb(item.thumbnail, 320)} size={160} priority rounded={item.resultType === 'artist' ? 'rounded-full' : 'rounded-2xl'} className="size-28 shadow-lift" />
       <div className="min-w-0 mt-4">
         <p className="text-2xl font-extrabold truncate">{title}</p>
-        <p className="text-sm text-muted truncate mt-0.5 capitalize-first">{subtitle}</p>
+        <p className="text-sm text-muted truncate mt-0.5 capitalize-first">
+          {subtitle}
+          {isSong && 'videoId' in item && <SongDuration song={item as Song} prefix=" · " />}
+        </p>
       </div>
     </>
   )

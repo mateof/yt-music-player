@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, ErrorBox, Section, SkeletonCards, SkeletonRows } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
-import { CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
+import { CardDuration, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { MixesShelf } from '../features/stats/MixesShelf'
 
@@ -72,7 +72,7 @@ export function HomeView() {
           <CardRow label={t('recentlyPlayed')}>
             {recentSongs.map((s, i) => (
               <CardRowItem key={s.videoId} index={i}>
-                <MediaCard to={s.album?.id ? `/album/${encodeURIComponent(s.album.id)}` : '/recent'} title={s.title} subtitle={s.artist} image={hiResThumb(s.thumbnail, 300)} onPlay={() => player.playSongs(recentSongs, i)} />
+                <MediaCard to={s.album?.id ? `/album/${encodeURIComponent(s.album.id)}` : '/recent'} title={s.title} subtitle={s.artist} image={hiResThumb(s.thumbnail, 300)} corner={<CardDuration song={s} />} onPlay={() => player.playSongs(recentSongs, i)} />
               </CardRowItem>
             ))}
           </CardRow>
@@ -102,7 +102,7 @@ export function HomeView() {
           <CardRow label={t('savedOffline')}>
             {offline.slice(0, 12).map((o, i) => (
               <CardRowItem key={o.song.videoId} index={i}>
-                <MediaCard to="/offline" title={o.song.title} subtitle={o.song.artist} image={hiResThumb(o.song.thumbnail, 300)} onPlay={() => player.playSongs(offline.map((x) => x.song), i)} />
+                <MediaCard to="/offline" title={o.song.title} subtitle={o.song.artist} image={hiResThumb(o.song.thumbnail, 300)} corner={<CardDuration song={o.song} />} onPlay={() => player.playSongs(offline.map((x) => x.song), i)} />
               </CardRowItem>
             ))}
           </CardRow>
