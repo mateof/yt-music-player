@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Cast, Heart, Moon, Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume1, Volume2, VolumeX,
 } from 'lucide-react'
@@ -71,14 +71,32 @@ export function ProgressBar({ compact = false }: { compact?: boolean }) {
   // Antes de cargar el audio, usar la duración conocida de la canción para mostrar el total
   const known = p.current?.kind === 'remote' ? p.current.song.durationSeconds : p.current?.track.durationSeconds
   const duration = p.playback.duration > 0 ? p.playback.duration : known || 0
-  const [dragValue, setDragValue] = useState<number | null>(null)
+  const [dragValue, setDragValueState] = useState<number | null>(null)
+  // Copia síncrona: varios eventos de «soltar» pueden llegar seguidos y solo debe saltar una vez
+  const dragRef = useRef<number | null>(null)
+  const setDragValue = (v: number | null) => { dragRef.current = v; setDragValueState(v) }
   const max = isFinite(duration) && duration > 0 ? duration : 0
   const value = dragValue ?? Math.min(currentTime, max || currentTime)
+  const seekRef = useRef(p.seek)
+  seekRef.current = p.seek
 
   const commitSeek = () => {
-    if (dragValue !== null) p.seek(dragValue)
+    const v = dragRef.current
     setDragValue(null)
+    if (v !== null) seekRef.current(v)
   }
+  const commitRef = useRef(commitSeek)
+  commitRef.current = commitSeek
+  // Al arrastrar con el dedo el navegador suele mandar pointercancel en vez de pointerup: el «change»
+  // nativo del deslizador llega siempre al soltar (ratón, dedo o teclado)
+  const inputRef = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+    const onCommit = () => commitRef.current()
+    el.addEventListener('change', onCommit)
+    return () => el.removeEventListener('change', onCommit)
+  }, [])
 
   return (
     <div className={`flex items-center gap-3 ${compact ? 'text-[11px]' : 'text-xs'} tabular-nums text-muted`}>
@@ -89,8 +107,10 @@ export function ProgressBar({ compact = false }: { compact?: boolean }) {
         step={0.1}
         value={value}
         buffered={max ? buffered : undefined}
+        ref={inputRef}
         onChange={setDragValue}
         onPointerUp={commitSeek}
+        onTouchEnd={commitSeek}
         onKeyUp={commitSeek}
         onBlur={commitSeek}
         label={t('controls.position')}
