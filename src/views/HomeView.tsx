@@ -7,7 +7,7 @@ import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
 import { Cover, ErrorBox, Section, SkeletonCards, SkeletonRows } from '../ui/primitives'
 import { TLink } from '../ui/navigation'
-import { CardDuration, CardRow, CardRowItem, MediaCard, SongList } from '../components/music'
+import { CardDuration, CardRow, SongDuration, CardRowItem, MediaCard, SongList } from '../components/music'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { MixesShelf } from '../features/stats/MixesShelf'
 
@@ -55,7 +55,7 @@ export function HomeView() {
             <div className="min-w-0">
               <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> {t('forYou')}</p>
               <h2 className="text-2xl sm:text-4xl font-extrabold mt-1 line-clamp-2">{hero.title}</h2>
-              <p className="text-muted mt-1 truncate">{hero.artist}</p>
+              <p className="text-muted mt-1 truncate">{hero.artist}<SongDuration song={hero} prefix=" · " /></p>
               <div className="flex flex-wrap gap-2 mt-4">
                 <button type="button" className="btn btn-primary" onClick={() => player.playSongs(songs, 0)}><Play className="size-4 fill-current" aria-hidden /> {t('playMix')}</button>
                 <button type="button" className="btn btn-secondary" onClick={() => player.startRadio(hero)}>{t('radio')}</button>

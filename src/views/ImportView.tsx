@@ -5,6 +5,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { usePlayer } from '../player/PlayerContext'
+import { SongDuration } from '../components/music'
 import { Privacy, Song, createPlaylist, downloadPlaylistToServer, getErrorMessage, searchSongs } from '../services/api'
 import { ImportTrack, ParsedImport, getMatch, looksLikeUrl, normalizeScore, parseImport, startMatch } from '../services/importer'
 import { Cover, EmptyState, ErrorBox, PageTitle, Spinner } from '../ui/primitives'
@@ -408,7 +409,7 @@ function ReviewRow({ row, editing, onEdit, onPick, onRemove }: { row: Row; editi
               <Cover src={row.match.thumbnail} size={48} rounded="rounded-lg" className="size-12 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">{row.match.title}</p>
-                <p className="truncate text-xs text-muted">{row.match.artist}{row.match.duration ? ` · ${row.match.duration}` : ''}</p>
+                <p className="truncate text-xs text-muted">{row.match.artist}<SongDuration song={row.match} prefix=" · " /></p>
               </div>
               <ScoreBadge score={row.score} />
             </>
@@ -481,7 +482,7 @@ function MatchPicker({ initial, onPick }: { initial: string; onPick: (s: Song) =
               <Cover src={s.thumbnail} size={40} rounded="rounded-md" className="size-10 shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{s.title}</p>
-                <p className="truncate text-xs text-muted">{s.artist}{s.duration ? ` · ${s.duration}` : ''}</p>
+                <p className="truncate text-xs text-muted">{s.artist}<SongDuration song={s} prefix=" · " /></p>
               </div>
               <button type="button" className="btn btn-secondary btn-sm shrink-0" onClick={() => onPick(s)} aria-label={t('review.pick', { title: s.title, artist: s.artist })}>
                 <Check className="size-4" aria-hidden /> {t('review.pickShort')}

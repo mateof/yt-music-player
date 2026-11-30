@@ -3,7 +3,7 @@ import { ChevronDown, ChevronUp, ListMusic, Maximize2, Mic2, X } from 'lucide-re
 import { useTranslation } from 'react-i18next'
 import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
-import { getLocalCoverUrl } from '../../services/api'
+import { formatTime, getLocalCoverUrl } from '../../services/api'
 import * as Q from '../../player/queue'
 import { Cover } from '../../ui/primitives'
 import { TLink } from '../../ui/navigation'
@@ -109,7 +109,7 @@ export function PlayerBar() {
               <p className="truncate text-sm font-semibold">{title}</p>
               {p.playback.error
                 ? <p className="truncate text-xs text-danger" role="alert">{p.playback.error}</p>
-                : <p className="truncate text-xs text-muted">{p.playback.isLoading && !p.playback.duration ? t('preparing') : Q.itemSubtitle(cur)}</p>}
+                : <p className="truncate text-xs text-muted">{p.playback.isLoading && !p.playback.duration ? t('preparing') : <>{Q.itemSubtitle(cur)}{p.playback.duration > 0 && isFinite(p.playback.duration) && <span className="tabular-nums"> · {formatTime(p.playback.duration)}</span>}</>}</p>}
             </button>
             <div className="min-w-0 hidden md:block">
               <button type="button" onClick={open} className="block max-w-full truncate text-sm font-semibold hover:underline text-left">{title}</button>
