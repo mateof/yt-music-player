@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
+import { AudioLines, AudioWaveform, ChevronDown, Disc3, Info, ListMusic, Mic2, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -17,6 +17,8 @@ import { VideoView } from '../../features/video/VideoView'
 import { useCurrentVideo, useVideoPreference } from '../../features/video/useCurrentVideo'
 import { QueuePanel } from './QueuePanel'
 import { RelatedPanel } from './RelatedPanel'
+import { CreditsPanel, useCreditsSummary } from './CreditsPanel'
+import { QualityBadge } from './QualityBadge'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
@@ -28,11 +30,11 @@ import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 import { useSwipe } from '../../ui/useSwipe'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 
-type Tab = 'lyrics' | 'queue' | 'related'
+type Tab = 'lyrics' | 'queue' | 'related' | 'credits'
 
 /** Pestañas disponibles para lo que suena, en orden (deslizar a la izquierda = la siguiente). */
 function tabsFor(cur: QueueItem): Tab[] {
-  return [...(cur.kind === 'remote' ? ['lyrics' as Tab] : []), 'queue', ...(relatedId(cur) ? ['related' as Tab] : [])]
+  return [...(cur.kind === 'remote' ? ['lyrics' as Tab] : []), 'queue', ...(relatedId(cur) ? ['related' as Tab, 'credits' as Tab] : [])]
 }
 
 /** Canción de YouTube con la que buscar relacionadas (los archivos del servidor, si la conocen). */
@@ -84,10 +86,11 @@ export function NowPlaying() {
   }, [where]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => withViewTransition(() => app.setNowPlayingOpen(false))
-  const showQueue = () => {
-    if (window.matchMedia('(min-width: 1024px)').matches) setTab('queue')
-    else setMobileTab('queue')
+  const showPanel = (which: Tab) => {
+    if (window.matchMedia('(min-width: 1024px)').matches) setTab(which)
+    else setMobileTab(which)
   }
+  const showQueue = () => showPanel('queue')
   // Deslizar hacia abajo minimiza; hacia arriba abre la cola
   const swipeRoot = useSwipe<HTMLDivElement>({ onSwipeDown: close, onSwipeUp: showQueue, feedback: 'down', enabled: open })
   // Sobre la carátula: izquierda = siguiente, derecha = anterior
@@ -156,10 +159,12 @@ export function NowPlaying() {
                           </>
                         )}
                       </p>
+                      <CreditsSummary cur={cur} onOpen={() => showPanel('credits')} />
                     </div>
                     <LikeButton className="icon-btn" />
                   </div>
                   <div className="mt-4"><ProgressBar /></div>
+                  <QualityBadge cur={cur} />
                   <div className="mt-3"><TransportControls size="lg" /></div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <VolumeControl className="max-sm:hidden" />
@@ -240,6 +245,18 @@ export function NowPlaying() {
   )
 }
 
+/** «1975 · Escrita por …» bajo el artista; al pulsarlo se abren los créditos. */
+function CreditsSummary({ cur, onOpen }: { cur: QueueItem; onOpen: () => void }) {
+  const { t } = useTranslation('player')
+  const summary = useCreditsSummary(relatedId(cur))
+  if (!summary) return null
+  return (
+    <button type="button" className="mt-0.5 block max-w-full truncate text-left text-xs text-subtle hover:text-fg hover:underline" onClick={onOpen} title={t('credits.open')}>
+      {summary}
+    </button>
+  )
+}
+
 /** Contenido de la pestaña; deslizar a izquierda o derecha pasa a la pestaña de al lado. */
 function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: QueueItem }) {
   const tabs = tabsFor(cur)
@@ -254,6 +271,14 @@ function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void
     <div ref={swipe} className="h-full min-h-0">
       {tab === 'lyrics' && cur.kind === 'remote' ? <LyricsPanel videoId={cur.song.videoId} large />
         : tab === 'related' && rid ? <RelatedPanel videoId={rid} title={Q.itemTitle(cur)} />
+        : tab === 'credits' && rid ? (
+          <CreditsPanel
+            videoId={rid}
+            title={Q.itemTitle(cur)}
+            artist={cur.kind === 'remote' ? cur.song.artist : cur.track.artist || ''}
+            album={cur.kind === 'remote' ? cur.song.album : null}
+          />
+        )
         : <QueuePanel />}
     </div>
   )
@@ -268,6 +293,7 @@ function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobile
       <div className="flex justify-center gap-2 pt-1">
         {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={mobileTab === 'lyrics'} onClick={() => setMobileTab(mobileTab === 'lyrics' ? null : 'lyrics')}><Mic2 className="size-4" aria-hidden /> {t('tabs.lyrics')}</button>}
         <button type="button" className="chip" aria-pressed={mobileTab === 'queue'} onClick={() => setMobileTab(mobileTab === 'queue' ? null : 'queue')}><ListMusic className="size-4" aria-hidden /> {t('tabs.queue')}</button>
+        {relatedId(cur) && <button type="button" className="chip" aria-pressed={mobileTab === 'credits'} onClick={() => setMobileTab(mobileTab === 'credits' ? null : 'credits')}><Info className="size-4" aria-hidden /> {t('tabs.credits')}</button>}
         <EqualizerButton short />
       </div>
       {mobileTab && (
@@ -305,10 +331,22 @@ function Tabs({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: Q
     lyrics: { label: t('tabs.lyrics'), icon: Mic2 },
     queue: { label: t('tabs.queue'), icon: ListMusic },
     related: { label: t('tabs.related'), icon: Sparkles },
+    credits: { label: t('tabs.credits'), icon: Info },
   }
   const items = tabsFor(cur).map((id) => ({ id, ...meta[id] }))
+  // Si no caben todas, que se vea la elegida (p. ej. «Créditos» al abrirla desde el resumen)
+  const listRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')
+    const list = listRef.current
+    if (!el || !list) return
+    const left = el.offsetLeft - list.offsetLeft
+    if (left < list.scrollLeft || left + el.offsetWidth > list.scrollLeft + list.clientWidth) {
+      list.scrollTo({ left: Math.max(0, left - 8), behavior: 'smooth' })
+    }
+  }, [tab])
   return (
-    <div role="tablist" aria-label={t('tabs.label')} className="flex gap-1.5 overflow-x-auto min-w-0 no-scrollbar">
+    <div ref={listRef} role="tablist" aria-label={t('tabs.label')} className="flex gap-1.5 overflow-x-auto min-w-0 no-scrollbar">
       {items.map((it) => (
         <button key={it.id} type="button" role="tab" aria-selected={tab === it.id} className="chip" onClick={() => setTab(it.id)}>
           <it.icon className="size-4" aria-hidden /> {it.label}

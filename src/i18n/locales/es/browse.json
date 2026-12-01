@@ -58,5 +58,9 @@
     "none": "No se encontró a «{{name}}»",
     "search": "Buscarlo",
     "subscribers": "{{value}} suscriptores"
-  }
+  },
+  "aboutAlbum": "Sobre el disco",
+  "readMore": "Leer más",
+  "readLess": "Leer menos",
+  "learnMoreAlbum": "Saber más del disco:"
 }

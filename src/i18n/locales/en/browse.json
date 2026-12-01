@@ -58,5 +58,9 @@
     "none": "Couldn’t find “{{name}}”",
     "search": "Search for it",
     "subscribers": "{{value}} subscribers"
-  }
+  },
+  "aboutAlbum": "About the album",
+  "readMore": "Read more",
+  "readLess": "Read less",
+  "learnMoreAlbum": "Learn more about the album:"
 }

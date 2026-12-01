@@ -609,6 +609,30 @@ export function getLocalStreamUrl(playlistName: string, filename: string): strin
   return buildBackendUrl(`/api/local/stream/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)
 }
 
+/** Servidor 1.4.13: formato y calidad del audio tal como se sirve. */
+export interface AudioQuality {
+  /** cache: caché del servidor · youtube: reenviado desde YouTube · local: descargas del servidor */
+  source: 'cache' | 'youtube' | 'local'
+  container: string | null
+  codec: string | null
+  bitrateKbps: number | null
+  sampleRate: number | null
+  channels: number | null
+  /** Solo en formatos sin pérdida (FLAC, ALAC, PCM) */
+  bitsPerSample: number | null
+  sizeBytes: number | null
+  /** Formato de YouTube (itag), si se conoce */
+  formatId?: string | null
+}
+
+export async function getStreamQuality(videoId: string): Promise<AudioQuality> {
+  return (await api.get<AudioQuality>(`/api/stream/${encodeURIComponent(videoId)}/quality`)).data
+}
+
+export async function getLocalQuality(playlistName: string, filename: string): Promise<AudioQuality> {
+  return (await api.get<AudioQuality>(`/api/local/quality/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)).data
+}
+
 export function getLocalDownloadUrl(playlistName: string, filename: string): string {
   return buildBackendUrl(`/api/local/download/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)
 }
@@ -1159,6 +1183,24 @@ export interface SongStats {
 /** Servidor 1.4.5: reproducciones de la comunidad de varias canciones (máx. 100). */
 export async function getSongStats(ids: string[]): Promise<Record<string, SongStats>> {
   return (await api.post<{ stats: Record<string, SongStats> }>('/api/songs/stats', { ids })).data.stats
+}
+
+/** Servidor 1.4.12: año de publicación de varias canciones (máx. 100; solo las que lo tienen). */
+export async function getSongYears(ids: string[]): Promise<Record<string, string>> {
+  return (await api.post<{ years: Record<string, string> }>('/api/songs/years', { ids })).data.years
+}
+
+export type CreditRole = 'performers' | 'writers' | 'producers' | 'source'
+
+export interface SongCredits {
+  year: string | null
+  /** `role` null: sección que la app no conoce (se muestra con su título, en inglés) */
+  sections: Array<{ role: CreditRole | null; label: string; names: string[] }>
+}
+
+/** Servidor 1.4.12: créditos de la canción (vacíos para vídeos). */
+export async function getSongCredits(videoId: string): Promise<SongCredits> {
+  return (await api.get<SongCredits>(`/api/song/${encodeURIComponent(videoId)}/credits`)).data
 }
 
 export async function getCharts(country?: string): Promise<ChartsData> {

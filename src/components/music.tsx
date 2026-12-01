@@ -12,7 +12,7 @@ import { usePlayer } from '../player/PlayerContext'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
-import { isYouTubeId, useSongStats } from '../features/playback/songStats'
+import { isYouTubeId, useSongInfo, useSongStats } from '../features/playback/songStats'
 import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
@@ -134,12 +134,14 @@ interface SongRowProps {
   showAlbum?: boolean
   showIndex?: boolean
   showCover?: boolean
+  /** Año de publicación (de los créditos de la canción); en los álbumes ya está en la cabecera */
+  showYear?: boolean
   extraMenu?: (close: () => void) => ReactNode
   leading?: ReactNode
   trailing?: ReactNode
 }
 
-export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = false, showCover = true, extraMenu, leading, trailing }: SongRowProps) {
+export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = false, showCover = true, showYear = true, extraMenu, leading, trailing }: SongRowProps) {
   const { t } = useTranslation('music')
   const player = usePlayer()
   const isCurrent = player.isCurrentSong(song)
@@ -153,7 +155,10 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   // Reproducciones de la comunidad: las trae la lista (álbumes, artistas, vídeos) o se piden al verse la fila
   // y la duración, que falta en algunas (episodios de la búsqueda, inicio, explorar)
   const needsStats = (!song.views && !song.viewsText) || (!song.durationSeconds && !song.duration)
-  const lazy = useSongStats(needsStats && isYouTubeId(song.videoId) ? song.videoId : null)
+  // Año: solo canciones (los vídeos y episodios no tienen créditos; los episodios ya muestran su fecha)
+  const wantsYear = showYear && !isEpisode && song.type !== 'video' && !longForm
+  const lazy = useSongInfo(needsStats && isYouTubeId(song.videoId) ? song.videoId : null, wantsYear && isYouTubeId(song.videoId) ? song.videoId : null)
+  const year = wantsYear ? lazy.year : null
   const viewCount = song.views || lazy.views
   const seconds = song.durationSeconds || lazy.seconds || 0
   const views = viewCount
@@ -203,10 +208,11 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
         </p>
         {/* Duración (en móvil; en pantallas grandes va en su columna) y reproducciones, en su línea:
             tras un artista largo se cortaban */}
-        {(durationText || views) && (
-          <p className={`truncate text-[11px] leading-4 text-subtle tabular-nums ${views ? '' : 'sm:hidden'}`}>
-            {durationText && <span className="sm:hidden">{durationText}{views && ' · '}</span>}
+        {(durationText || views || year) && (
+          <p className={`truncate text-[11px] leading-4 text-subtle tabular-nums ${views || year ? '' : 'sm:hidden'}`}>
+            {durationText && <span className="sm:hidden">{durationText}{(views || year) && ' · '}</span>}
             {views && <span title={viewCount ? formatNumber(viewCount) : undefined}>{views}</span>}
+            {year && <span title={t('releasedIn', { year })}>{views && ' · '}{year}</span>}
           </p>
         )}
         {longForm && <ListenProgress id={song.videoId} />}
@@ -245,10 +251,11 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
   )
 }
 
-export function SongList({ songs, showAlbum, showIndex, emptyText, extraMenu, contextLabel }: {
+export function SongList({ songs, showAlbum, showIndex, showYear, emptyText, extraMenu, contextLabel }: {
   songs: Song[]
   showAlbum?: boolean
   showIndex?: boolean
+  showYear?: boolean
   emptyText?: string
   extraMenu?: (song: Song, index: number) => (close: () => void) => ReactNode
   contextLabel?: string
@@ -261,7 +268,7 @@ export function SongList({ songs, showAlbum, showIndex, emptyText, extraMenu, co
     <div role="list" aria-label={contextLabel} className="stagger">
       {songs.slice(0, shown).map((s, i) => (
         <div key={`${s.videoId}-${i}`} style={{ ['--i' as string]: i }}>
-          <SongRow song={s} index={i} showAlbum={showAlbum} showIndex={showIndex} onPlay={() => player.playSongs(songs, i)} extraMenu={extraMenu?.(s, i)} />
+          <SongRow song={s} index={i} showAlbum={showAlbum} showIndex={showIndex} showYear={showYear} onPlay={() => player.playSongs(songs, i)} extraMenu={extraMenu?.(s, i)} />
         </div>
       ))}
     </div>
