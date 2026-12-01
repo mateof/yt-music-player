@@ -92,6 +92,15 @@
     "googleCancelled": "Sign-in cancelled",
     "googleError": "Couldn't sign in with Google",
     "googleSaved": "YouTube Music session saved on the server",
-    "googleRejected": "The server didn't accept the session"
+    "googleRejected": "The server didn't accept the session",
+    "googleBlocked": "Google doesn’t allow signing in from the app window",
+    "googleAlt": {
+      "blockedTitle": "Google didn’t allow signing in from the app",
+      "otherTitle": "Couldn’t sign in with Google?",
+      "intro": "You can connect your account another way; the session is stored on your server and this app will use it too:",
+      "extension": "<strong>Firefox for Android + extension:</strong> install Firefox and the <ext>YT Music Player Connect</ext> extension, open <web>the web version</web> with this same server, sign in to music.youtube.com and tap “Connect with the extension”.",
+      "cookies": "<strong>Copy the cookies:</strong> with Cookie-Editor in Firefox (or another app that extracts cookies) export the music.youtube.com ones and paste them below, or share them with this app (Share → YT Music Player).",
+      "retry": "You can also try again later: Google sometimes allows it after updating Android System WebView."
+    }
   }
 }

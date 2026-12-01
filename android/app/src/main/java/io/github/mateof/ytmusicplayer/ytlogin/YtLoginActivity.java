@@ -52,6 +52,8 @@ public class YtLoginActivity extends AppCompatActivity {
     static final String RESULT_COOKIES = "cookies";
     static final String RESULT_USER_AGENT = "userAgent";
     static final String RESULT_ERROR = "error";
+    /** Google rechazó el inicio de sesión en este navegador («puede no ser seguro»). */
+    static final String ERROR_BLOCKED = "BLOCKED";
 
     private static final String TAG = "YtLogin";
     private static final String MUSIC_URL = "https://music.youtube.com";
@@ -237,6 +239,7 @@ public class YtLoginActivity extends AppCompatActivity {
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            if (isBlockedUrl(url)) { fail(ERROR_BLOCKED); return; }
             startPolling(url);
         }
 
@@ -248,6 +251,7 @@ public class YtLoginActivity extends AppCompatActivity {
 
         @Override
         public void doUpdateVisitedHistory(WebView view, String url, boolean isReload) {
+            if (isBlockedUrl(url)) { fail(ERROR_BLOCKED); return; }
             startPolling(url);
         }
     }
@@ -255,6 +259,29 @@ public class YtLoginActivity extends AppCompatActivity {
     private void startPolling(String url) {
         handler.removeCallbacks(poll);
         if (isMusicUrl(url) && !finished) handler.postDelayed(poll, POLL_MS);
+    }
+
+    /**
+     * Página de Google «Este navegador o esta aplicación pueden no ser seguros» (/signin/rejected) o
+     * error de OAuth disallowed_useragent: no se puede seguir aquí.
+     */
+    static boolean isBlockedUrl(String url) {
+        if (url == null) return false;
+        Uri u = Uri.parse(url);
+        String host = u.getHost() == null ? "" : u.getHost();
+        String path = u.getPath() == null ? "" : u.getPath();
+        return host.equals("accounts.google.com") && (path.contains("/signin/rejected") || url.contains("disallowed_useragent"));
+    }
+
+    private void fail(String code) {
+        if (finished) return;
+        finished = true;
+        handler.removeCallbacks(poll);
+        Log.i(TAG, "Inicio de sesión rechazado por Google: " + code);
+        Intent data = new Intent();
+        data.putExtra(RESULT_ERROR, code);
+        setResult(RESULT_CANCELED, data);
+        finishAndMaybeClear();
     }
 
     private static boolean isMusicUrl(String url) {

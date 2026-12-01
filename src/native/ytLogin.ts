@@ -35,7 +35,11 @@ const YtLogin = registerPlugin<YtLoginPlugin>('YtLogin')
 
 export const isGoogleLoginAvailable = (): boolean => isNativeApp()
 
-export type GoogleLoginOutcome = { ok: true; message: string } | { ok: false; cancelled: boolean; message: string }
+/**
+ * Fallo: `cancelled` (cerró la ventana), `blocked` (Google no deja iniciar sesión en la ventana de la app),
+ * `native` (no se llegó a tener la sesión: cancelado, bloqueado u otro error del login; útil para ofrecer alternativas).
+ */
+export type GoogleLoginOutcome = { ok: true; message: string } | { ok: false; cancelled: boolean; blocked: boolean; native: boolean; message: string }
 
 /** Abre el login de Google y envía la sesión al servidor configurado. */
 export async function loginWithGoogle(options?: YtLoginOptions): Promise<GoogleLoginOutcome> {
@@ -44,13 +48,14 @@ export async function loginWithGoogle(options?: YtLoginOptions): Promise<GoogleL
     cookies = (await YtLogin.login(options)).cookies
   } catch (e) {
     const code = (e as { code?: string })?.code
-    if (code === 'CANCELLED') return { ok: false, cancelled: true, message: i18n.t('dialogs:login.googleCancelled') }
-    return { ok: false, cancelled: false, message: getErrorMessage(e, i18n.t('dialogs:login.googleError')) }
+    if (code === 'CANCELLED') return { ok: false, cancelled: true, blocked: false, native: true, message: i18n.t('dialogs:login.googleCancelled') }
+    if (code === 'BLOCKED') return { ok: false, cancelled: false, blocked: true, native: true, message: i18n.t('dialogs:login.googleBlocked') }
+    return { ok: false, cancelled: false, blocked: false, native: true, message: getErrorMessage(e, i18n.t('dialogs:login.googleError')) }
   }
   try {
     const r = await login(cookies)
     return { ok: true, message: r.message || i18n.t('dialogs:login.googleSaved') }
   } catch (e) {
-    return { ok: false, cancelled: false, message: getErrorMessage(e, i18n.t('dialogs:login.googleRejected')) }
+    return { ok: false, cancelled: false, blocked: false, native: false, message: getErrorMessage(e, i18n.t('dialogs:login.googleRejected')) }
   }
 }
