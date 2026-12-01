@@ -1,6 +1,7 @@
 package io.github.mateof.ytmusicplayer;
 
 import android.os.Bundle;
+import android.view.View;
 import android.webkit.WebView;
 import androidx.activity.OnBackPressedCallback;
 import com.getcapacitor.BridgeActivity;
@@ -41,5 +42,20 @@ public class MainActivity extends BridgeActivity {
                 });
             }
         });
+    }
+
+    /**
+     * Al pasar a segundo plano (Inicio o pantalla apagada) el sistema marca la WebView como oculta y, si
+     * no suena nada, Chromium congela la página al poco más de un minuto: con la música en pausa, el «play»
+     * de los auriculares, la notificación o la pantalla de bloqueo llega al plugin pero el JS no lo atiende
+     * hasta abrir la app. Se mantiene la página como visible: no dibuja nada (no hay ventana), pero sigue
+     * respondiendo. Sin reproducción el servicio en primer plano no está activo y Android congela el
+     * proceso entero igualmente, así que no gasta batería de más.
+     */
+    @Override
+    public void onStop() {
+        super.onStop();
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null) webView.post(() -> webView.dispatchWindowVisibilityChanged(View.VISIBLE));
     }
 }
