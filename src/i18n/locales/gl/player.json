@@ -166,5 +166,40 @@
     "retry": "Tentar de novo",
     "learnMore": "Saber máis",
     "externalNote": "Ábrese noutra web; a app non lle envía nada."
+  },
+  "quality": {
+    "title": "Calidade do audio",
+    "open": "Calidade do audio: {{label}}. Ver detalles",
+    "source": "Orixe",
+    "sources": {
+      "youtube": "YouTube, a través do teu servidor",
+      "cache": "Caché do teu servidor",
+      "local": "Descargas do teu servidor",
+      "offline": "Gardada neste dispositivo"
+    },
+    "container": "Formato",
+    "codec": "Códec",
+    "bitrate": "Taxa de bits",
+    "sampleRate": "Frecuencia de mostraxe",
+    "bitDepth": "Profundidade",
+    "channels": "Canles",
+    "size": "Tamaño",
+    "youtubeFormat": "Formato de YouTube",
+    "kbps": "{{value}} kbps",
+    "khz": "{{value}} kHz",
+    "bits": "{{value}} bits",
+    "mono": "Mono",
+    "stereo": "Estéreo",
+    "channelsN_one": "{{count}} canle",
+    "channelsN_other": "{{count}} canles",
+    "inApp": "Na app",
+    "normalize": "Normalización do volume",
+    "eq": "Ecualizador",
+    "speed": "Velocidade",
+    "on": "Activado",
+    "off": "Desactivado",
+    "castNote": "Estase enviando a outro dispositivo: o audio reprodúceo el, sen o procesado da app.",
+    "note": "É o audio orixinal de YouTube Music, sen recodificar: o servidor reenvíao ou sérveo desde a súa caché tal cal.",
+    "noteLocal": "É o ficheiro tal como está gardado no servidor."
   }
 }

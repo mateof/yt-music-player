@@ -166,5 +166,40 @@
     "retry": "Retry",
     "learnMore": "Learn more",
     "externalNote": "Opens another website; the app doesn’t send it anything."
+  },
+  "quality": {
+    "title": "Audio quality",
+    "open": "Audio quality: {{label}}. Show details",
+    "source": "Source",
+    "sources": {
+      "youtube": "YouTube, through your server",
+      "cache": "Your server’s cache",
+      "local": "Your server’s downloads",
+      "offline": "Saved on this device"
+    },
+    "container": "Format",
+    "codec": "Codec",
+    "bitrate": "Bitrate",
+    "sampleRate": "Sample rate",
+    "bitDepth": "Bit depth",
+    "channels": "Channels",
+    "size": "Size",
+    "youtubeFormat": "YouTube format",
+    "kbps": "{{value}} kbps",
+    "khz": "{{value}} kHz",
+    "bits": "{{value}} bits",
+    "mono": "Mono",
+    "stereo": "Stereo",
+    "channelsN_one": "{{count}} channel",
+    "channelsN_other": "{{count}} channels",
+    "inApp": "In the app",
+    "normalize": "Volume normalization",
+    "eq": "Equalizer",
+    "speed": "Speed",
+    "on": "On",
+    "off": "Off",
+    "castNote": "Casting to another device: it plays the audio itself, without the app’s processing.",
+    "note": "This is YouTube Music’s original audio, not re-encoded: the server relays it or serves it from its cache as is.",
+    "noteLocal": "This is the file exactly as stored on the server."
   }
 }

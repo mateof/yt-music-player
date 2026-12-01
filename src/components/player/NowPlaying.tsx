@@ -18,6 +18,7 @@ import { useCurrentVideo, useVideoPreference } from '../../features/video/useCur
 import { QueuePanel } from './QueuePanel'
 import { RelatedPanel } from './RelatedPanel'
 import { CreditsPanel, useCreditsSummary } from './CreditsPanel'
+import { QualityBadge } from './QualityBadge'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
@@ -163,6 +164,7 @@ export function NowPlaying() {
                     <LikeButton className="icon-btn" />
                   </div>
                   <div className="mt-4"><ProgressBar /></div>
+                  <QualityBadge cur={cur} />
                   <div className="mt-3"><TransportControls size="lg" /></div>
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <VolumeControl className="max-sm:hidden" />

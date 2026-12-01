@@ -609,6 +609,30 @@ export function getLocalStreamUrl(playlistName: string, filename: string): strin
   return buildBackendUrl(`/api/local/stream/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)
 }
 
+/** Servidor 1.4.13: formato y calidad del audio tal como se sirve. */
+export interface AudioQuality {
+  /** cache: caché del servidor · youtube: reenviado desde YouTube · local: descargas del servidor */
+  source: 'cache' | 'youtube' | 'local'
+  container: string | null
+  codec: string | null
+  bitrateKbps: number | null
+  sampleRate: number | null
+  channels: number | null
+  /** Solo en formatos sin pérdida (FLAC, ALAC, PCM) */
+  bitsPerSample: number | null
+  sizeBytes: number | null
+  /** Formato de YouTube (itag), si se conoce */
+  formatId?: string | null
+}
+
+export async function getStreamQuality(videoId: string): Promise<AudioQuality> {
+  return (await api.get<AudioQuality>(`/api/stream/${encodeURIComponent(videoId)}/quality`)).data
+}
+
+export async function getLocalQuality(playlistName: string, filename: string): Promise<AudioQuality> {
+  return (await api.get<AudioQuality>(`/api/local/quality/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)).data
+}
+
 export function getLocalDownloadUrl(playlistName: string, filename: string): string {
   return buildBackendUrl(`/api/local/download/${encodeURIComponent(playlistName)}/${encodeURIComponent(filename)}`)
 }
