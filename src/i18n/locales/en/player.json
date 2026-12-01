@@ -19,7 +19,8 @@
     "queue": "Queue",
     "eq": "Equaliser",
     "eqShort": "EQ",
-    "closePanel": "Close panel"
+    "closePanel": "Close panel",
+    "related": "Related"
   },
   "controls": {
     "play": "Play",
@@ -134,5 +135,17 @@
     "loading": "Loading the video…",
     "error": "Couldn't load the video. The audio keeps playing.",
     "fullscreen": "Full screen"
+  },
+  "related": {
+    "title": "Related",
+    "subtitle": "With “{{title}}”",
+    "listLabel": "Songs related to {{title}}",
+    "addAll": "Queue all",
+    "allQueued_one": "{{count}} song added to the queue",
+    "allQueued_other": "{{count}} songs added to the queue",
+    "empty": "No related songs",
+    "error": "Couldn’t load related songs",
+    "retry": "Retry",
+    "unavailable": "No related songs for this file"
   }
 }
