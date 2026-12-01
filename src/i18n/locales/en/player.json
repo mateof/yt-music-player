@@ -20,7 +20,8 @@
     "eq": "Equaliser",
     "eqShort": "EQ",
     "closePanel": "Close panel",
-    "related": "Related"
+    "related": "Related",
+    "credits": "Credits"
   },
   "controls": {
     "play": "Play",
@@ -147,5 +148,23 @@
     "error": "Couldn’t load related songs",
     "retry": "Retry",
     "unavailable": "No related songs for this file"
+  },
+  "credits": {
+    "title": "Credits",
+    "subtitle": "Of “{{title}}”",
+    "open": "Show the credits",
+    "writtenBy": "Written by {{names}}",
+    "release": "Release",
+    "roles": {
+      "performers": "Performed by",
+      "writers": "Written by",
+      "producers": "Produced by",
+      "source": "Label"
+    },
+    "empty": "YouTube Music has no credits for this song (videos usually don’t).",
+    "error": "Couldn’t load the credits",
+    "retry": "Retry",
+    "learnMore": "Learn more",
+    "externalNote": "Opens another website; the app doesn’t send it anything."
   }
 }

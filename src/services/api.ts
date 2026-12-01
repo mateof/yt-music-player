@@ -1161,6 +1161,24 @@ export async function getSongStats(ids: string[]): Promise<Record<string, SongSt
   return (await api.post<{ stats: Record<string, SongStats> }>('/api/songs/stats', { ids })).data.stats
 }
 
+/** Servidor 1.4.12: año de publicación de varias canciones (máx. 100; solo las que lo tienen). */
+export async function getSongYears(ids: string[]): Promise<Record<string, string>> {
+  return (await api.post<{ years: Record<string, string> }>('/api/songs/years', { ids })).data.years
+}
+
+export type CreditRole = 'performers' | 'writers' | 'producers' | 'source'
+
+export interface SongCredits {
+  year: string | null
+  /** `role` null: sección que la app no conoce (se muestra con su título, en inglés) */
+  sections: Array<{ role: CreditRole | null; label: string; names: string[] }>
+}
+
+/** Servidor 1.4.12: créditos de la canción (vacíos para vídeos). */
+export async function getSongCredits(videoId: string): Promise<SongCredits> {
+  return (await api.get<SongCredits>(`/api/song/${encodeURIComponent(videoId)}/credits`)).data
+}
+
 export async function getCharts(country?: string): Promise<ChartsData> {
   return (await api.get<ChartsData>('/api/charts', { params: country ? { country } : {} })).data
 }

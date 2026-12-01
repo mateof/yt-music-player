@@ -18,6 +18,7 @@ import { SubscribeButton } from '../features/channels/SubscribeButton'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { artistByNameHref } from '../features/artist/artistLinks'
+import { ExternalLinks, discogsUrl, wikipediaUrl } from '../features/info/externalLinks'
 
 // ================= Álbum =================
 
@@ -51,9 +52,39 @@ export function AlbumView() {
           </div>
         </div>
       </header>
-      {a.description && <p className="text-sm text-muted mb-6 max-w-3xl line-clamp-3">{a.description}</p>}
-      <SongList songs={a.tracks} showIndex contextLabel={t('songsOf', { title: a.title })} />
+      <AlbumAbout title={a.title} artist={a.artist} description={a.description} />
+      <SongList songs={a.tracks} showIndex showYear={false} contextLabel={t('songsOf', { title: a.title })} />
     </div>
+  )
+}
+
+/** Descripción del disco (la de YouTube Music, normalmente de Wikipedia) y enlaces para saber más. */
+function AlbumAbout({ title, artist, description }: { title: string; artist: string; description?: string | null }) {
+  const { t } = useTranslation('browse')
+  const [open, setOpen] = useState(false)
+  const text = description?.trim() ?? ''
+  const long = text.length > 280 || text.split(/\r?\n/).length > 3
+  const links = [
+    { name: 'Wikipedia', href: wikipediaUrl(`${title} ${artist}`) },
+    { name: 'Discogs', href: discogsUrl(`${artist} ${title}`) },
+  ]
+  return (
+    <section aria-label={t('aboutAlbum')} className="mb-6 max-w-3xl">
+      {text && (
+        <>
+          <p id="album-about" className={`text-sm text-muted whitespace-pre-line ${open ? '' : 'line-clamp-3'}`}>{text}</p>
+          {long && (
+            <button type="button" className="mt-1 text-xs font-semibold text-fg hover:underline" aria-expanded={open} aria-controls="album-about" onClick={() => setOpen(!open)}>
+              {open ? t('readLess') : t('readMore')}
+            </button>
+          )}
+        </>
+      )}
+      <div className={`flex flex-wrap items-center gap-2 ${text ? 'mt-3' : ''}`}>
+        <span className="text-xs text-subtle">{t('learnMoreAlbum')}</span>
+        <ExternalLinks links={links} label={t('learnMoreAlbum')} />
+      </div>
+    </section>
   )
 }
 

@@ -20,7 +20,8 @@
     "eq": "Ecualizador",
     "eqShort": "EQ",
     "closePanel": "Pechar o panel",
-    "related": "Relacionadas"
+    "related": "Relacionadas",
+    "credits": "Créditos"
   },
   "controls": {
     "play": "Reproducir",
@@ -147,5 +148,23 @@
     "error": "Non se puideron cargar as relacionadas",
     "retry": "Tentar de novo",
     "unavailable": "Sen relacionadas para este ficheiro"
+  },
+  "credits": {
+    "title": "Créditos",
+    "subtitle": "De «{{title}}»",
+    "open": "Ver os créditos",
+    "writtenBy": "Escrita por {{names}}",
+    "release": "Publicación",
+    "roles": {
+      "performers": "Intérpretes",
+      "writers": "Autores",
+      "producers": "Produción",
+      "source": "Selo discográfico"
+    },
+    "empty": "YouTube Music non ten créditos desta canción (os vídeos non adoitan telos).",
+    "error": "Non se puideron cargar os créditos",
+    "retry": "Tentar de novo",
+    "learnMore": "Saber máis",
+    "externalNote": "Ábrese noutra web; a app non lle envía nada."
   }
 }
