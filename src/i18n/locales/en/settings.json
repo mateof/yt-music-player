@@ -237,7 +237,20 @@
     "parallel": "Songs at once when downloading",
     "parallelHint": "Most of a download is waiting for YouTube, so 2-3 at once is much faster. More may get the server's IP blocked by YouTube for a while.",
     "videoHeight": "Video quality",
-    "videoHeightHint": "Maximum height of video downloads (MP4). The higher, the bigger the files."
+    "videoHeightHint": "Maximum height of video downloads (MP4). The higher, the bigger the files.",
+    "streamFormat": "Playback format",
+    "streamFormats": {
+      "m4a": "AAC (m4a) · plays everywhere",
+      "opus": "Opus · slightly better quality"
+    },
+    "streamFormatHints": {
+      "m4a": "What plays in the app: YouTube’s original audio, not re-encoded (AAC ~130 kbps). Independent of the download format.",
+      "opus": "What plays in the app: YouTube’s original audio, not re-encoded (Opus ~130-160 kbps, 48 kHz): slightly better than AAC at the same rate. Devices that can’t play Opus (older Safari, Subsonic clients) get AAC automatically."
+    },
+    "premium": "High quality audio (YouTube Music Premium)",
+    "premiumHint": "Your account has Premium: the server can request audio with it at ~{{kbps}} kbps (AAC or Opus, per the playback format). Your account is used for what any user of this server plays, and for downloads too. If it stops working, it falls back to normal audio.",
+    "premiumOther": "Another admin’s Premium account is being used; if you turn it on, yours will be used instead.",
+    "streamCacheHint": "Songs already in the cache keep their format until they expire; clear the cache (below) to notice it on all of them."
   },
   "notifications": {
     "saved": "Notifications saved",

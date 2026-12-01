@@ -318,8 +318,25 @@ export async function getStreamInfo(videoId: string): Promise<StreamInfo> {
   return response.data
 }
 
+let opusSupport: boolean | null = null
+
+/** Si este navegador reproduce Opus en WebM (Safari antiguo no). */
+export function canPlayOpus(): boolean {
+  if (opusSupport === null) {
+    try {
+      opusSupport = document.createElement('audio').canPlayType('audio/webm; codecs="opus"') !== ''
+    } catch {
+      opusSupport = true
+    }
+  }
+  return opusSupport
+}
+
+/** Servidor 1.4.14: si el servidor reproduce en Opus y aquí no se puede, se pide AAC (m4a). */
+const compatQuery = () => (canPlayOpus() ? '' : '?compat=m4a')
+
 export function getStreamUrl(videoId: string): string {
-  return buildBackendUrl(`/api/stream/${encodeURIComponent(videoId)}`)
+  return buildBackendUrl(`/api/stream/${encodeURIComponent(videoId)}${compatQuery()}`)
 }
 
 /**
@@ -626,7 +643,7 @@ export interface AudioQuality {
 }
 
 export async function getStreamQuality(videoId: string): Promise<AudioQuality> {
-  return (await api.get<AudioQuality>(`/api/stream/${encodeURIComponent(videoId)}/quality`)).data
+  return (await api.get<AudioQuality>(`/api/stream/${encodeURIComponent(videoId)}/quality${compatQuery()}`)).data
 }
 
 export async function getLocalQuality(playlistName: string, filename: string): Promise<AudioQuality> {
@@ -1014,6 +1031,28 @@ export interface ServerSettings {
   parallel_downloads?: number
   /** v1.4.9: altura máxima de las descargas en vídeo */
   download_video_height?: number
+  /** v1.4.14: formato del audio que suena (m4a/AAC u Opus, el original de YouTube) */
+  stream_format?: StreamFormat
+  /** Audio en alta calidad con la cuenta Premium de `stream_premium_user` */
+  stream_premium?: boolean
+  stream_premium_user?: string | null
+}
+
+export type StreamFormat = 'm4a' | 'opus'
+
+/** Servidor 1.4.14 (administradores): si la cuenta de YouTube Music conectada tiene Premium. */
+export interface PremiumStatus {
+  available: boolean
+  checkedAt: number
+  error: string | null
+  /** El servidor ya pide el audio con una cuenta Premium */
+  enabled: boolean
+  /** …y es la de este usuario */
+  mine: boolean
+}
+
+export async function getPremiumStatus(refresh = false): Promise<PremiumStatus> {
+  return (await api.get<PremiumStatus>('/api/settings/premium', { params: refresh ? { refresh: true } : {} })).data
 }
 
 export type DownloadFormat = 'mp3' | 'aac' | 'm4a' | 'opus'

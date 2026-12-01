@@ -237,7 +237,20 @@
     "parallel": "Canciones a la vez en las descargas",
     "parallelHint": "Casi todo el tiempo de una descarga es esperar a YouTube, así que 2-3 a la vez van mucho más rápido. Más puede hacer que YouTube bloquee la IP del servidor durante un rato.",
     "videoHeight": "Calidad de los vídeos",
-    "videoHeightHint": "Altura máxima de las descargas en vídeo (MP4). Cuanto más alta, más ocupan."
+    "videoHeightHint": "Altura máxima de las descargas en vídeo (MP4). Cuanto más alta, más ocupan.",
+    "streamFormat": "Formato de reproducción",
+    "streamFormats": {
+      "m4a": "AAC (m4a) · se reproduce en cualquier sitio",
+      "opus": "Opus · algo más de calidad"
+    },
+    "streamFormatHints": {
+      "m4a": "Lo que suena en la app: el audio original de YouTube, sin recodificar (AAC ~130 kbps). Independiente del formato de las descargas.",
+      "opus": "Lo que suena en la app: el audio original de YouTube, sin recodificar (Opus ~130-160 kbps, 48 kHz): algo mejor que AAC a la misma tasa. Los dispositivos que no reproducen Opus (Safari antiguo, clientes Subsonic) reciben AAC automáticamente."
+    },
+    "premium": "Audio en alta calidad (YouTube Music Premium)",
+    "premiumHint": "Tu cuenta tiene Premium: el servidor puede pedir el audio con ella a ~{{kbps}} kbps (AAC u Opus, según el formato de reproducción). Se usa tu cuenta para lo que suene cualquier usuario de este servidor, y también para las descargas. Si deja de funcionar, se vuelve al audio normal.",
+    "premiumOther": "Ahora se usa la cuenta Premium de otro administrador; si lo activas tú, pasará a usarse la tuya.",
+    "streamCacheHint": "Las canciones ya guardadas en la caché siguen en su formato hasta que caduquen; vacía la caché (abajo) para notarlo en todas."
   },
   "notifications": {
     "saved": "Notificaciones guardadas",
