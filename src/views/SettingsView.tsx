@@ -28,6 +28,7 @@ import { requestUpdateCheck } from '../features/update/AppUpdate'
 import { PasskeyLogin } from '../features/passkeys/PasskeyLogin'
 import { PasskeySettings } from '../features/passkeys/PasskeySettings'
 import { FeedSettings } from '../features/feeds/FeedSettings'
+import { StreamFormatSettings } from '../features/playback/StreamFormatSettings'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { LANGUAGES, Language, setLanguage } from '../i18n'
 
@@ -428,6 +429,7 @@ function ServerSection() {
     <Card id="server" title={t('sections.server')} icon={HardDrive} description={t('server.description')}>
       {server && (
         <div className="divide-y divide-line/50">
+          {server.stream_format !== undefined && <StreamFormatSettings server={server} save={saveServer} />}
           <Switch checked={server.sponsorblock_downloads} onChange={(v) => saveServer({ sponsorblock_downloads: v })} label={t('server.sponsorBlock')} description={t('server.sponsorBlockHint')} />
           {server.download_format !== undefined && (
             <div className="py-3 space-y-3">
