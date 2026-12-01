@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ExternalLink, History, KeyRound, LogIn, Plug, Smartphone } from 'lucide-react'
+import { ExternalLink, History, Info, KeyRound, LogIn, Plug, Smartphone } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { getErrorMessage, login, restoreAuth } from '../../services/api'
 import { EXTENSION_RELEASES_URL, connectWithExtension, detectExtension } from '../../services/connectExtension'
@@ -7,6 +7,7 @@ import { useApp } from '../../context/AppContext'
 import { Dialog, Spinner } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
 import { isGoogleLoginAvailable, loginWithGoogle } from '../../native/ytLogin'
+import { PUBLIC_WEB_URL } from '../../services/party'
 
 const EXTENSION_URL = EXTENSION_RELEASES_URL
 
@@ -24,6 +25,8 @@ export function LoginDialog() {
   const [raw, setRaw] = useState('')
   const [busy, setBusy] = useState<null | 'paste' | 'ext' | 'restore' | 'google'>(null)
   const [error, setError] = useState<string | null>(null)
+  // El login de Google en la app no salió: se ofrecen las alternativas (bloqueado por Google, cancelado o error)
+  const [googleHelp, setGoogleHelp] = useState<null | 'blocked' | 'other'>(null)
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
@@ -78,10 +81,12 @@ export function LoginDialog() {
   const connectGoogle = async () => {
     setBusy('google')
     setError(null)
+    setGoogleHelp(null)
     const r = await loginWithGoogle()
     setBusy(null)
-    if (r.ok) await done(r.message)
-    else if (!r.cancelled) setError(r.message)
+    if (r.ok) return done(r.message)
+    if (r.native) setGoogleHelp(r.blocked ? 'blocked' : 'other')
+    if (!r.cancelled && !r.blocked) setError(r.message)
   }
 
   const restore = async () => {
@@ -113,6 +118,23 @@ export function LoginDialog() {
               {busy === 'google' ? <Spinner className="size-4 !text-on-accent" /> : <LogIn className="size-4" aria-hidden />} {t('login.google')}
             </button>
             <p className="text-xs text-muted mt-2">{t('login.googleHelp')}</p>
+            {googleHelp && (
+              <div role="status" className="mt-3 rounded-xl border border-line/60 bg-surface p-3 text-sm">
+                <p className="font-semibold flex items-start gap-2"><Info className="size-4 mt-0.5 shrink-0 text-accent" aria-hidden /> {t(googleHelp === 'blocked' ? 'login.googleAlt.blockedTitle' : 'login.googleAlt.otherTitle')}</p>
+                <p className="text-muted mt-1">{t('login.googleAlt.intro')}</p>
+                <ul className="mt-2 space-y-2 text-muted list-disc pl-5">
+                  <li>
+                    <Trans t={t} i18nKey="login.googleAlt.extension" components={{
+                      strong: <strong className="text-fg" />,
+                      ext: <a href={EXTENSION_URL} target="_blank" rel="noreferrer" className="text-accent underline" />,
+                      web: <a href={PUBLIC_WEB_URL} target="_blank" rel="noreferrer" className="text-accent underline" />,
+                    }} />
+                  </li>
+                  <li><Trans t={t} i18nKey="login.googleAlt.cookies" components={{ strong: <strong className="text-fg" /> }} /></li>
+                </ul>
+                <p className="text-xs text-subtle mt-2">{t('login.googleAlt.retry')}</p>
+              </div>
+            )}
           </div>
         )}
 

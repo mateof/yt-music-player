@@ -92,6 +92,15 @@
     "googleCancelled": "Inicio de sesión cancelado",
     "googleError": "No se pudo iniciar sesión con Google",
     "googleSaved": "Sesión de YouTube Music guardada en el servidor",
-    "googleRejected": "El servidor no aceptó la sesión"
+    "googleRejected": "El servidor no aceptó la sesión",
+    "googleBlocked": "Google no permite iniciar sesión desde la ventana de la app",
+    "googleAlt": {
+      "blockedTitle": "Google no ha dejado iniciar sesión desde la app",
+      "otherTitle": "¿No has podido iniciar sesión con Google?",
+      "intro": "Puedes conectar tu cuenta de otra forma; la sesión se guarda en tu servidor y esta app la usará igual:",
+      "extension": "<strong>Firefox para Android + extensión:</strong> instala Firefox y la extensión <ext>YT Music Player Connect</ext>, abre <web>la versión web</web> con este mismo servidor, inicia sesión en music.youtube.com y pulsa «Conectar con la extensión».",
+      "cookies": "<strong>Copiar las cookies:</strong> con Cookie-Editor en Firefox (u otra app que extraiga cookies) exporta las de music.youtube.com y pégalas abajo, o compártelas con esta app (Compartir → YT Music Player).",
+      "retry": "También puedes volver a intentarlo más tarde: a veces Google lo permite tras actualizar Android System WebView."
+    }
   }
 }

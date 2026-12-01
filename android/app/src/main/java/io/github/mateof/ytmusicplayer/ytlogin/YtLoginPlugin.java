@@ -58,7 +58,8 @@ public class YtLoginPlugin extends Plugin {
             }
         }
         String error = data != null ? data.getStringExtra(YtLoginActivity.RESULT_ERROR) : null;
-        if (error != null) call.reject(error, "ERROR");
+        if (YtLoginActivity.ERROR_BLOCKED.equals(error)) call.reject("Google no permite iniciar sesión desde aquí", YtLoginActivity.ERROR_BLOCKED);
+        else if (error != null) call.reject(error, "ERROR");
         else call.reject("Inicio de sesión cancelado", "CANCELLED");
     }
 }
