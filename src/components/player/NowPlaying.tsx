@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal, Video } from 'lucide-react'
+import { AudioLines, AudioWaveform, ChevronDown, Disc3, ListMusic, Mic2, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -16,6 +16,7 @@ import { LyricsPanel } from './LyricsPanel'
 import { VideoView } from '../../features/video/VideoView'
 import { useCurrentVideo, useVideoPreference } from '../../features/video/useCurrentVideo'
 import { QueuePanel } from './QueuePanel'
+import { RelatedPanel } from './RelatedPanel'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
@@ -27,7 +28,17 @@ import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 import { useSwipe } from '../../ui/useSwipe'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 
-type Tab = 'lyrics' | 'queue'
+type Tab = 'lyrics' | 'queue' | 'related'
+
+/** Pestañas disponibles para lo que suena, en orden (deslizar a la izquierda = la siguiente). */
+function tabsFor(cur: QueueItem): Tab[] {
+  return [...(cur.kind === 'remote' ? ['lyrics' as Tab] : []), 'queue', ...(relatedId(cur) ? ['related' as Tab] : [])]
+}
+
+/** Canción de YouTube con la que buscar relacionadas (los archivos del servidor, si la conocen). */
+function relatedId(cur: QueueItem): string | null {
+  return cur.kind === 'remote' ? cur.song.videoId : cur.track.videoId || null
+}
 
 /**
  * Vista "Ahora suena" a pantalla completa (<dialog> modal: foco atrapado y Esc nativos).
@@ -52,10 +63,10 @@ export function NowPlaying() {
     if (!open && d.open) d.close()
   }, [open])
 
-  const curKind = p.current?.kind
+  const curTabs = p.current ? tabsFor(p.current).join() : ''
   useLayoutEffect(() => {
-    if (open && curKind !== 'remote' && tab === 'lyrics') setTab('queue')
-  }, [open, curKind, tab])
+    if (open && curTabs && !curTabs.split(',').includes(tab)) setTab('queue')
+  }, [open, curTabs, tab])
 
   useLayoutEffect(() => {
     if (!open) setMobileTab(null)
@@ -211,11 +222,11 @@ export function NowPlaying() {
               {/* Panel lateral (sin backdrop-filter: el fondo ya está desenfocado y se mueve) */}
               {wide && <div className="flex flex-col min-h-0 h-full max-h-[78dvh] np-panel rounded-3xl border border-line/50 p-5">
                 <div className="flex items-center justify-between gap-2">
-                  <Tabs tab={tab} setTab={setTab} hasLyrics={cur.kind === 'remote'} />
+                  <Tabs tab={tab} setTab={setTab} cur={cur} />
                   <EqualizerButton />
                 </div>
                 <div className="flex-1 min-h-0 mt-4">
-                  <PanelContent tab={tab} cur={cur} />
+                  <PanelContent tab={tab} setTab={setTab} cur={cur} />
                 </div>
               </div>}
             </div>
@@ -229,9 +240,23 @@ export function NowPlaying() {
   )
 }
 
-function PanelContent({ tab, cur }: { tab: Tab; cur: QueueItem }) {
-  if (tab === 'lyrics' && cur.kind === 'remote') return <LyricsPanel videoId={cur.song.videoId} large />
-  return <QueuePanel />
+/** Contenido de la pestaña; deslizar a izquierda o derecha pasa a la pestaña de al lado. */
+function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: QueueItem }) {
+  const tabs = tabsFor(cur)
+  const i = tabs.indexOf(tab)
+  const swipe = useSwipe<HTMLDivElement>({
+    onSwipeLeft: i >= 0 && i < tabs.length - 1 ? () => setTab(tabs[i + 1]) : undefined,
+    onSwipeRight: i > 0 ? () => setTab(tabs[i - 1]) : undefined,
+    feedback: 'x',
+  })
+  const rid = relatedId(cur)
+  return (
+    <div ref={swipe} className="h-full min-h-0">
+      {tab === 'lyrics' && cur.kind === 'remote' ? <LyricsPanel videoId={cur.song.videoId} large />
+        : tab === 'related' && rid ? <RelatedPanel videoId={rid} title={Q.itemTitle(cur)} />
+        : <QueuePanel />}
+    </div>
+  )
 }
 
 function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobileTab: Tab | null; setMobileTab: (t: Tab | null) => void }) {
@@ -248,10 +273,10 @@ function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobile
       {mobileTab && (
         <div ref={swipeSheet} className="np-sheet fixed inset-x-0 bottom-0 z-20 h-[72dvh] rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
           <div className="flex items-center justify-between mb-2">
-            <Tabs tab={mobileTab} setTab={setMobileTab} hasLyrics={cur.kind === 'remote'} />
+            <Tabs tab={mobileTab} setTab={setMobileTab} cur={cur} />
             <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>
           </div>
-          <div className="flex-1 min-h-0"><PanelContent tab={mobileTab} cur={cur} /></div>
+          <div className="flex-1 min-h-0"><PanelContent tab={mobileTab} setTab={setMobileTab} cur={cur} /></div>
         </div>
       )}
     </div>
@@ -274,12 +299,14 @@ function EqualizerButton({ short = false }: { short?: boolean }) {
   )
 }
 
-function Tabs({ tab, setTab, hasLyrics }: { tab: Tab; setTab: (t: Tab) => void; hasLyrics: boolean }) {
+function Tabs({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: QueueItem }) {
   const { t } = useTranslation('player')
-  const items: Array<{ id: Tab; label: string; icon: typeof Mic2 }> = [
-    ...(hasLyrics ? [{ id: 'lyrics' as Tab, label: t('tabs.lyrics'), icon: Mic2 }] : []),
-    { id: 'queue', label: t('tabs.queue'), icon: ListMusic },
-  ]
+  const meta: Record<Tab, { label: string; icon: typeof Mic2 }> = {
+    lyrics: { label: t('tabs.lyrics'), icon: Mic2 },
+    queue: { label: t('tabs.queue'), icon: ListMusic },
+    related: { label: t('tabs.related'), icon: Sparkles },
+  }
+  const items = tabsFor(cur).map((id) => ({ id, ...meta[id] }))
   return (
     <div role="tablist" aria-label={t('tabs.label')} className="flex gap-1.5 overflow-x-auto min-w-0 no-scrollbar">
       {items.map((it) => (

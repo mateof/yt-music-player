@@ -19,7 +19,8 @@
     "queue": "Cola",
     "eq": "Ecualizador",
     "eqShort": "EQ",
-    "closePanel": "Pechar o panel"
+    "closePanel": "Pechar o panel",
+    "related": "Relacionadas"
   },
   "controls": {
     "play": "Reproducir",
@@ -134,5 +135,17 @@
     "loading": "Cargando o vídeo…",
     "error": "Non se puido cargar o vídeo. O audio segue soando.",
     "fullscreen": "Pantalla completa"
+  },
+  "related": {
+    "title": "Relacionadas",
+    "subtitle": "Con «{{title}}»",
+    "listLabel": "Cancións relacionadas con {{title}}",
+    "addAll": "Todas á cola",
+    "allQueued_one": "{{count}} canción engadida á cola",
+    "allQueued_other": "{{count}} cancións engadidas á cola",
+    "empty": "Non hai cancións relacionadas",
+    "error": "Non se puideron cargar as relacionadas",
+    "retry": "Tentar de novo",
+    "unavailable": "Sen relacionadas para este ficheiro"
   }
 }
