@@ -19,6 +19,7 @@ import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { artistTargets } from '../features/artist/artistLinks'
 import { GoToAlbumItem, canHaveAlbum, knownAlbum } from '../features/album/songAlbum'
 import { toast } from '../ui/toast'
+import { useRating } from '../features/likes/likedSongs'
 import { ListenLaterMenuItem } from '../features/playback/ListenLaterButton'
 import { formatDate, formatDuration, formatNumber, timeAgo } from '../i18n/format'
 
@@ -65,7 +66,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
   const app = useApp()
   const go = useTransitionNavigate()
   const offline = useOffline(song.videoId)
-  const rating = player.ratings[song.videoId] ?? song.likeStatus ?? 'INDIFFERENT'
+  const rating = useRating(song)
 
   const like = async (r: LikeStatus) => {
     if (!app.isAuthenticated) return app.requestLogin()

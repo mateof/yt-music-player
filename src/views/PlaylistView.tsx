@@ -15,6 +15,7 @@ import { toast } from '../ui/toast'
 import { RemoveFromListItem, SongDuration, SongRow, totalDuration } from '../components/music'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { RelatedSongs } from '../components/RelatedSongs'
+import { replaceLiked } from '../features/likes/likedSongs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
 
@@ -55,11 +56,13 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
         const first = await getLikedSongs(100)
         if (seq !== loadSeq.current) return
         setData({ playlistId: LIKED_ID, title: first.title, description: '', trackCount: first.trackCount, thumbnail: first.tracks[0]?.thumbnail ?? null, tracks: first.tracks })
+        if (first.trackCount <= first.tracks.length) replaceLiked(first.tracks.map((s) => s.videoId))
         if (first.trackCount > first.tracks.length) {
           setLoadingAll(true)
           const all = await getLikedSongs(5000)
           if (seq !== loadSeq.current) return
           setData((d) => d && { ...d, trackCount: all.trackCount, tracks: all.tracks })
+          replaceLiked(all.tracks.map((s) => s.videoId))
           setLoadingAll(false)
         }
       } else {
