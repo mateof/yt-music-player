@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react'
 import {
   LikeStatus, LocalTrack, Segment, Song,
-  getLocalStreamUrl, getLoudness, getRadio, getSegments, getServerState, getStreamUrl,
+  getLocalCoverUrl, getLocalStreamUrl, getLoudness, getRadio, getSegments, getServerState, getStreamUrl,
   postHistory, postScrobble, prefetchSong, putServerState,
 } from '../services/api'
 import * as Q from './queue'
@@ -224,6 +224,20 @@ interface TrackSession {
   segments: Segment[]
   /** Ya se ha vuelto a pedir la siguiente cerca del final */
   nextRechecked?: boolean
+}
+
+/**
+ * Carátula para la notificación y la pantalla de bloqueo: la de la canción; en las descargas, la
+ * incrustada en el archivo o, si no tiene, la del vídeo de YouTube del que se bajó.
+ */
+function mediaArtwork(item: QueueItem): MediaImage[] {
+  if (item.kind === 'remote') {
+    const thumb = item.song.thumbnail
+    return thumb ? [{ src: thumb.replace(/=w\d+-h\d+/, '=w512-h512'), sizes: '512x512', type: 'image/jpeg' }] : []
+  }
+  if (item.track.hasCover) return [{ src: getLocalCoverUrl(item.playlist, item.track.filename) }]
+  const id = item.track.videoId
+  return id && /^[\w-]{11}$/.test(id) ? [{ src: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, sizes: '480x360', type: 'image/jpeg' }] : []
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {
@@ -924,13 +938,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       ms.metadata = null
       return
     }
-    const thumb = current.kind === 'remote' ? current.song.thumbnail : null
-    const big = thumb ? thumb.replace(/=w\d+-h\d+/, '=w512-h512') : null
     ms.metadata = new MediaMetadata({
       title: Q.itemTitle(current),
       artist: current.kind === 'local' ? current.track.artist || current.playlist : Q.itemSubtitle(current),
       album: current.kind === 'remote' ? current.song.album?.name ?? '' : current.track.album ?? current.playlist,
-      artwork: big ? [{ src: big, sizes: '512x512', type: 'image/jpeg' }] : [],
+      artwork: mediaArtwork(current),
     })
   }, [current])
 
