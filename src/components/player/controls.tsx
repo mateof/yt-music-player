@@ -8,6 +8,7 @@ import { getErrorMessage, rateSong, formatTime } from '../../services/api'
 import { useApp } from '../../context/AppContext'
 import { Menu, MenuItem, MenuSeparator, Slider, Spinner } from '../../ui/primitives'
 import { toast } from '../../ui/toast'
+import { useRating } from '../../features/likes/likedSongs'
 
 export function PlayPauseButton({ size = 'md' }: { size?: 'md' | 'lg' }) {
   const { t } = useTranslation('player')
@@ -144,8 +145,8 @@ export function LikeButton({ className = 'icon-btn icon-btn-sm' }: { className?:
   const p = usePlayer()
   const app = useApp()
   const song = p.currentSong
+  const rating = useRating(song)
   if (!song) return null
-  const rating = p.ratings[song.videoId] ?? song.likeStatus ?? 'INDIFFERENT'
   const liked = rating === 'LIKE'
   const toggle = async () => {
     if (!app.isAuthenticated) return app.requestLogin()

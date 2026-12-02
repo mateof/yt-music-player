@@ -19,6 +19,7 @@ import { onAudioOutputDisconnected } from '../native/audioRoute'
 import { isNativeApp } from '../native/platform'
 import { knownPlayableUrl, playableUrl } from '../features/offline/nativeOffline'
 import { getVideoActivity, reasonText } from '../features/activity/activity'
+import { noteRating } from '../features/likes/likedSongs'
 
 const STATE_KEY = 'yt-music-player-state'
 const PERSIST_TIME_EVERY_MS = 5000
@@ -855,6 +856,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const setRating = useCallback((videoId: string, rating: LikeStatus) => {
     setRatings((r) => ({ ...r, [videoId]: rating }))
+    noteRating(videoId, rating)
   }, [])
 
   const promptCast = useCallback(async () => {
