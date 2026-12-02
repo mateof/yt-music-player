@@ -16,6 +16,7 @@ import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { CardGrid, EqBars, MediaCard, SongList } from '../components/music'
 import { artistByNameHref, splitArtistNames } from '../features/artist/artistLinks'
+import { GoToAlbumItem } from '../features/album/songAlbum'
 import { LocalFeedActions } from '../features/feeds/LocalFeedActions'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
@@ -168,6 +169,7 @@ export function LocalPlaylistView() {
                       {splitArtistNames(track.artist).map((name, _k, all) => (
                         <MenuItem key={name} icon={<User />} onClick={() => { close(); go(artistByNameHref(name)) }}>{all.length > 1 ? tm('menu.goToArtistNamed', { name }) : tm('menu.goToArtist')}</MenuItem>
                       ))}
+                      <GoToAlbumItem videoId={track.videoId} known={null} albumName={track.album} artist={splitArtistNames(track.artist)[0]} close={close} />
                       <MenuSeparator />
                       <MenuItem icon={<Trash2 />} danger onClick={() => { close(); setConfirmDelete({ kind: 'file', track }) }}>{t('deleteFromServer')}</MenuItem>
                     </>

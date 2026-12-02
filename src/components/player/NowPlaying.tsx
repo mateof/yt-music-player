@@ -28,6 +28,7 @@ import { SpeedMenu } from '../../features/playback/SpeedMenu'
 import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
 import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 import { useSwipe } from '../../ui/useSwipe'
+import { albumHref, useCurrentAlbum } from '../../features/album/songAlbum'
 import { useMediaQuery } from '../../ui/useMediaQuery'
 
 type Tab = 'lyrics' | 'queue' | 'related' | 'credits'
@@ -97,6 +98,8 @@ export function NowPlaying() {
   const swipeCover = useSwipe<HTMLDivElement>({ onSwipeLeft: () => p.next(), onSwipeRight: () => p.previous(), feedback: 'x', enabled: open })
   const cur = p.current
   const cover = hiResThumb(currentCover(p), 720)
+  // Álbum (para el enlace de la cabecera): si la canción no lo trae se pregunta al abrir
+  const { album } = useCurrentAlbum(cur, open)
   // Vídeo (servidor 1.4.9): solo si el elemento lo tiene; la preferencia se recuerda
   const video = useCurrentVideo(open)
   const [videoOn, setVideoOn] = useVideoPreference()
@@ -134,7 +137,9 @@ export function NowPlaying() {
                 <ChevronDown className="size-6" aria-hidden />
               </button>
               <p className="flex-1 text-center text-xs font-semibold uppercase tracking-[0.14em] text-muted truncate">
-                {cur.kind === 'remote' ? (cur.song.album?.name ? t('nowPlaying.fromAlbum', { album: cur.song.album.name }) : t('nowPlaying.title')) : t('nowPlaying.fromDownloads', { playlist: cur.playlist })}
+                {cur.kind === 'local' ? t('nowPlaying.fromDownloads', { playlist: cur.playlist })
+                  : album?.id && album.name ? <TLink to={albumHref(album.id)} className="hover:underline hover:text-fg" title={t('nowPlaying.goToAlbum')}>{t('nowPlaying.fromAlbum', { album: album.name })}</TLink>
+                  : cur.song.album?.name ? t('nowPlaying.fromAlbum', { album: cur.song.album.name }) : t('nowPlaying.title')}
               </p>
               {cur.kind === 'remote' ? <SongActionsMenu song={cur.song} triggerClassName="icon-btn" /> : <span className="size-10" />}
             </div>
@@ -276,7 +281,7 @@ function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void
             videoId={rid}
             title={Q.itemTitle(cur)}
             artist={cur.kind === 'remote' ? cur.song.artist : cur.track.artist || ''}
-            album={cur.kind === 'remote' ? cur.song.album : null}
+            album={cur.kind === 'remote' ? cur.song.album : cur.track.album ? { name: cur.track.album } : null}
           />
         )
         : <QueuePanel />}

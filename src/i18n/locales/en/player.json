@@ -11,7 +11,8 @@
     "title": "Now playing",
     "close": "Close Now playing",
     "fromAlbum": "From the album {{album}}",
-    "fromDownloads": "Downloads · {{playlist}}"
+    "fromDownloads": "Downloads · {{playlist}}",
+    "goToAlbum": "Go to album"
   },
   "tabs": {
     "label": "Panels",

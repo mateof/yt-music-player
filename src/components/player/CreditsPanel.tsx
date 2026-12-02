@@ -6,6 +6,7 @@ import { EmptyState, SkeletonRows } from '../../ui/primitives'
 import { TLink } from '../../ui/navigation'
 import { artistByNameHref } from '../../features/artist/artistLinks'
 import { ExternalLinks, geniusUrl, wikipediaUrl } from '../../features/info/externalLinks'
+import { albumHref, albumSearchHref, useSongAlbum } from '../../features/album/songAlbum'
 
 // Por canción, mientras dure la sesión (el servidor ya los guarda; así no se repite la petición)
 const cache = new Map<string, SongCredits>()
@@ -89,6 +90,9 @@ export function CreditsPanel({ videoId, title, artist, album }: {
 }) {
   const { t } = useTranslation('player')
   const { data, failed, retry } = useSongCredits(videoId)
+  // Si la canción llega sin álbum (charts, radios, vídeos, descargas) lo averigua el servidor
+  const resolved = useSongAlbum(videoId, album?.id ? { name: album.name, id: album.id } : null).album
+  album = resolved ? { name: resolved.name || album?.name || '', id: resolved.id } : album
   // Los vídeos (videoclips) no tienen créditos: el año, del álbum si se conoce
   const albumYear = useAlbumYear(data && !data.year ? album?.id : null)
   const year = data?.year || albumYear
@@ -119,9 +123,9 @@ export function CreditsPanel({ videoId, title, artist, album }: {
               <dd className="mt-1 text-fg">
                 {year}
                 {year && album?.name && ' · '}
-                {album?.name && (album.id
-                  ? <TLink to={`/album/${encodeURIComponent(album.id)}`} className="hover:underline">{album.name}</TLink>
-                  : album.name)}
+                {album?.name && (
+                  <TLink to={album.id ? albumHref(album.id) : albumSearchHref(album.name, artist)} className="hover:underline">{album.name}</TLink>
+                )}
               </dd>
             </div>
           )}
