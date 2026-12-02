@@ -1242,6 +1242,11 @@ export async function getSongCredits(videoId: string): Promise<SongCredits> {
   return (await api.get<SongCredits>(`/api/song/${encodeURIComponent(videoId)}/credits`)).data
 }
 
+/** Servidor 1.4.15: álbum de una canción que llegó sin él (charts, radios, vídeos…); null si no tiene. */
+export async function getSongAlbum(videoId: string): Promise<AlbumRef | null> {
+  return (await api.get<{ album: AlbumRef | null }>(`/api/song/${encodeURIComponent(videoId)}/album`)).data.album
+}
+
 export async function getCharts(country?: string): Promise<ChartsData> {
   return (await api.get<ChartsData>('/api/charts', { params: country ? { country } : {} })).data
 }

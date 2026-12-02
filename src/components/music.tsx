@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import {
-  ChevronDown, Clock, CloudOff, Disc3, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
+  ChevronDown, Clock, CloudOff, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
 } from 'lucide-react'
 import {
   LikeStatus, Song, getDownloadUrl, getErrorMessage, isOfflineSupported, isSongOffline, rateSong,
@@ -17,6 +17,7 @@ import { useApp } from '../context/AppContext'
 import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { artistTargets } from '../features/artist/artistLinks'
+import { GoToAlbumItem, canHaveAlbum, knownAlbum } from '../features/album/songAlbum'
 import { toast } from '../ui/toast'
 import { ListenLaterMenuItem } from '../features/playback/ListenLaterButton'
 import { formatDate, formatDuration, formatNumber, timeAgo } from '../i18n/format'
@@ -107,7 +108,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
           {artists.map((a) => (
             <MenuItem key={a.to} icon={<User />} onClick={() => { close(); go(a.to) }}>{artists.length > 1 ? t('menu.goToArtistNamed', { name: a.name }) : t('menu.goToArtist')}</MenuItem>
           ))}
-          {song.albumId && <MenuItem icon={<Disc3 />} onClick={() => { close(); go(`/album/${encodeURIComponent(song.albumId!)}`) }}>{t('menu.goToAlbum')}</MenuItem>}
+          {canHaveAlbum(song) && <GoToAlbumItem videoId={isYouTubeId(song.videoId) ? song.videoId : null} known={knownAlbum(song)} albumName={song.album?.name} artist={song.artist} close={close} />}
           <MenuSeparator />
           <MenuItem icon={<Download />} onClick={() => { close(); triggerDownload(getDownloadUrl(song.videoId)); toast(t('toast.mp3')) }}>{t('menu.downloadMp3')}</MenuItem>
           {(song.type === 'video' || song.type === 'episode') && (

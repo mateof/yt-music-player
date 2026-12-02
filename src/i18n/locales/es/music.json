@@ -24,7 +24,8 @@
     "markUnplayed": "Marcar como no escuchado",
     "forgetPosition": "Empezar desde el principio",
     "downloadVideo": "Descargar vídeo (MP4)",
-    "goToArtistNamed": "Ir a {{name}}"
+    "goToArtistNamed": "Ir a {{name}}",
+    "findAlbum": "Buscar el álbum"
   },
   "toast": {
     "liked": "Añadida a \"Me gusta\"",

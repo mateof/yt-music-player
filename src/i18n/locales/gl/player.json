@@ -11,7 +11,8 @@
     "title": "Soando agora",
     "close": "Pechar Soando agora",
     "fromAlbum": "Do álbum {{album}}",
-    "fromDownloads": "Descargas · {{playlist}}"
+    "fromDownloads": "Descargas · {{playlist}}",
+    "goToAlbum": "Ir ao álbum"
   },
   "tabs": {
     "label": "Paneis",

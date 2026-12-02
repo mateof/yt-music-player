@@ -11,6 +11,7 @@ import { withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, PlayPauseButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { ArtistLinks } from '../music'
 import { ArtistNameLinks } from '../../features/artist/artistLinks'
+import { albumHref, useCurrentAlbum } from '../../features/album/songAlbum'
 import { useConnect } from '../../features/connect/ConnectProvider'
 import { RemoteBar } from '../../features/connect/RemoteBar'
 import { DevicePicker } from '../../features/connect/DevicePicker'
@@ -71,6 +72,8 @@ export function PlayerBar() {
     feedback: 'x',
     enabled: !!cur && !connect.remote && mode === 'bar',
   })
+  // Álbum junto a los artistas (escritorio); en las canciones que llegan sin él lo averigua el servidor
+  const { album } = useCurrentAlbum(connect.remote ? null : cur ?? null)
   // Connect: controlando otro dispositivo → la barra muestra y controla su estado
   if (connect.remote) return <RemoteBar />
   if (!cur || closedUid === cur.uid) return null
@@ -116,6 +119,7 @@ export function PlayerBar() {
               <button type="button" onClick={open} className="block max-w-full truncate text-sm font-semibold hover:underline text-left">{title}</button>
               <p className="truncate text-xs text-muted">
                 {p.playback.isLoading && !p.playback.duration ? t('preparing') : cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : cur.track.artist ? <ArtistNameLinks text={cur.track.artist} /> : <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{cur.playlist}</TLink>}
+                {!(p.playback.isLoading && !p.playback.duration) && album?.id && album.name && <>{' · '}<TLink to={albumHref(album.id)} className="hover:underline hover:text-fg">{album.name}</TLink></>}
               </p>
               {p.playback.error && <p className="text-xs text-danger truncate" role="alert">{p.playback.error}</p>}
             </div>

@@ -11,7 +11,8 @@
     "title": "Ahora suena",
     "close": "Cerrar Ahora suena",
     "fromAlbum": "Del álbum {{album}}",
-    "fromDownloads": "Descargas · {{playlist}}"
+    "fromDownloads": "Descargas · {{playlist}}",
+    "goToAlbum": "Ir al álbum"
   },
   "tabs": {
     "label": "Paneles",
