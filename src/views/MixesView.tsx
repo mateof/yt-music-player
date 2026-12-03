@@ -42,6 +42,8 @@ export function MixesView() {
     )
   }
 
+  // grid-cols-1 (minmax(0, 1fr)) y min-w-0 en cada mix: si no, los títulos largos de la lista
+  // desplegada ensanchan la columna más que la pantalla en el móvil
   return (
     <div>
       <PageTitle subtitle={t('subtitle')} actions={enabled ? actions : undefined}>{t('title')}</PageTitle>
@@ -52,13 +54,13 @@ export function MixesView() {
       ) : mixes.data.length === 0 ? (
         <EmptyState icon={<Shuffle />} title={t('empty.title')}>{t('empty.body')}</EmptyState>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {mixes.data.map((m) => {
             const txt = mixText(m, t)
             const expanded = open === m.id
             const panelId = `mix-tracks-${m.id}`
             return (
-              <section key={m.id} id={`mix-${m.id}`} aria-labelledby={`mix-h-${m.id}`} className={`card p-4 sm:p-5 scroll-mt-24 ${expanded ? 'lg:col-span-2' : ''}`}>
+              <section key={m.id} id={`mix-${m.id}`} aria-labelledby={`mix-h-${m.id}`} className={`card min-w-0 p-4 sm:p-5 scroll-mt-24 ${expanded ? 'lg:col-span-2' : ''}`}>
                 <div className="flex gap-4 items-center">
                   <MixCollage mix={m} className="!w-28 sm:!w-36 shrink-0 shadow-soft" />
                   <div className="min-w-0 flex-1">
