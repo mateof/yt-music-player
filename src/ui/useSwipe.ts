@@ -77,9 +77,14 @@ export function useSwipe<T extends HTMLElement = HTMLElement>(opts: SwipeOptions
     }
 
     // ¿Hay un elemento con gestos más interior que se queda con este eje?
+    // Se miran todos los que hay entre el dedo y este, no solo el más cercano: la hoja de la cola
+    // (vertical) contiene el panel de pestañas (horizontal) y bajarla cerraba también el reproductor.
     const claimedInside = (target: Element, a: 'x' | 'y') => {
-      const inner = target.closest<HTMLElement>('[data-swipe-root]')
-      return !!inner && inner !== el && el.contains(inner) && (a === 'x' ? 'swipeX' : 'swipeY') in inner.dataset
+      const key = a === 'x' ? 'swipeX' : 'swipeY'
+      for (let inner = target.closest<HTMLElement>('[data-swipe-root]'); inner && inner !== el; inner = inner.parentElement?.closest<HTMLElement>('[data-swipe-root]') ?? null) {
+        if (el.contains(inner) && key in inner.dataset) return true
+      }
+      return false
     }
 
     const onStart = (e: TouchEvent) => {
