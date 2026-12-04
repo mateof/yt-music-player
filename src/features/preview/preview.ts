@@ -54,6 +54,12 @@ export function togglePreview(meta: PreviewMeta, src: string): void {
   })
 }
 
+/** Empieza la muestra de `meta` (si ya suena, la deja seguir). */
+export function startPreview(meta: PreviewMeta, src: string): void {
+  if (state?.videoId === meta.videoId && state.status !== 'error') return
+  togglePreview(meta, src)
+}
+
 export function stopPreview(): void {
   if (audio) {
     audio.pause()

@@ -9,7 +9,8 @@ import {
   removeSongOffline, saveSongOffline, triggerDownload, formatTime,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
-import { togglePreview } from '../features/preview/preview'
+import { startPreview, stopPreview, togglePreview } from '../features/preview/preview'
+import { useHold } from '../ui/useHold'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
@@ -60,6 +61,19 @@ function useOffline(videoId: string): boolean {
 }
 
 /** Menú de acciones de una canción (compartido por filas, tarjetas y reproductor). */
+/** Canciones con muestra: de YouTube y no episodios (son largos). */
+export function canPreview(song: Song): boolean {
+  return isYouTubeId(song.videoId) && song.type !== 'episode'
+}
+
+/** Mantener pulsada una canción hace sonar su muestra; al soltar, se para. */
+export function useHoldPreview<T extends HTMLElement>(song: Song | undefined | null) {
+  return useHold<T>(
+    song && canPreview(song) ? () => startPreview({ videoId: song.videoId, title: song.title, artist: song.artist }, getPreviewUrl(song)) : null,
+    stopPreview,
+  )
+}
+
 export function SongActionsMenu({ song, extra, label, triggerClassName }: { song: Song; extra?: (close: () => void) => ReactNode; label?: string; triggerClassName?: string }) {
   const artists = artistTargets(song)
   const { t } = useTranslation('music')
@@ -103,7 +117,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
           <MenuItem icon={<ListEnd />} onClick={() => { player.addSongsToQueue([song]); toast(t('toast.queued')); close() }}>{t('menu.addToQueue')}</MenuItem>
           <MenuItem icon={<Radio />} onClick={() => { close(); player.startRadio(song).catch(() => toast(t('errors.radio'), 'error')) }}>{t('menu.startRadio')}</MenuItem>
           {/* Muestra corta sin cambiar de canción (solo canciones de YouTube; los episodios son largos) */}
-          {isYouTubeId(song.videoId) && song.type !== 'episode' && (
+          {canPreview(song) && (
             <MenuItem icon={<AudioLines />} onClick={() => { close(); togglePreview({ videoId: song.videoId, title: song.title, artist: song.artist }, getPreviewUrl(song)) }}>{t('menu.preview')}</MenuItem>
           )}
           <MenuSeparator />
@@ -177,9 +191,11 @@ export function SongRow({ song, index, onPlay, showAlbum = false, showIndex = fa
     if (isCurrent) player.togglePlay()
     else onPlay()
   }
+  const hold = useHoldPreview<HTMLDivElement>(song)
 
   return (
     <div
+      {...hold}
       ref={lazy.ref}
       role="listitem"
       className={`group cv-row relative flex ${expanded ? 'flex-wrap' : ''} items-center gap-3 rounded-xl px-2 py-1.5 transition-colors ${isCurrent ? 'bg-accent/10' : 'hover:bg-surface2/80'}`}
@@ -315,8 +331,9 @@ export function SongDuration({ song, className = '', prefix = '' }: { song: Pick
 
 export function MediaCard({ to, title, subtitle, image, round, onPlay, priority, badge, icon, corner, song }: MediaCardProps) {
   const { t } = useTranslation('music')
+  const hold = useHoldPreview<HTMLDivElement>(song)
   return (
-    <div className="group relative w-full min-w-0">
+    <div {...hold} className="group relative w-full min-w-0">
       <TLink to={to} className="block rounded-2xl outline-offset-4" aria-label={title}>
         <div className="relative">
           <Cover src={image} size={240} rounded={round ? 'rounded-full' : 'rounded-2xl'} priority={priority} icon={icon} className="w-full cover-hover" />
