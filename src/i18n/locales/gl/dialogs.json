@@ -18,7 +18,10 @@
     "created": "Lista \"{{title}}\" creada coa canción",
     "loadError": "Non se puideron cargar as túas listas",
     "addError": "Non se puido engadir a canción",
-    "doneUndo": "Engadida · toca para quitala",
+    "doneUndo": "Nesta playlist · toca para quitala",
+    "inPlaylists_one": "Xa está en {{count}} playlist. Toca unha marcada para quitala.",
+    "inPlaylists_other": "Xa está en {{count}} playlists. Toca unha marcada para quitala.",
+    "inNone": "Aínda non está en ningunha das túas playlists.",
     "undo": "Quitar desta playlist",
     "removed": "Quitada de \"{{title}}\"",
     "removeError": "Non se puido quitar a canción"

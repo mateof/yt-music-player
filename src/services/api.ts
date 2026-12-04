@@ -385,6 +385,12 @@ export async function logout(): Promise<AuthResponse> {
 
 // ============ Biblioteca (requiere autenticación) ============
 
+/** Ids de las playlists propias que ya contienen la canción (servidor ≥ 1.4.18). */
+export async function getPlaylistsContaining(videoId: string): Promise<string[]> {
+  const response = await api.get<{ playlistIds: string[] }>(`/api/library/playlists/containing/${encodeURIComponent(videoId)}`)
+  return response.data.playlistIds ?? []
+}
+
 export async function getLibraryPlaylists(): Promise<Playlist[]> {
   const response = await api.get<{ playlists: Playlist[] }>('/api/library/playlists')
   return response.data.playlists

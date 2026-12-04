@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import {
-  MediaKind, Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, removeSongFromPlaylist, runSchedule,
+  MediaKind, Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, getPlaylistsContaining, removeSongFromPlaylist, runSchedule,
 } from '../../services/api'
 import { useApp } from '../../context/AppContext'
 import { usePlayer } from '../../player/PlayerContext'
@@ -66,17 +66,29 @@ export function AddToPlaylistDialog() {
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
   const [added, setAdded] = useState<Set<string>>(new Set())
+  const [membershipKnown, setMembershipKnown] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [privacy, setPrivacy] = useState<Privacy>('PRIVATE')
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (!song) return
+    let alive = true
     setAdded(new Set())
+    setPlaylists(null)
     setError(null)
+    // En cuáles está ya (para poder quitarla). Si falla o el servidor es antiguo, se muestran sin marcar.
+    const containing = getPlaylistsContaining(song.videoId).catch(() => null)
     getLibraryPlaylists()
-      .then((p) => setPlaylists(p.filter((x) => x.playlistId && x.playlistId !== 'LM' && x.playlistId !== 'SE')))
-      .catch((e) => setError(getErrorMessage(e, t('addToPlaylist.loadError'))))
+      .then(async (p) => {
+        const ids = await containing
+        if (!alive) return
+        setAdded(new Set(ids ?? []))
+        setMembershipKnown(ids !== null)
+        setPlaylists(p.filter((x) => x.playlistId && x.playlistId !== 'LM' && x.playlistId !== 'SE'))
+      })
+      .catch((e) => { if (alive) setError(getErrorMessage(e, t('addToPlaylist.loadError'))) })
+    return () => { alive = false }
   }, [song, t])
 
   if (!song) return <Dialog open={false} onClose={app.closeAddToPlaylist} title="">{null}</Dialog>
@@ -136,6 +148,11 @@ export function AddToPlaylistDialog() {
       </form>
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
       {!playlists && !error && <div className="grid place-items-center py-8"><Spinner /></div>}
+      {playlists && membershipKnown && (
+        <p className="text-xs text-muted mb-2" aria-live="polite">
+          {added.size ? t('addToPlaylist.inPlaylists', { count: added.size }) : t('addToPlaylist.inNone')}
+        </p>
+      )}
       {playlists && (
         <ul className="space-y-1">
           {playlists.map((p) => {

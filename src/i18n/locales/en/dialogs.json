@@ -18,7 +18,10 @@
     "created": "Playlist \"{{title}}\" created with the song",
     "loadError": "Couldn't load your playlists",
     "addError": "Couldn't add the song",
-    "doneUndo": "Added · tap to remove",
+    "doneUndo": "In this playlist · tap to remove",
+    "inPlaylists_one": "Already in {{count}} playlist. Tap a checked one to remove it.",
+    "inPlaylists_other": "Already in {{count}} playlists. Tap a checked one to remove it.",
+    "inNone": "Not in any of your playlists yet.",
     "undo": "Remove from this playlist",
     "removed": "Removed from \"{{title}}\"",
     "removeError": "Couldn't remove the song"
