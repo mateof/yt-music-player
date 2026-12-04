@@ -17,7 +17,11 @@
     "added": "Engadida a \"{{title}}\"",
     "created": "Lista \"{{title}}\" creada coa canción",
     "loadError": "Non se puideron cargar as túas listas",
-    "addError": "Non se puido engadir a canción"
+    "addError": "Non se puido engadir a canción",
+    "doneUndo": "Engadida · toca para quitala",
+    "undo": "Quitar desta playlist",
+    "removed": "Quitada de \"{{title}}\"",
+    "removeError": "Non se puido quitar a canción"
   },
   "saveQueue": {
     "title": "Gardar a cola como lista",

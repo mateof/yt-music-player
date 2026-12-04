@@ -17,7 +17,11 @@
     "added": "Added to \"{{title}}\"",
     "created": "Playlist \"{{title}}\" created with the song",
     "loadError": "Couldn't load your playlists",
-    "addError": "Couldn't add the song"
+    "addError": "Couldn't add the song",
+    "doneUndo": "Added · tap to remove",
+    "undo": "Remove from this playlist",
+    "removed": "Removed from \"{{title}}\"",
+    "removeError": "Couldn't remove the song"
   },
   "saveQueue": {
     "title": "Save queue as playlist",
