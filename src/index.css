@@ -408,6 +408,8 @@ dialog.modal[open]::backdrop { opacity: 1; }
 @media (hover: none) {
   /* Sin selección de texto ni menú del sistema al mantener pulsada una canción */
   [data-hold] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  /* Ni arrastrar el enlace o la imagen (en las tarjetas cancelaba el toque y cortaba la muestra) */
+  [data-hold], [data-hold] a, [data-hold] img { -webkit-user-drag: none; }
 }
 /* Respuesta mientras se mantiene (tras un instante, para no parpadear en cada toque) */
 [data-hold] { transition: scale 200ms ease 150ms, background-color 200ms ease 150ms; }

@@ -36,13 +36,22 @@ export function useHold<T extends HTMLElement = HTMLElement>(onStart: (() => voi
     }
     document.removeEventListener('touchmove', blockScroll)
     window.removeEventListener('pointerup', finish)
-    window.removeEventListener('pointercancel', finish)
+    window.removeEventListener('pointercancel', cancelled)
+    window.removeEventListener('touchend', finish)
+    window.removeEventListener('touchcancel', finish)
     if (held.current) {
       held.current = false
       // El clic que sigue a soltar no debe reproducir la canción
       window.setTimeout(() => { swallowClick.current = false }, 400)
       endRef.current()
     }
+  }
+
+  // Antes de empezar, un pointercancel es que el navegador se queda el gesto (scroll): se cancela.
+  // Ya empezada la muestra, Android puede mandarlo igualmente (p. ej. al intentar arrastrar el enlace
+  // o la imagen de una tarjeta): se ignora y se espera a que el dedo se levante (touchend).
+  function cancelled() {
+    if (!held.current) finish()
   }
 
   return {
@@ -65,13 +74,17 @@ export function useHold<T extends HTMLElement = HTMLElement>(onStart: (() => voi
         }, HOLD_MS),
       }
       window.addEventListener('pointerup', finish)
-      window.addEventListener('pointercancel', finish)
+      window.addEventListener('pointercancel', cancelled)
+      window.addEventListener('touchend', finish)
+      window.addEventListener('touchcancel', finish)
     },
     onPointerMove: (e: ReactPointerEvent<T>) => {
       const p = press.current
       if (p && !held.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) > MOVE_TOLERANCE) finish()
     },
     onContextMenu: (e: ReactMouseEvent<T>) => { if (press.current || held.current) e.preventDefault() },
+    // Las tarjetas son enlaces con imagen: al mantener pulsado, Android empezaba a arrastrarlos
+    onDragStart: (e: ReactMouseEvent<T>) => { if (press.current || held.current) e.preventDefault() },
     onClickCapture: (e: ReactMouseEvent<T>) => {
       if (!swallowClick.current) return
       swallowClick.current = false
