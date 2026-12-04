@@ -2,13 +2,14 @@ import { ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import {
-  ChevronDown, Clock, CloudOff, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
+  AudioLines, ChevronDown, Clock, CloudOff, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
 } from 'lucide-react'
 import {
-  LikeStatus, Song, getDownloadUrl, getErrorMessage, isOfflineSupported, isSongOffline, rateSong,
+  LikeStatus, Song, getDownloadUrl, getErrorMessage, getPreviewUrl, isOfflineSupported, isSongOffline, rateSong,
   removeSongOffline, saveSongOffline, triggerDownload, formatTime,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
+import { togglePreview } from '../features/preview/preview'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
@@ -101,6 +102,10 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
           <MenuItem icon={<ListStart />} onClick={() => { player.playNextSongs([song]); toast(t('toast.playNext')); close() }}>{t('menu.playNext')}</MenuItem>
           <MenuItem icon={<ListEnd />} onClick={() => { player.addSongsToQueue([song]); toast(t('toast.queued')); close() }}>{t('menu.addToQueue')}</MenuItem>
           <MenuItem icon={<Radio />} onClick={() => { close(); player.startRadio(song).catch(() => toast(t('errors.radio'), 'error')) }}>{t('menu.startRadio')}</MenuItem>
+          {/* Muestra corta sin cambiar de canción (solo canciones de YouTube; los episodios son largos) */}
+          {isYouTubeId(song.videoId) && song.type !== 'episode' && (
+            <MenuItem icon={<AudioLines />} onClick={() => { close(); togglePreview({ videoId: song.videoId, title: song.title, artist: song.artist }, getPreviewUrl(song)) }}>{t('menu.preview')}</MenuItem>
+          )}
           <MenuSeparator />
           <MenuItem icon={<Heart className={rating === 'LIKE' ? 'fill-current text-accent' : ''} />} onClick={() => { close(); like(rating === 'LIKE' ? 'INDIFFERENT' : 'LIKE') }}>
             {rating === 'LIKE' ? t('menu.unlike') : t('menu.like')}

@@ -113,5 +113,12 @@
     "vote": "Couldn't register your vote",
     "search": "Couldn't search",
     "propose": "Couldn't suggest the song"
+  },
+  "suggest": {
+    "title": "Suggestions",
+    "hint": "Not sure what to add? Tap ▶ to hear a preview before adding it.",
+    "forParty": "For this party",
+    "top": "Most played",
+    "trending": "Trending"
   }
 }

@@ -76,5 +76,13 @@
     "video": "Vídeo con audio",
     "audioHint": "En el formato de audio elegido en Ajustes › Servidor.",
     "videoHint": "MP4 con la calidad elegida en Ajustes › Servidor. Ocupa bastante más que el audio; se puede escuchar igual y ver el vídeo en «Ahora suena»."
+  },
+  "preview": {
+    "play": "Escuchar una muestra de {{title}}",
+    "stop": "Parar la muestra de {{title}}",
+    "error": "No se pudo cargar la muestra",
+    "loading": "Preparando muestra…",
+    "label": "Muestra",
+    "close": "Cerrar la muestra"
   }
 }

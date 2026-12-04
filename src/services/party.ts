@@ -1,6 +1,7 @@
 import axios, { AxiosInstance } from 'axios'
 import { Song, createPublicClient, getApi, normalizeBackendUrl } from './api'
 import { isNativeApp } from '../native/platform'
+import { previewQuery } from '../features/preview/preview'
 
 /**
  * Modo fiesta (contrato v1.3.0, sección 2).
@@ -30,6 +31,13 @@ export interface Party {
   created_at: string
   allow_guests_search?: boolean
   max_per_guest?: number
+}
+
+export interface PartySuggestions {
+  forParty: Song[]
+  top: Song[]
+  trending: Song[]
+  country: string
 }
 
 export interface CreatePartyInput {
@@ -174,8 +182,10 @@ export function setLastGuestName(name: string): void {
 
 export class GuestPartyClient {
   private http: AxiosInstance
+  private server: string
   constructor(server: string, private code: string, private guestId: string | null = null) {
     this.http = createPublicClient(server)
+    this.server = normalizeBackendUrl(server)
   }
 
   setGuestId(id: string | null): void {
@@ -201,6 +211,16 @@ export class GuestPartyClient {
   async search(q: string, signal?: AbortSignal): Promise<Song[]> {
     const data = (await this.http.get<Song[] | { results: Song[] }>(this.path('/search'), { params: { q }, headers: this.headers(), signal })).data
     return Array.isArray(data) ? data : data?.results ?? []
+  }
+
+  /** Sugerencias (servidor ≥ 1.4.19): parecidas a lo que suena, lo más escuchado del país y tendencias. */
+  async suggestions(country: string, signal?: AbortSignal): Promise<PartySuggestions> {
+    return (await this.http.get<PartySuggestions>(this.path('/suggestions'), { params: { country }, headers: this.headers(), signal })).data
+  }
+
+  /** Muestra corta para <audio> (no lleva cabeceras: el código de la fiesta va en la ruta). */
+  previewUrl(song: Song): string {
+    return `${this.server}${this.path(`/preview/${encodeURIComponent(song.videoId)}`)}?${previewQuery(song)}`
   }
 
   async propose(song: Song): Promise<PartyItem> {

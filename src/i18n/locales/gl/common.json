@@ -76,5 +76,13 @@
     "video": "Vídeo con audio",
     "audioHint": "No formato de audio escollido en Axustes › Servidor.",
     "videoHint": "MP4 coa calidade escollida en Axustes › Servidor. Ocupa bastante máis ca o audio; escóitase igual e pódese ver o vídeo en «Agora soa»."
+  },
+  "preview": {
+    "play": "Escoitar unha mostra de {{title}}",
+    "stop": "Parar a mostra de {{title}}",
+    "error": "Non se puido cargar a mostra",
+    "loading": "Preparando mostra…",
+    "label": "Mostra",
+    "close": "Pechar a mostra"
   }
 }

@@ -25,7 +25,8 @@
     "forgetPosition": "Start from the beginning",
     "downloadVideo": "Download video (MP4)",
     "goToArtistNamed": "Go to {{name}}",
-    "findAlbum": "Find the album"
+    "findAlbum": "Find the album",
+    "preview": "Play a preview"
   },
   "toast": {
     "liked": "Added to \"Liked\"",

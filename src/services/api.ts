@@ -68,7 +68,7 @@ export function setApiToken(token: string): void {
 // Las URL de <audio>, carátulas y descargas llevan la credencial en la query (el navegador no
 // manda cabeceras ahí) y acaban en logs e historial. En vez de la clave de verdad se usa un token
 // que caduca a las 24 h y solo sirve para leer audio. Con un servidor antiguo se usa la clave.
-const MEDIA_PATHS = ['/api/stream/', '/api/video/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/']
+const MEDIA_PATHS = ['/api/stream/', '/api/preview/', '/api/video/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/']
 const MEDIA_MARGIN_S = 2 * 3600
 let media: { owner: string; token: string; exp: number } | null = null
 let mediaPending: Promise<void> | null = null
@@ -337,6 +337,15 @@ const compatQuery = () => (canPlayOpus() ? '' : '?compat=m4a')
 
 export function getStreamUrl(videoId: string): string {
   return buildBackendUrl(`/api/stream/${encodeURIComponent(videoId)}${compatQuery()}`)
+}
+
+/** Muestra corta de la canción (servidor ≥ 1.4.19): la de Deezer si la tiene o 20 s recortados. */
+export function getPreviewUrl(song: Pick<Song, 'videoId' | 'title' | 'artist' | 'durationSeconds'>): string {
+  const p = new URLSearchParams()
+  if (song.title) p.set('title', song.title)
+  if (song.artist) p.set('artist', song.artist)
+  if (song.durationSeconds) p.set('duration', String(Math.round(song.durationSeconds)))
+  return buildBackendUrl(`/api/preview/${encodeURIComponent(song.videoId)}?${p}`)
 }
 
 /**

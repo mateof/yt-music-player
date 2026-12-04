@@ -113,5 +113,12 @@
     "vote": "No se pudo registrar el voto",
     "search": "No se pudo buscar",
     "propose": "No se pudo proponer la canción"
+  },
+  "suggest": {
+    "title": "Sugerencias",
+    "hint": "¿No sabes qué poner? Toca ▶ para escuchar una muestra antes de añadirla.",
+    "forParty": "Para esta fiesta",
+    "top": "Lo más escuchado",
+    "trending": "Tendencias"
   }
 }
