@@ -9,7 +9,7 @@ import { useApp } from '../context/AppContext'
 import { useParty } from '../features/party/PartyProvider'
 import { Song, formatTime, getBackendUrl, getErrorMessage, isMixedContent } from '../services/api'
 import {
-  GuestIdentity, GuestPartyClient, PARTY_CODE_RE, Party, PartyItem, getGuestIdentity, getLastGuestName, httpStatus,
+  GuestIdentity, GuestPartyClient, PARTY_CODE_RE, Party, PartyItem, PartySuggestions, getGuestIdentity, getLastGuestName, httpStatus,
   isPrivateHost, normalizePartyCode, partyInviteUrl, partyItemSeconds, setGuestIdentity, setLastGuestName, sortPartyQueue,
 } from '../services/party'
 import { ConfirmDialog } from '../components/dialogs/dialogs'
@@ -18,6 +18,8 @@ import { Cover, EmptyState, ErrorBox, PageTitle, Spinner, Switch, copyText } fro
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { toast } from '../ui/toast'
 import { formatNumber, timeAgo } from '../i18n/format'
+import { PreviewButton } from '../features/preview/PreviewButton'
+import { stopPreview } from '../features/preview/preview'
 
 // ======================================================================
 // Piezas comunes
@@ -513,7 +515,7 @@ function GuestParty({ party, client, identity, onChanged, onLeave, onUpdate }: {
         <button type="button" className="btn btn-ghost btn-sm ml-auto" onClick={onLeave}>{t('guest.changeName')}</button>
       </p>
       <NowPlayingCard item={party.now_playing} label={t('nowPlaying.title')} />
-      {party.allow_guests_search !== false && <GuestSearch client={client} inParty={inParty} onProposed={onChanged} />}
+      {party.allow_guests_search !== false && <GuestSearch client={client} inParty={inParty} onProposed={onChanged} seed={party.now_playing?.videoId ?? queue[0]?.videoId ?? null} />}
       <section aria-labelledby="guest-queue" className="card p-4 sm:p-5">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h2 id="guest-queue" className="text-lg font-bold">{t('queue.title')}</h2>
@@ -543,7 +545,7 @@ function GuestParty({ party, client, identity, onChanged, onLeave, onUpdate }: {
   )
 }
 
-function GuestSearch({ client, inParty, onProposed }: { client: GuestPartyClient; inParty: Set<string>; onProposed: () => void }) {
+function GuestSearch({ client, inParty, onProposed, seed }: { client: GuestPartyClient; inParty: Set<string>; onProposed: () => void; seed: string | null }) {
   const { t } = useTranslation('party')
   const [q, setQ] = useState('')
   const [results, setResults] = useState<Song[] | null>(null)
@@ -552,6 +554,9 @@ function GuestSearch({ client, inParty, onProposed }: { client: GuestPartyClient
   const [disabled, setDisabled] = useState(false)
   const [proposing, setProposing] = useState<string | null>(null)
   const abort = useRef<AbortController | null>(null)
+
+  // La muestra no sigue sonando al salir de la fiesta
+  useEffect(() => () => stopPreview(), [])
 
   const search = async (e: FormEvent) => {
     e.preventDefault()
@@ -576,6 +581,7 @@ function GuestSearch({ client, inParty, onProposed }: { client: GuestPartyClient
 
   const propose = async (song: Song) => {
     setProposing(song.videoId)
+    stopPreview()
     try {
       await client.propose(song)
       toast(t('search.proposed', { title: song.title }), 'success')
@@ -594,32 +600,104 @@ function GuestSearch({ client, inParty, onProposed }: { client: GuestPartyClient
       <h2 id="guest-search-h" className="text-lg font-bold mb-3">{t('search.title')}</h2>
       <form role="search" onSubmit={search} className="flex gap-2">
         <label htmlFor="guest-q" className="sr-only">{t('search.label')}</label>
-        <input id="guest-q" name="q" type="search" className="input flex-1" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search.placeholder')} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
+        <input id="guest-q" name="q" type="search" className="input flex-1" value={q} onChange={(e) => { setQ(e.target.value); if (!e.target.value.trim()) { abort.current?.abort(); setResults(null); setLoading(false) } }} placeholder={t('search.placeholder')} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" />
         <button type="submit" className="btn btn-primary shrink-0" disabled={loading} aria-label={t('search.submit')}>{loading ? <Spinner className="size-4 !text-current" /> : <Search className="size-4" aria-hidden />}<span className="hidden sm:inline">{t('search.submit')}</span></button>
       </form>
       <div aria-live="polite" className="sr-only">{results ? t('search.resultsCount', { count: results.length }) : ''}</div>
       {error && <p role="alert" className="mt-3 text-sm text-danger">{error}</p>}
+      {!results && !loading && <GuestSuggestions client={client} seed={seed} inParty={inParty} proposing={proposing} onPropose={propose} />}
       {results && (
         results.length === 0 ? <p className="mt-4 text-sm text-muted text-center">{t('search.noResults')}</p> : (
           <ul className="mt-3 space-y-0.5">
-            {results.slice(0, 20).map((song) => {
-              const already = inParty.has(song.videoId)
-              return (
-                <li key={song.videoId} className="flex items-center gap-3 rounded-2xl p-2 hover:bg-surface2/60">
-                  <Cover src={song.thumbnail} size={48} rounded="rounded-lg" className="size-12 shrink-0" icon={<Music2 className="size-5" />} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{song.title}</p>
-                    <p className="truncate text-xs text-muted">{song.artist}<SongDuration song={song} prefix=" · " /></p>
-                  </div>
-                  <button type="button" className="btn btn-secondary btn-sm shrink-0" disabled={already || proposing === song.videoId} onClick={() => propose(song)} aria-label={already ? t('search.alreadyIn', { title: song.title }) : t('search.proposeTitle', { title: song.title })}>
-                    {proposing === song.videoId ? <Spinner className="size-4" /> : <Plus className="size-4" aria-hidden />} {already ? t('search.inQueue') : t('search.propose')}
-                  </button>
-                </li>
-              )
-            })}
+            {results.slice(0, 20).map((song) => (
+              <GuestSongRow key={song.videoId} song={song} client={client} already={inParty.has(song.videoId)} proposing={proposing === song.videoId} onPropose={propose} />
+            ))}
           </ul>
         )
       )}
     </section>
+  )
+}
+
+function GuestSongRow({ song, client, already, proposing, onPropose }: {
+  song: Song
+  client: GuestPartyClient
+  already: boolean
+  proposing: boolean
+  onPropose: (song: Song) => void
+}) {
+  const { t } = useTranslation('party')
+  return (
+    <li className="flex items-center gap-2 rounded-2xl p-2 hover:bg-surface2/60">
+      <Cover src={song.thumbnail} size={48} rounded="rounded-lg" className="size-12 shrink-0" icon={<Music2 className="size-5" />} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-semibold">{song.title}</p>
+        <p className="truncate text-xs text-muted">{song.artist}<SongDuration song={song} prefix=" · " /></p>
+      </div>
+      <PreviewButton song={{ videoId: song.videoId, title: song.title, artist: song.artist }} src={() => client.previewUrl(song)} />
+      <button type="button" className="btn btn-secondary btn-sm shrink-0" disabled={already || proposing} onClick={() => onPropose(song)} aria-label={already ? t('search.alreadyIn', { title: song.title }) : t('search.proposeTitle', { title: song.title })}>
+        {proposing ? <Spinner className="size-4" /> : <Plus className="size-4" aria-hidden />} {already ? t('search.inQueue') : t('search.propose')}
+      </button>
+    </li>
+  )
+}
+
+type SuggestionTab = 'forParty' | 'top' | 'trending'
+const suggestionsCache = new WeakMap<GuestPartyClient, { seed: string | null; data: PartySuggestions }>()
+
+/** País del navegador (es-ES → ES) para «lo más escuchado»; sin región, global. */
+function browserCountry(): string {
+  const m = /-([A-Za-z]{2})\b/.exec(navigator.language || '')
+  return m ? m[1].toUpperCase() : 'ZZ'
+}
+
+function GuestSuggestions({ client, seed, inParty, proposing, onPropose }: {
+  client: GuestPartyClient
+  seed: string | null
+  inParty: Set<string>
+  proposing: string | null
+  onPropose: (song: Song) => void
+}) {
+  const { t } = useTranslation('party')
+  const cached = suggestionsCache.get(client)
+  const [data, setData] = useState<PartySuggestions | null>(cached?.data ?? null)
+  const [failed, setFailed] = useState(false)
+  const [tab, setTab] = useState<SuggestionTab | null>(null)
+
+  // Se piden otra vez al cambiar lo que suena (las parecidas dependen de ello; el servidor las guarda).
+  // Al vaciar el buscador se vuelve a montar: con la misma semilla se usa lo ya recibido.
+  useEffect(() => {
+    if (suggestionsCache.get(client)?.seed === seed) return
+    const ac = new AbortController()
+    client.suggestions(browserCountry(), ac.signal)
+      .then((d) => { suggestionsCache.set(client, { seed, data: d }); setData(d); setFailed(false) })
+      .catch(() => { if (!ac.signal.aborted) setFailed(true) })
+    return () => ac.abort()
+  }, [client, seed])
+
+  if (failed && !data) return null // servidor anterior a 1.4.19 o sin conexión: solo el buscador
+  if (!data) return <div className="grid place-items-center py-6"><Spinner /></div>
+
+  const tabs = (['forParty', 'top', 'trending'] as const).filter((k) => data[k].length > 0)
+  if (!tabs.length) return null
+  const current = tab && tabs.includes(tab) ? tab : tabs[0]
+  const songs = data[current].filter((s) => current !== 'forParty' || !inParty.has(s.videoId))
+
+  return (
+    <div className="mt-4">
+      <p className="text-xs text-muted mb-2">{t('suggest.hint')}</p>
+      <div role="tablist" aria-label={t('suggest.title')} className="flex gap-2 overflow-x-auto pb-1">
+        {tabs.map((k) => (
+          <button key={k} type="button" role="tab" aria-selected={current === k} className="chip shrink-0" onClick={() => setTab(k)}>
+            {t(`suggest.${k}`)}
+          </button>
+        ))}
+      </div>
+      <ul role="tabpanel" className="mt-2 space-y-0.5">
+        {songs.map((song) => (
+          <GuestSongRow key={song.videoId} song={song} client={client} already={inParty.has(song.videoId)} proposing={proposing === song.videoId} onPropose={onPropose} />
+        ))}
+      </ul>
+    </div>
   )
 }

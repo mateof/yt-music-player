@@ -76,5 +76,13 @@
     "video": "Video with audio",
     "audioHint": "In the audio format chosen in Settings › Server.",
     "videoHint": "MP4 in the quality chosen in Settings › Server. Takes much more space than audio; it plays the same and you can watch the video in Now Playing."
+  },
+  "preview": {
+    "play": "Play a preview of {{title}}",
+    "stop": "Stop the preview of {{title}}",
+    "error": "Couldn't load the preview",
+    "loading": "Preparing preview…",
+    "label": "Preview",
+    "close": "Close the preview"
   }
 }

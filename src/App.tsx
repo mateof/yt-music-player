@@ -20,6 +20,7 @@ import { MiniPlayerHost } from './features/miniplayer/MiniPlayer'
 import { AlarmRunner } from './features/alarm/AlarmRunner'
 import { AppUpdatePrompt } from './features/update/AppUpdate'
 import { LikedSongsSync } from './features/likes/likedSongs'
+import { PreviewBar } from './features/preview/PreviewBar'
 
 // Vistas cargadas bajo demanda: el arranque solo descarga el shell y la portada
 const lazyNamed = <K extends string>(loader: () => Promise<Record<K, ComponentType<never>>>, name: K) =>
@@ -141,6 +142,7 @@ function AppRoutes() {
       <MiniPlayerHost />
       <AlarmRunner />
       <LikedSongsSync />
+      <PreviewBar />
       <AppUpdatePrompt />
       <Toaster />
     </JobsProvider>

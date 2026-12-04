@@ -404,6 +404,17 @@ dialog.modal[open]::backdrop { opacity: 1; }
 .menu-item[aria-checked='true'] { @apply text-accent; }
 .menu-sep { @apply my-1 h-px bg-line/60; }
 
+/* ================= Barra de muestra (features/preview) ================= */
+.preview-bar[popover] {
+  margin: 0 auto;
+  inset: auto 0 calc(var(--player-h) + var(--tabbar-h) + 0.75rem + env(safe-area-inset-bottom)) 0;
+  @apply rounded-2xl border border-line/60 bg-elevated text-fg w-[min(26rem,calc(100vw-2rem))] px-3 py-2 flex items-center gap-3;
+  box-shadow: var(--shadow-lift);
+}
+@media (min-width: 768px) {
+  .preview-bar[popover] { inset: auto 0 calc(var(--player-h) + 1rem) 0; }
+}
+
 /* ================= Toasts ================= */
 .toast[popover] {
   margin: 0;
