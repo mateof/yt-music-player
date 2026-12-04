@@ -116,7 +116,7 @@
   },
   "suggest": {
     "title": "Suggestions",
-    "hint": "Not sure what to add? Tap ▶ to hear a preview before adding it.",
+    "hint": "Not sure what to add? Press and hold a song or tap ▶ to hear a preview.",
     "forParty": "For this party",
     "top": "Most played",
     "trending": "Trending"

@@ -404,6 +404,15 @@ dialog.modal[open]::backdrop { opacity: 1; }
 .menu-item[aria-checked='true'] { @apply text-accent; }
 .menu-sep { @apply my-1 h-px bg-line/60; }
 
+/* ================= Mantener pulsado para escuchar (ui/useHold) ================= */
+@media (hover: none) {
+  /* Sin selección de texto ni menú del sistema al mantener pulsada una canción */
+  [data-hold] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}
+/* Respuesta mientras se mantiene (tras un instante, para no parpadear en cada toque) */
+[data-hold] { transition: scale 200ms ease 150ms, background-color 200ms ease 150ms; }
+[data-hold][data-pressing] { scale: 0.98; }
+
 /* ================= Barra de muestra (features/preview) ================= */
 .preview-bar[popover] {
   margin: 0 auto;
