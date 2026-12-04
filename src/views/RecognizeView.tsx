@@ -1,6 +1,6 @@
 import { CSSProperties, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AudioWaveform, ListEnd, ListPlus, ListStart, Mic, MicOff, Play, RotateCcw, Search, Square } from 'lucide-react'
+import { AudioWaveform, ListEnd, ListPlus, ListStart, Mic, MicOff, Play, RotateCcw, Search, Settings, Square } from 'lucide-react'
 import axios from 'axios'
 import { useApp } from '../context/AppContext'
 import { usePlayer } from '../player/PlayerContext'
@@ -14,6 +14,8 @@ import { TLink } from '../ui/navigation'
 import { toast } from '../ui/toast'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { formatPercent } from '../i18n/format'
+import { isNativeApp } from '../native/platform'
+import { openAppSettings } from '../native/appSettings'
 import '../features/recognize/recognize.css'
 
 const RECORD_MS = 10_000
@@ -37,7 +39,7 @@ export function RecognizeView() {
   useEffect(() => () => abortRef.current?.abort(), [])
 
   const recorderErrorText = (e: RecorderError): string => ({
-    permission: t('errors.permission'),
+    permission: isNativeApp() ? t('errors.permissionApp') : t('errors.permission'),
     'no-device': t('errors.noDevice'),
     insecure: t('errors.insecure'),
     unsupported: t('errors.unsupported'),
@@ -143,6 +145,12 @@ export function RecognizeView() {
         </p>
         {rec.error && (
           <p role="alert" className="flex items-center gap-2 text-sm text-danger"><MicOff className="size-4 shrink-0" aria-hidden /> {recorderErrorText(rec.error)}</p>
+        )}
+        {/* En la app, si se denegó el permiso (Android deja de preguntar a la segunda), se activa desde sus ajustes */}
+        {rec.error === 'permission' && isNativeApp() && (
+          <button type="button" className="btn btn-secondary" onClick={() => { openAppSettings().catch(() => undefined) }}>
+            <Settings className="size-4" aria-hidden /> {t('errors.openSettings')}
+          </button>
         )}
 
         <div className="flex flex-wrap justify-center gap-2">
