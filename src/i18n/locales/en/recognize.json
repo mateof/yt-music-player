@@ -48,6 +48,8 @@
   "errors": {
     "title": "Couldn't recognize it",
     "permission": "We don't have permission to use the microphone. Allow it in your browser's site settings.",
+    "permissionApp": "We don't have permission to use the microphone. Allow it in the app settings: Permissions → Microphone.",
+    "openSettings": "Open settings",
     "noDevice": "No microphone was found.",
     "insecure": "The microphone only works on secure pages (HTTPS).",
     "unsupported": "This browser can't record audio.",

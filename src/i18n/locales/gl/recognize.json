@@ -48,6 +48,8 @@
   "errors": {
     "title": "Non se puido recoñecer",
     "permission": "Non temos permiso para usar o micrófono. Actívao na configuración do sitio do navegador.",
+    "permissionApp": "Non temos permiso para usar o micrófono. Permíteo na configuración da app: Permisos → Micrófono.",
+    "openSettings": "Abrir configuración",
     "noDevice": "Non se atopou ningún micrófono.",
     "insecure": "O micrófono só funciona en páxinas seguras (HTTPS).",
     "unsupported": "Este navegador non permite gravar son.",

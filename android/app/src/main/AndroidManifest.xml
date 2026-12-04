@@ -55,4 +55,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Instalar las actualizaciones descargadas de GitHub Releases (plugin AppUpdater) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Micrófono para «Reconocer canción»: el WebView de Capacitor pide estos permisos al usar
+         getUserMedia; si no están declarados aquí, los deniega sin preguntar -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 </manifest>

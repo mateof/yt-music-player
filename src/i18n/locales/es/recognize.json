@@ -48,6 +48,8 @@
   "errors": {
     "title": "No se ha podido reconocer",
     "permission": "No tenemos permiso para usar el micrófono. Actívalo en los ajustes del sitio del navegador.",
+    "permissionApp": "No tenemos permiso para usar el micrófono. Permítelo en los ajustes de la app: Permisos → Micrófono.",
+    "openSettings": "Abrir ajustes",
     "noDevice": "No se ha encontrado ningún micrófono.",
     "insecure": "El micrófono solo funciona en páginas seguras (HTTPS).",
     "unsupported": "Este navegador no permite grabar audio.",
