@@ -17,7 +17,14 @@
     "added": "Añadida a \"{{title}}\"",
     "created": "Playlist \"{{title}}\" creada con la canción",
     "loadError": "No se pudieron cargar tus playlists",
-    "addError": "No se pudo añadir la canción"
+    "addError": "No se pudo añadir la canción",
+    "doneUndo": "En esta playlist · toca para quitarla",
+    "inPlaylists_one": "Ya está en {{count}} playlist. Toca una marcada para quitarla.",
+    "inPlaylists_other": "Ya está en {{count}} playlists. Toca una marcada para quitarla.",
+    "inNone": "Aún no está en ninguna de tus playlists.",
+    "undo": "Quitar de esta playlist",
+    "removed": "Quitada de \"{{title}}\"",
+    "removeError": "No se pudo quitar la canción"
   },
   "saveQueue": {
     "title": "Guardar cola como playlist",

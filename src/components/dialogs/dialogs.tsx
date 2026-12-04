@@ -1,10 +1,10 @@
 import { ReactNode, useEffect, useState } from 'react'
-import { CalendarClock, Check, ListPlus, Plus } from 'lucide-react'
+import { CalendarClock, Check, ListPlus, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import {
-  MediaKind, Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, runSchedule,
+  MediaKind, Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, getPlaylistsContaining, removeSongFromPlaylist, runSchedule,
 } from '../../services/api'
 import { useApp } from '../../context/AppContext'
 import { usePlayer } from '../../player/PlayerContext'
@@ -66,29 +66,50 @@ export function AddToPlaylistDialog() {
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
   const [added, setAdded] = useState<Set<string>>(new Set())
+  const [membershipKnown, setMembershipKnown] = useState(false)
   const [newTitle, setNewTitle] = useState('')
   const [privacy, setPrivacy] = useState<Privacy>('PRIVATE')
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
     if (!song) return
+    let alive = true
     setAdded(new Set())
+    setPlaylists(null)
     setError(null)
+    // En cuáles está ya (para poder quitarla). Si falla o el servidor es antiguo, se muestran sin marcar.
+    const containing = getPlaylistsContaining(song.videoId).catch(() => null)
     getLibraryPlaylists()
-      .then((p) => setPlaylists(p.filter((x) => x.playlistId && x.playlistId !== 'LM' && x.playlistId !== 'SE')))
-      .catch((e) => setError(getErrorMessage(e, t('addToPlaylist.loadError'))))
+      .then(async (p) => {
+        const ids = await containing
+        if (!alive) return
+        setAdded(new Set(ids ?? []))
+        setMembershipKnown(ids !== null)
+        setPlaylists(p.filter((x) => x.playlistId && x.playlistId !== 'LM' && x.playlistId !== 'SE'))
+      })
+      .catch((e) => { if (alive) setError(getErrorMessage(e, t('addToPlaylist.loadError'))) })
+    return () => { alive = false }
   }, [song, t])
 
   if (!song) return <Dialog open={false} onClose={app.closeAddToPlaylist} title="">{null}</Dialog>
 
-  const add = async (p: Playlist) => {
+  // Tocar una playlist ya marcada la deshace (p. ej. si se pulsó la que no era)
+  const toggle = async (p: Playlist) => {
+    const remove = added.has(p.playlistId)
     setAdding(p.playlistId)
     try {
-      await addSongToPlaylist(p.playlistId, song.videoId)
-      setAdded((s) => new Set(s).add(p.playlistId))
-      toast(t('addToPlaylist.added', { title: p.title }), 'success')
+      if (remove) {
+        // El servidor busca la entrada (setVideoId) de la canción en la playlist
+        await removeSongFromPlaylist(p.playlistId, song.videoId)
+        setAdded((s) => { const n = new Set(s); n.delete(p.playlistId); return n })
+        toast(t('addToPlaylist.removed', { title: p.title }), 'success')
+      } else {
+        await addSongToPlaylist(p.playlistId, song.videoId)
+        setAdded((s) => new Set(s).add(p.playlistId))
+        toast(t('addToPlaylist.added', { title: p.title }), 'success')
+      }
     } catch (e) {
-      toast(getErrorMessage(e, t('addToPlaylist.addError')), 'error')
+      toast(getErrorMessage(e, t(remove ? 'addToPlaylist.removeError' : 'addToPlaylist.addError')), 'error')
     } finally {
       setAdding(null)
     }
@@ -127,19 +148,45 @@ export function AddToPlaylistDialog() {
       </form>
       {error && <p className="text-sm text-danger" role="alert">{error}</p>}
       {!playlists && !error && <div className="grid place-items-center py-8"><Spinner /></div>}
+      {playlists && membershipKnown && (
+        <p className="text-xs text-muted mb-2" aria-live="polite">
+          {added.size ? t('addToPlaylist.inPlaylists', { count: added.size }) : t('addToPlaylist.inNone')}
+        </p>
+      )}
       {playlists && (
         <ul className="space-y-1">
           {playlists.map((p) => {
             const done = added.has(p.playlistId)
             return (
               <li key={p.playlistId}>
-                <button type="button" className="w-full flex items-center gap-3 rounded-xl p-2 hover:bg-surface2 text-left" onClick={() => add(p)} disabled={adding !== null || done}>
+                <button
+                  type="button"
+                  className="group w-full flex items-center gap-3 rounded-xl p-2 hover:bg-surface2 text-left"
+                  onClick={() => toggle(p)}
+                  disabled={adding !== null}
+                  aria-pressed={done}
+                  title={done ? t('addToPlaylist.undo') : undefined}
+                >
                   <Cover src={p.thumbnail} size={44} className="size-11" />
                   <span className="flex-1 min-w-0">
                     <span className="block truncate text-sm font-semibold">{p.title}</span>
-                    <span className="block text-xs text-muted">{t('songs', { count: p.trackCount })}</span>
+                    {/* La biblioteca de YouTube no siempre trae el número de canciones */}
+                    {done ? (
+                      <span className="block text-xs text-success">{t('addToPlaylist.doneUndo')}</span>
+                    ) : typeof p.trackCount === 'number' ? (
+                      <span className="block text-xs text-muted">{t('songs', { count: p.trackCount })}</span>
+                    ) : null}
                   </span>
-                  {adding === p.playlistId ? <Spinner className="size-4" /> : done ? <Check className="size-5 text-success" aria-label={t('addToPlaylist.done')} /> : <ListPlus className="size-5 text-muted" aria-hidden />}
+                  {adding === p.playlistId ? (
+                    <Spinner className="size-4" />
+                  ) : done ? (
+                    <>
+                      <Check className="size-5 text-success [@media(hover:hover)]:group-hover:hidden" aria-hidden />
+                      <X className="size-5 text-danger hidden [@media(hover:hover)]:group-hover:block" aria-hidden />
+                    </>
+                  ) : (
+                    <ListPlus className="size-5 text-muted" aria-hidden />
+                  )}
                 </button>
               </li>
             )
