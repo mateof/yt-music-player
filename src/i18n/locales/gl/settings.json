@@ -260,7 +260,9 @@
     "premium": "Audio en alta calidade (YouTube Music Premium)",
     "premiumHint": "A túa conta ten Premium: o servidor pode pedir o audio con ela a ~{{kbps}} kbps (AAC ou Opus, segundo o formato de reprodución). Úsase a túa conta para o que soe calquera usuario deste servidor, e tamén para as descargas. Se deixa de funcionar, vólvese ao audio normal.",
     "premiumOther": "Agora úsase a conta Premium doutro administrador; se o activas ti, pasará a usarse a túa.",
-    "streamCacheHint": "As cancións xa gardadas na caché seguen no seu formato ata que caduquen; baleira a caché (abaixo) para notalo en todas."
+    "streamCacheHint": "As cancións xa gardadas na caché seguen no seu formato ata que caduquen; baleira a caché (abaixo) para notalo en todas.",
+    "premiumOwn": "Cada usuario pode usar o seu propio Premium",
+    "premiumOwnHint": "Quen teña YouTube Music Premium pode activalo nos seus axustes; ten prioridade sobre o que compartes ti."
   },
   "notifications": {
     "saved": "Notificacións gardadas",
@@ -273,5 +275,32 @@
     "onJob": "Ao rematar unha descarga",
     "onCookies": "Se caducan as cookies de YouTube Music",
     "test": "Enviar proba"
+  },
+  "join": {
+    "title": "Crear conta",
+    "unreachable": "Non se pode conectar co servidor",
+    "notAvailable": "Este servidor non admite crear contas.",
+    "badInvite": "O convite non é válido: caducou, anulouse ou xa se usou. Pídelle outro a quen cho enviou.",
+    "inviteOnly": "Este servidor só admite contas novas con convite. Pídelle unha ligazón ao administrador.",
+    "invitedAs": "Convite: {{note}}",
+    "alreadyConnected": "Xa estás conectado a este servidor: ao crear a conta pasarás a usar a nova.",
+    "name": "Nome de usuario",
+    "nameHint": "Letras, números, «-», «_» ou «.».",
+    "create": "Crear conta",
+    "after": "Despois poderás conectar a túa conta de YouTube Music e engadir unha passkey para entrar sen token.",
+    "back": "Volver",
+    "done": "Conta «{{name}}» creada. Xa estás conectado.",
+    "connectYoutube": "Conectar YouTube",
+    "failed": "Non se puido crear a conta",
+    "createHere": "Crear unha conta neste servidor"
+  },
+  "premium": {
+    "title": "YouTube Music Premium",
+    "useMine": "Usar a miña conta Premium",
+    "mineHint": "Audio a ~256 kbps coa túa propia conta de YouTube Music (se ten Premium).",
+    "mineOrShared": "Se non, escoitas co Premium que comparte o administrador.",
+    "usingMine": "Escoitas en alta calidade coa túa propia conta Premium.",
+    "sharedOnly": "Escoitas en alta calidade co Premium que comparte o administrador.",
+    "failed": "Non se puido cambiar"
   }
 }

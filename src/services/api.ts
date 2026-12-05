@@ -143,6 +143,8 @@ export interface HealthInfo {
   multi_user?: boolean
   /** v1.3.0+: funciones activas en el servidor. Si falta, el servidor es antiguo. */
   features?: string[]
+  /** v1.4.22: registro de cuentas: solo con invitación u abierto (null: servidor de un solo usuario) */
+  registration?: RegistrationMode | null
 }
 
 /** Funciones opcionales del servidor que anuncia /api/health (contrato v1.3.0). */
@@ -964,6 +966,36 @@ export interface AppUser {
   is_admin: boolean
   created_at: string
   last_seen: string | null
+  /** El admin de API_TOKEN (no se puede borrar) */
+  builtin?: boolean
+  /** v1.4.22: invitación con la que se registró */
+  invite_id?: string | null
+  /** v1.4.22: lo descargado al servidor (hoy / este mes) */
+  usage?: LimitUsage
+  /** v1.4.22: límites que tiene (null: administradores, sin límites) y los cambiados solo para él */
+  limits?: UserLimits | null
+  limit_overrides?: Partial<UserLimits>
+}
+
+/** Límites de descargas al servidor (0 = sin límite). */
+export interface UserLimits {
+  active_jobs: number
+  tracks_day: number
+  gb_month: number
+}
+
+export interface LimitUsage {
+  tracks_day: number
+  bytes_month: number
+}
+
+export type RegistrationMode = 'invite' | 'open'
+
+export interface UsersOverview {
+  users: AppUser[]
+  multi_user_available: boolean
+  registration?: RegistrationMode
+  limit_defaults?: UserLimits
 }
 
 export async function getMe(): Promise<Me> {
@@ -971,7 +1003,102 @@ export async function getMe(): Promise<Me> {
 }
 
 export async function getUsers(): Promise<AppUser[]> {
-  return (await api.get<{ users: AppUser[] }>('/api/users')).data.users
+  return (await getUsersOverview()).users
+}
+
+export async function getUsersOverview(): Promise<UsersOverview> {
+  return (await api.get<UsersOverview>('/api/users')).data
+}
+
+export async function saveLimitDefaults(limits: Partial<UserLimits>): Promise<UserLimits> {
+  return (await api.put<UserLimits>('/api/limits', limits)).data
+}
+
+/** `null` en un campo: vuelve al valor por defecto. */
+export async function saveUserLimits(userId: string, limits: Partial<Record<keyof UserLimits, number | null>>): Promise<void> {
+  await api.put(`/api/users/${encodeURIComponent(userId)}/limits`, limits)
+}
+
+export async function getMyLimits(): Promise<{ limits: UserLimits | null; usage: LimitUsage }> {
+  return (await api.get('/api/me/limits')).data
+}
+
+// ---------- Registro e invitaciones (1.4.22) ----------
+
+export interface Invite {
+  id: string
+  note: string | null
+  createdAt: string
+  expiresAt: string
+  /** 0 = sin límite */
+  maxUses: number
+  uses: number
+  revoked: boolean
+  valid: boolean
+  /** Usuarios que se registraron con ella */
+  users: string[]
+}
+
+export async function getInvites(): Promise<{ invites: Invite[]; mode: RegistrationMode; available: boolean }> {
+  return (await api.get('/api/invites')).data
+}
+
+/** El código solo se devuelve aquí: con él se arma el enlace (ver inviteUrl). */
+export async function createInvite(body: { note?: string; days: number; max_uses: number }): Promise<{ invite: Invite; code: string }> {
+  return (await api.post('/api/invites', body)).data
+}
+
+export async function revokeInvite(id: string): Promise<void> {
+  await api.post(`/api/invites/${encodeURIComponent(id)}/revoke`)
+}
+
+export async function deleteInvite(id: string): Promise<void> {
+  await api.delete(`/api/invites/${encodeURIComponent(id)}`)
+}
+
+export async function setRegistrationMode(mode: RegistrationMode): Promise<void> {
+  await api.put('/api/settings/registration', { mode })
+}
+
+export interface RegistrationInfo {
+  available: boolean
+  mode: RegistrationMode
+  invite: { note: string | null; expiresAt: string } | null
+  inviteValid: boolean
+}
+
+/** Pantalla de registro: se habla con `server` (aún no es el servidor configurado). */
+export async function getRegistrationInfo(server: string, invite?: string | null): Promise<RegistrationInfo> {
+  return (await axios.get<RegistrationInfo>(`${normalizeUrl(server)}/api/register`, { params: invite ? { invite } : {}, timeout: 15000 })).data
+}
+
+export async function registerAccount(server: string, name: string, invite?: string | null): Promise<{ user: AppUser; token: string }> {
+  return (await axios.post(`${normalizeUrl(server)}/api/register`, { name, ...(invite ? { invite } : {}) }, { timeout: 20000 })).data
+}
+
+// ---------- Premium propio (1.4.22) ----------
+
+export interface MyPremium {
+  /** El administrador permite usar el Premium propio */
+  allowed: boolean
+  /** Lo he activado */
+  use: boolean
+  /** Mi cuenta conectada tiene Premium (comprobado como mucho una vez al día) */
+  available: boolean
+  checkedAt?: number | null
+  error?: string | null
+  /** El administrador comparte el suyo con todos */
+  shared: boolean
+  /** Ahora se usa el mío */
+  active: boolean
+}
+
+export async function getMyPremium(refresh = false): Promise<MyPremium> {
+  return (await api.get<MyPremium>('/api/me/premium', { params: refresh ? { refresh: true } : {} })).data
+}
+
+export async function setMyPremium(use: boolean): Promise<MyPremium> {
+  return (await api.put<MyPremium>('/api/me/premium', { use })).data
 }
 
 export async function createUser(name: string, isAdmin = false): Promise<{ user: AppUser; token: string }> {
@@ -1075,6 +1202,8 @@ export interface ServerSettings {
   /** Audio en alta calidad con la cuenta Premium de `stream_premium_user` */
   stream_premium?: boolean
   stream_premium_user?: string | null
+  /** v1.4.22: cada usuario puede usar su propia cuenta Premium (si la tiene y lo elige) */
+  premium_own?: boolean
 }
 
 export type StreamFormat = 'm4a' | 'opus'

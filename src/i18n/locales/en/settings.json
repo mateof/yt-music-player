@@ -260,7 +260,9 @@
     "premium": "High quality audio (YouTube Music Premium)",
     "premiumHint": "Your account has Premium: the server can request audio with it at ~{{kbps}} kbps (AAC or Opus, per the playback format). Your account is used for what any user of this server plays, and for downloads too. If it stops working, it falls back to normal audio.",
     "premiumOther": "Another admin’s Premium account is being used; if you turn it on, yours will be used instead.",
-    "streamCacheHint": "Songs already in the cache keep their format until they expire; clear the cache (below) to notice it on all of them."
+    "streamCacheHint": "Songs already in the cache keep their format until they expire; clear the cache (below) to notice it on all of them.",
+    "premiumOwn": "Each user can use their own Premium",
+    "premiumOwnHint": "Anyone with YouTube Music Premium can turn it on in their settings; it takes priority over the one you share."
   },
   "notifications": {
     "saved": "Notifications saved",
@@ -273,5 +275,32 @@
     "onJob": "When a download finishes",
     "onCookies": "If the YouTube Music cookies expire",
     "test": "Send test"
+  },
+  "join": {
+    "title": "Create account",
+    "unreachable": "Can't reach the server",
+    "notAvailable": "This server doesn't allow creating accounts.",
+    "badInvite": "The invite isn't valid: it has expired, been revoked or already been used. Ask whoever sent it for a new one.",
+    "inviteOnly": "This server only accepts new accounts with an invite. Ask the administrator for a link.",
+    "invitedAs": "Invite: {{note}}",
+    "alreadyConnected": "You're already connected to this server: creating the account will switch you to the new one.",
+    "name": "Username",
+    "nameHint": "Letters, numbers, “-”, “_” or “.”.",
+    "create": "Create account",
+    "after": "Then you can connect your YouTube Music account and add a passkey to sign in without a token.",
+    "back": "Back",
+    "done": "Account “{{name}}” created. You're connected.",
+    "connectYoutube": "Connect YouTube",
+    "failed": "Couldn't create the account",
+    "createHere": "Create an account on this server"
+  },
+  "premium": {
+    "title": "YouTube Music Premium",
+    "useMine": "Use my Premium account",
+    "mineHint": "~256 kbps audio with your own YouTube Music account (if it has Premium).",
+    "mineOrShared": "Otherwise you listen with the Premium the administrator shares.",
+    "usingMine": "You're listening in high quality with your own Premium account.",
+    "sharedOnly": "You're listening in high quality with the Premium the administrator shares.",
+    "failed": "Couldn't change it"
   }
 }

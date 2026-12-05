@@ -30,6 +30,8 @@ import { PasskeySettings } from '../features/passkeys/PasskeySettings'
 import { FeedSettings } from '../features/feeds/FeedSettings'
 import { StreamFormatSettings } from '../features/playback/StreamFormatSettings'
 import { PREVIEW_SOURCES, usePlaybackPrefs } from '../features/playback/prefs'
+import { MyPremiumSettings } from '../features/playback/MyPremium'
+import { RegisterLink } from '../features/users/RegisterLink'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { LANGUAGES, Language, setLanguage } from '../i18n'
 
@@ -105,6 +107,7 @@ function ConnectionSection() {
         </div>
         {result && <p role="status" className={`text-sm ${result.ok ? 'text-success' : 'text-danger'}`}>{result.message}</p>}
         <PasskeyLogin url={url} onToken={setToken} />
+        <RegisterLink url={url} />
         <div className="flex flex-wrap gap-2">
           <button type="button" className="btn btn-secondary" onClick={test} disabled={testing}>{testing && <Spinner className="size-4" />} {t('connection.test')}</button>
           <button type="submit" className="btn btn-primary">{t('save')}</button>
@@ -206,6 +209,7 @@ function PlaybackSection() {
         <Switch checked={s.sponsorBlock} onChange={(v) => update({ sponsorBlock: v })} label={t('playback.sponsorBlock')} description={t('playback.sponsorBlockHint')} />
         <Switch checked={s.syncServer} onChange={(v) => update({ syncServer: v })} label={t('playback.sync')} description={t('playback.syncHint')} />
       </div>
+      <MyPremiumSettings />
       <PreviewSourcesSettings />
       <div className="mt-4 pt-4 border-t border-line/50">
         <h3 className="font-semibold mb-1">{t('playback.equalizer')}</h3>

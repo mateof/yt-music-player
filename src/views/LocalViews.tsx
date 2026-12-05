@@ -22,6 +22,7 @@ import { ConfirmDialog } from '../components/dialogs/dialogs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { isLongTrack, localTrackKey } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
+import { MyLimits } from '../features/users/MyLimits'
 
 // ================= Descargas del servidor =================
 
@@ -302,6 +303,7 @@ export function DownloadsView() {
   return (
     <div>
       <PageTitle eyebrow={t('server')} subtitle={t('activitySubtitle')}>{t('activity')}</PageTitle>
+      <MyLimits />
       {loading && jobs.jobs.length === 0 ? <SkeletonRows count={4} /> : jobs.jobs.length === 0 ? (
         <EmptyState icon={<FolderDown />} title={t('noJobs')}>{t('noJobsHint')}</EmptyState>
       ) : (
