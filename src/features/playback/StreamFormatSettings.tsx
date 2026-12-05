@@ -43,6 +43,15 @@ export function StreamFormatSettings({ server, save }: { server: ServerSettings;
           }
         />
       )}
+      {/* 1.4.22: además (o en vez) de compartir el suyo, que cada uno use su propio Premium */}
+      {server.premium_own !== undefined && (
+        <Switch
+          checked={!!server.premium_own}
+          onChange={(v) => save({ premium_own: v })}
+          label={t('server.premiumOwn')}
+          description={t('server.premiumOwnHint')}
+        />
+      )}
       <p className="hint">{t('server.streamCacheHint')}</p>
     </div>
   )

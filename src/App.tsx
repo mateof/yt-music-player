@@ -48,6 +48,7 @@ const SettingsView = lazyNamed(() => import('./views/SettingsView'), 'SettingsVi
 // v1.3.0
 const PartyHostView = lazyNamed(() => import('./views/PartyViews'), 'PartyHostView')
 const PartyGuestView = lazyNamed(() => import('./views/PartyViews'), 'PartyGuestView')
+const JoinView = lazy(() => import('./views/JoinView'))
 const ImportView = lazyNamed(() => import('./views/ImportView'), 'ImportView')
 const MixesView = lazyNamed(() => import('./views/MixesView'), 'MixesView')
 const WrappedView = lazyNamed(() => import('./views/WrappedView'), 'WrappedView')
@@ -155,6 +156,8 @@ export default function App() {
       <Routes>
         {/* Invitados de una fiesta: página pública sin el resto de la app (solo servidor + código) */}
         <Route path="/party/:code" element={<Suspense fallback={<div className="grid place-items-center py-20"><Spinner className="size-7" /></div>}><PartyGuestView /><Toaster /></Suspense>} />
+        {/* Crear cuenta con una invitación (o registro abierto): sin el resto de la app */}
+        <Route path="/join" element={<Suspense fallback={<div className="grid place-items-center py-20"><Spinner className="size-7" /></div>}><JoinView /><Toaster /></Suspense>} />
         <Route path="*" element={<ConnectProvider><PartyProvider><AppRoutes /></PartyProvider></ConnectProvider>} />
       </Routes>
     </AppProvider>

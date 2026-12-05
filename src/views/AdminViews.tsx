@@ -3,9 +3,10 @@ import { CalendarClock, Copy, KeyRound, Play, Plus, Shield, Trash2, UserPlus, Us
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import {
-  AppUser, MediaKind, Schedule, createUser, deleteSchedule, deleteUser, getErrorMessage, getSchedules, getUsers, regenerateUserToken, runSchedule, updateSchedule, timeAgo,
+  AppUser, MediaKind, Schedule, createUser, deleteSchedule, deleteUser, getErrorMessage, getSchedules, getUsersOverview, regenerateUserToken, runSchedule, updateSchedule, timeAgo,
 } from '../services/api'
 import { useApp } from '../context/AppContext'
+import { InvitesSection, LimitDefaults, RegistrationSettings, UsageLine, UserLimitsButton } from '../features/users/UsersAdmin'
 import { useJobs } from '../context/JobsContext'
 import { useAsync } from '../ui/useAsync'
 import { Dialog, EmptyState, ErrorBox, PageTitle, SkeletonRows, Spinner, Switch, copyText } from '../ui/primitives'
@@ -162,7 +163,8 @@ function TokenReveal({ token, user }: { token: string; user: string }) {
 
 export function UsersView() {
   const app = useApp()
-  const res = useAsync(getUsers, [], { enabled: app.isAdmin })
+  const res = useAsync(getUsersOverview, [], { enabled: app.isAdmin })
+  const list = res.data?.users
   const [createOpen, setCreateOpen] = useState(false)
   const [name, setName] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
@@ -202,17 +204,20 @@ export function UsersView() {
         <div className="rounded-2xl border border-warning/40 bg-warning/10 p-4 text-sm mb-6">{t('users.openApiBefore')} <code>API_TOKEN</code> {t('users.openApiAfter')}</div>
       )}
       {res.error && <ErrorBox onRetry={res.reload}>{res.error}</ErrorBox>}
-      {res.loading ? <SkeletonRows count={3} /> : (res.data?.length ?? 0) === 0 ? (
+      {res.loading ? <SkeletonRows count={3} /> : (list?.length ?? 0) === 0 ? (
         <EmptyState icon={<Users />} title={t('users.onlyYou')} />
       ) : (
         <ul className="divide-y divide-line/50 card">
-          {res.data!.map((u) => (
+          {list!.map((u) => (
             <li key={u.id} className="flex flex-wrap items-center gap-3 p-4">
               <span className="grid place-items-center size-10 rounded-full bg-accent/15 text-accent font-bold uppercase" aria-hidden>{u.name.slice(0, 1)}</span>
-              <div className="min-w-0 flex-1">
+              {/* En móvil, los botones bajan a otra línea en vez de estrechar el texto */}
+              <div className="min-w-0 flex-1 basis-52">
                 <p className="font-semibold">{u.name} {u.is_admin && <span className="badge bg-accent/15 text-accent ml-1">{t('users.admin')}</span>} {app.me?.id === u.id && <span className="badge bg-surface2 ml-1">{t('users.you')}</span>}</p>
                 <p className="text-xs text-muted">{t('users.created', { when: timeAgo(u.created_at) })} · {t('users.lastSeen', { when: u.last_seen ? timeAgo(u.last_seen) : t('never') })}</p>
+                {u.usage && <p className="text-xs text-muted"><UsageLine usage={u.usage} limits={u.limits} />{!u.limits && ` · ${t('limits.none')}`}</p>}
               </div>
+              {u.limits && res.data?.limit_defaults && <UserLimitsButton user={u} defaults={res.data.limit_defaults} onSaved={res.reload} />}
               <button type="button" className="btn btn-secondary btn-sm" onClick={async () => {
                 try {
                   const r = await regenerateUserToken(u.id)
@@ -225,6 +230,15 @@ export function UsersView() {
             </li>
           ))}
         </ul>
+      )}
+
+      {/* Multiusuario (API_TOKEN): quién puede registrarse, invitaciones y límites */}
+      {res.data?.multi_user_available && res.data.registration && (
+        <div className="mt-8 space-y-8">
+          <div className="card p-5"><RegistrationSettings mode={res.data.registration} onChange={res.reload} /></div>
+          <InvitesSection />
+          {res.data.limit_defaults && <div className="card p-5"><LimitDefaults key={JSON.stringify(res.data.limit_defaults)} defaults={res.data.limit_defaults} onSaved={res.reload} /></div>}
+        </div>
       )}
 
       <Dialog open={createOpen} onClose={() => setCreateOpen(false)} title={t('users.new')}>

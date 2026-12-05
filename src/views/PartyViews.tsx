@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from 'react-router-dom'
 import axios from 'axios'
 import { useTranslation } from 'react-i18next'
 import {
-  Copy, LogOut, Music2, PartyPopper, Pause, Play, Plus, QrCode, Search, Share2, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, WifiOff,
+  Copy, LogOut, Music2, PartyPopper, Pause, Play, Plus, Search, Share2, ThumbsDown, ThumbsUp, Trash2, TriangleAlert, Users, WifiOff,
 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import { useParty } from '../features/party/PartyProvider'
@@ -21,6 +21,7 @@ import { formatNumber, timeAgo } from '../i18n/format'
 import { PreviewButton } from '../features/preview/PreviewButton'
 import { releasePreview, startPreview, stopPreview } from '../features/preview/preview'
 import { useHold } from '../ui/useHold'
+import { QrCode } from '../ui/QrCode'
 
 // ======================================================================
 // Piezas comunes
@@ -167,23 +168,7 @@ function CreatePartyForm() {
 
 function InviteQr({ url }: { url: string }) {
   const { t } = useTranslation('party')
-  const [src, setSrc] = useState<string | null>(null)
-  const [failed, setFailed] = useState(false)
-  useEffect(() => {
-    let cancelled = false
-    setFailed(false)
-    // QR generado en local (no se envía el enlace a ningún servicio externo)
-    import('qrcode')
-      .then((QR) => QR.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#000000', light: '#ffffff' } }))
-      .then((svg) => { if (!cancelled) setSrc(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`) })
-      .catch(() => { if (!cancelled) setFailed(true) })
-    return () => {
-      cancelled = true
-    }
-  }, [url])
-  if (failed) return <div className="grid place-items-center size-56 rounded-2xl bg-surface2 text-muted"><QrCode className="size-10" aria-hidden /></div>
-  if (!src) return <div className="skeleton size-56 rounded-2xl" aria-busy="true" aria-label={t('host.qrLoading')} />
-  return <img src={src} width={224} height={224} alt={t('host.qrAlt')} className="size-56 rounded-2xl bg-white p-3 shadow-soft" />
+  return <QrCode url={url} alt={t('host.qrAlt')} loadingLabel={t('host.qrLoading')} />
 }
 
 function HostDashboard({ party }: { party: Party }) {
