@@ -83,6 +83,7 @@
     "error": "No se pudo cargar la muestra",
     "loading": "Preparando muestra…",
     "label": "Muestra",
-    "close": "Cerrar la muestra"
+    "close": "Cerrar la muestra",
+    "notFound": "No hay muestra de esta canción"
   }
 }

@@ -29,6 +29,7 @@ import { PasskeyLogin } from '../features/passkeys/PasskeyLogin'
 import { PasskeySettings } from '../features/passkeys/PasskeySettings'
 import { FeedSettings } from '../features/feeds/FeedSettings'
 import { StreamFormatSettings } from '../features/playback/StreamFormatSettings'
+import { PREVIEW_SOURCES, usePlaybackPrefs } from '../features/playback/prefs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { LANGUAGES, Language, setLanguage } from '../i18n'
 
@@ -205,11 +206,40 @@ function PlaybackSection() {
         <Switch checked={s.sponsorBlock} onChange={(v) => update({ sponsorBlock: v })} label={t('playback.sponsorBlock')} description={t('playback.sponsorBlockHint')} />
         <Switch checked={s.syncServer} onChange={(v) => update({ syncServer: v })} label={t('playback.sync')} description={t('playback.syncHint')} />
       </div>
+      <PreviewSourcesSettings />
       <div className="mt-4 pt-4 border-t border-line/50">
         <h3 className="font-semibold mb-1">{t('playback.equalizer')}</h3>
         <EqualizerPanel />
       </div>
     </Card>
+  )
+}
+
+/** De dónde salen las muestras de canciones (pulsación larga o «Escuchar muestra»). */
+function PreviewSourcesSettings() {
+  const [prefs, update] = usePlaybackPrefs()
+  const { t } = useTranslation('settings')
+  const on = prefs.previewSources
+  const toggle = (src: (typeof PREVIEW_SOURCES)[number], v: boolean) =>
+    update({ previewSources: PREVIEW_SOURCES.filter((x) => (x === src ? v : on.includes(x))) })
+  return (
+    <div className="mt-4 pt-4 border-t border-line/50">
+      <h3 className="font-semibold">{t('playback.previews')}</h3>
+      <p className="text-xs text-muted mt-0.5">{t('playback.previewsHint')}</p>
+      <div className="divide-y divide-line/50">
+        {PREVIEW_SOURCES.map((src) => (
+          <Switch
+            key={src}
+            checked={on.includes(src)}
+            // Al menos una: sin fuentes no habría muestras
+            disabled={on.length === 1 && on.includes(src)}
+            onChange={(v) => toggle(src, v)}
+            label={t(`playback.previewSource.${src}`)}
+            description={t(`playback.previewSource.${src}Hint`)}
+          />
+        ))}
+      </div>
+    </div>
   )
 }
 

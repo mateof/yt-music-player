@@ -83,6 +83,7 @@
     "error": "Non se puido cargar a mostra",
     "loading": "Preparando mostra…",
     "label": "Mostra",
-    "close": "Pechar a mostra"
+    "close": "Pechar a mostra",
+    "notFound": "Non hai mostra desta canción"
   }
 }

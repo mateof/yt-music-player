@@ -106,7 +106,17 @@
     "sponsorBlockHint": "Uses SponsorBlock to skip spoken intros and other non-music parts in videos.",
     "sync": "Sync with the server",
     "syncHint": "Saves podcast positions, history and queue so you can continue on another device.",
-    "equalizer": "Equaliser"
+    "equalizer": "Equaliser",
+    "previews": "Song previews",
+    "previewsHint": "When you long-press a song or use “Play preview”. Tried in this order; if none of the enabled ones has it, you're told there's no preview.",
+    "previewSource": {
+      "deezer": "Deezer",
+      "deezerHint": "30 s, instant. No account needed.",
+      "itunes": "Apple iTunes",
+      "itunesHint": "30 s, instant. Fewer Spanish-language songs.",
+      "youtube": "YouTube (server clip)",
+      "youtubeHint": "20 s of the song itself: always available, but takes a few seconds the first time."
+    }
   },
   "youtube": {
     "description": "Session used for your library, likes, history and podcasts.",

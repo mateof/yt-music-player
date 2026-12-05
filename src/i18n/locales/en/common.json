@@ -83,6 +83,7 @@
     "error": "Couldn't load the preview",
     "loading": "Preparing preview…",
     "label": "Preview",
-    "close": "Close the preview"
+    "close": "Close the preview",
+    "notFound": "No preview for this song"
   }
 }
