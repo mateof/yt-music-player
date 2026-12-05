@@ -82,7 +82,10 @@
     "configure": "Configurar",
     "resume": "Continuar onde o deixaches",
     "continue": "Continuar",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "openModeTitle": "O servidor non ten clave de administrador.",
+    "openModeBody": "Calquera na túa rede pode usalo e non se pode abrir a Internet.",
+    "openModeAction": "Protexer cunha clave"
   },
   "skipToContent": "Saltar ao contido",
   "jobs": {

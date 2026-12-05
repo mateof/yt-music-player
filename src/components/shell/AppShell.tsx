@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
 import {
   AlarmClock, ArrowLeft, AudioWaveform, BookmarkPlus, CalendarClock, Cloud, Compass, Download, FileInput, FolderDown, Gauge, History, Home, Library, Menu as MenuIcon,
-  Moon, Palette, PartyPopper, Podcast, Search, Settings, Shuffle, Sparkles, Sun, TriangleAlert, Users, WifiOff, X,
+  Moon, Palette, PartyPopper, Podcast, Search, Settings, ShieldAlert, Shuffle, Sparkles, Sun, TriangleAlert, Users, WifiOff, X,
 } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useJobs } from '../../context/JobsContext'
@@ -262,8 +262,18 @@ function Banners() {
   const player = usePlayer()
   const offer = player.resumeOffer
   const [dismissedExpired, setDismissedExpired] = useState(false)
+  // Servidor sin clave de administrador (modo abierto): un solo aviso, que se puede ocultar en la sesión
+  const [dismissedOpen, setDismissedOpen] = useState(() => sessionStorage.getItem('yt-open-mode-dismissed') === '1')
   return (
     <div className="space-y-3 px-4 sm:px-6 empty:hidden">
+      {app.me?.auth_mode === 'open' && !dismissedOpen && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm">
+          <ShieldAlert className="size-5 text-warning shrink-0" aria-hidden />
+          <p className="flex-1 min-w-48"><strong>{t('banners.openModeTitle')}</strong> {t('banners.openModeBody')}</p>
+          <TLink to="/status?section=security" className="btn btn-primary btn-sm">{t('banners.openModeAction')}</TLink>
+          <button type="button" className="icon-btn icon-btn-sm" onClick={() => { sessionStorage.setItem('yt-open-mode-dismissed', '1'); setDismissedOpen(true) }} aria-label={t('banners.hide')}><X className="size-4" aria-hidden /></button>
+        </div>
+      )}
       {app.authStatus?.expired && !dismissedExpired && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl border border-warning/40 bg-warning/10 p-3 text-sm">
           <TriangleAlert className="size-5 text-warning shrink-0" aria-hidden />
