@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
-import { Heart, History, Library, ListMusic, Play, Plus, Radio, Shuffle, Trash2 } from 'lucide-react'
+import { Heart, History, Library, ListMusic, Play, Plus, Radio, RefreshCw, Shuffle, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import {
-  AlbumSummary, Privacy, Song, clearHistory, createPlaylist, getAlbum, getArtist, getArtistReleases, getErrorMessage, getPlaylistDetail, getHistory, getLibraryPlaylists, getYtHistory, hiResThumb,
+  AlbumSummary, Privacy, Song, clearHistory, createPlaylist, getAlbum, getArtist, getArtistReleases, getErrorMessage, getPlaylistDetail, getHistory, getYtHistory, hiResThumb,
   formatTime, timeAgo,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
 import { useApp } from '../context/AppContext'
 import { useAsync } from '../ui/useAsync'
+import { useLibraryPlaylists } from '../features/playlists/libraryPlaylists'
 import { Cover, Dialog, EmptyState, ErrorBox, PageTitle, Section, SkeletonCards, SkeletonHero, SkeletonRows, Spinner } from '../ui/primitives'
 import { useSwipe } from '../ui/useSwipe'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
@@ -204,7 +205,7 @@ type LibTab = 'playlists' | 'history'
 export function LibraryView() {
   const [params, setParams] = useSearchParams()
   const tab: LibTab = params.get('tab') === 'history' ? 'history' : 'playlists'
-  const playlists = useAsync(getLibraryPlaylists, [], { enabled: tab === 'playlists', cacheKey: 'library:playlists' })
+  const playlists = useLibraryPlaylists(tab === 'playlists')
   const history = useAsync(getYtHistory, [], { enabled: tab === 'history', cacheKey: 'library:history' })
   const player = usePlayer()
   const [createOpen, setCreateOpen] = useState(false)
@@ -222,6 +223,12 @@ export function LibraryView() {
         <button type="button" role="tab" aria-selected={tab === 'playlists'} className="chip" onClick={() => setTab('playlists')}><Library className="size-4" aria-hidden /> {t('playlists')}</button>
         <button type="button" role="tab" aria-selected={tab === 'history'} className="chip" onClick={() => setTab('history')}><History className="size-4" aria-hidden /> {t('ytHistory')}</button>
         <TLink to="/recent" className="chip">{t('listenedHere')}</TLink>
+        {/* Las playlists se guardan un rato: lo cambiado desde YouTube Music se trae con esto (o al recargar) */}
+        {tab === 'playlists' && (
+          <button type="button" className="icon-btn icon-btn-sm ml-auto" onClick={playlists.reload} disabled={playlists.refreshing} aria-label={t('refreshPlaylists')} title={t('refreshPlaylists')}>
+            <RefreshCw className={`size-4 ${playlists.refreshing ? 'animate-spin' : ''}`} aria-hidden />
+          </button>
+        )}
       </div>
 
       <div ref={swipe}>
@@ -261,7 +268,7 @@ export function LibraryView() {
       )}
       </div>
 
-      <CreatePlaylistDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreated={() => playlists.reload()} />
+      <CreatePlaylistDialog open={createOpen} onClose={() => setCreateOpen(false)} onCreated={() => undefined} />
     </div>
   )
 }

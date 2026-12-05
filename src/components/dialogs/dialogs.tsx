@@ -1,11 +1,13 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useMemo, useState } from 'react'
 import { CalendarClock, Check, ListPlus, Plus, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import {
-  MediaKind, Playlist, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getLibraryPlaylists, getPlaylistsContaining, removeSongFromPlaylist, runSchedule,
+  MediaKind, Playlist, PlaylistOption, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getPlaylistsContaining, removeSongFromPlaylist, runSchedule,
 } from '../../services/api'
+import { useLibraryPlaylists } from '../../features/playlists/libraryPlaylists'
+import { forgetPlaylist, rememberPlaylist, useRecentPlaylist } from '../../features/playlists/recentPlaylist'
 import { useApp } from '../../context/AppContext'
 import { usePlayer } from '../../player/PlayerContext'
 import { useJobs } from '../../context/JobsContext'
@@ -58,12 +60,18 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
 
 // ================= Añadir a playlist =================
 
+const HIDDEN_PLAYLISTS = new Set(['LM', 'SE']) // «Me gusta» y episodios guardados: no se añade a mano
+
 export function AddToPlaylistDialog() {
   const { t } = useTranslation(['dialogs', 'common'])
   const app = useApp()
   const song = app.songToAdd
-  const [playlists, setPlaylists] = useState<Playlist[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // La lista de playlists está guardada (features/playlists): al abrir solo se pregunta a YouTube en
+  // cuáles está la canción, y esa misma respuesta trae las playlists (sin portada) por si aún no hay lista
+  const library = useLibraryPlaylists(!!song)
+  const recent = useRecentPlaylist()
+  const [options, setOptions] = useState<PlaylistOption[] | null>(null)
+  const [membershipFailed, setMembershipFailed] = useState(false)
   const [adding, setAdding] = useState<string | null>(null)
   const [added, setAdded] = useState<Set<string>>(new Set())
   const [membershipKnown, setMembershipKnown] = useState(false)
@@ -75,21 +83,35 @@ export function AddToPlaylistDialog() {
     if (!song) return
     let alive = true
     setAdded(new Set())
-    setPlaylists(null)
-    setError(null)
+    setOptions(null)
+    setMembershipKnown(false)
+    setMembershipFailed(false)
     // En cuáles está ya (para poder quitarla). Si falla o el servidor es antiguo, se muestran sin marcar.
-    const containing = getPlaylistsContaining(song.videoId).catch(() => null)
-    getLibraryPlaylists()
-      .then(async (p) => {
-        const ids = await containing
+    getPlaylistsContaining(song.videoId)
+      .then((r) => {
         if (!alive) return
-        setAdded(new Set(ids ?? []))
-        setMembershipKnown(ids !== null)
-        setPlaylists(p.filter((x) => x.playlistId && x.playlistId !== 'LM' && x.playlistId !== 'SE'))
+        setAdded(new Set(r.playlistIds))
+        setOptions(r.playlists ?? null)
+        setMembershipKnown(true)
       })
-      .catch((e) => { if (alive) setError(getErrorMessage(e, t('addToPlaylist.loadError'))) })
+      .catch(() => { if (alive) setMembershipFailed(true) })
     return () => { alive = false }
-  }, [song, t])
+  }, [song])
+
+  const playlists = useMemo<Playlist[] | null>(() => {
+    const lib = library.data
+    if (!lib && !options) return null
+    const list: Playlist[] = (lib ?? []).filter((p) => p.playlistId && !HIDDEN_PLAYLISTS.has(p.playlistId))
+    // Las que YouTube ofrece y aún no están en la lista guardada (p. ej. creadas desde otro sitio)
+    const known = new Set(list.map((p) => p.playlistId))
+    const extra = (options ?? []).filter((o) => !known.has(o.playlistId) && !HIDDEN_PLAYLISTS.has(o.playlistId))
+      .map((o) => ({ playlistId: o.playlistId, title: o.title, thumbnail: null }))
+    const all = [...extra, ...list]
+    // La del atajo «Añadir a X», la primera
+    const i = recent ? all.findIndex((p) => p.playlistId === recent.playlistId) : -1
+    return i > 0 ? [all[i], ...all.slice(0, i), ...all.slice(i + 1)] : all
+  }, [library.data, options, recent])
+  const error = !playlists && library.error && membershipFailed ? library.error || t('addToPlaylist.loadError') : null
 
   if (!song) return <Dialog open={false} onClose={app.closeAddToPlaylist} title="">{null}</Dialog>
 
@@ -101,10 +123,12 @@ export function AddToPlaylistDialog() {
       if (remove) {
         // El servidor busca la entrada (setVideoId) de la canción en la playlist
         await removeSongFromPlaylist(p.playlistId, song.videoId)
+        forgetPlaylist(p.playlistId)
         setAdded((s) => { const n = new Set(s); n.delete(p.playlistId); return n })
         toast(t('addToPlaylist.removed', { title: p.title }), 'success')
       } else {
         await addSongToPlaylist(p.playlistId, song.videoId)
+        rememberPlaylist(p.playlistId, p.title)
         setAdded((s) => new Set(s).add(p.playlistId))
         toast(t('addToPlaylist.added', { title: p.title }), 'success')
       }
@@ -120,7 +144,8 @@ export function AddToPlaylistDialog() {
     if (!newTitle.trim()) return
     setCreating(true)
     try {
-      await createPlaylist(newTitle.trim(), '', privacy, [song.videoId])
+      const r = await createPlaylist(newTitle.trim(), '', privacy, [song.videoId])
+      if (r.playlist?.playlistId) rememberPlaylist(r.playlist.playlistId, newTitle.trim())
       toast(t('addToPlaylist.created', { title: newTitle.trim() }), 'success')
       setNewTitle('')
       app.closeAddToPlaylist()

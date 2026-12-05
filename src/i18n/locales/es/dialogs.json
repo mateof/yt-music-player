@@ -24,7 +24,9 @@
     "inNone": "Aún no está en ninguna de tus playlists.",
     "undo": "Quitar de esta playlist",
     "removed": "Quitada de \"{{title}}\"",
-    "removeError": "No se pudo quitar la canción"
+    "removeError": "No se pudo quitar la canción",
+    "other": "Otra playlist",
+    "already": "Ya estaba en \"{{title}}\""
   },
   "saveQueue": {
     "title": "Guardar cola como playlist",

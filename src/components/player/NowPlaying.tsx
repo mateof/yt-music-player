@@ -302,6 +302,10 @@ function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobile
         <EqualizerButton short />
       </div>
       {mobileTab && (
+        // Tocar fuera de la hoja la cierra (como los diálogos)
+        <button type="button" tabIndex={-1} className="np-sheet-scrim fixed inset-0 z-20 cursor-default" aria-label={t('tabs.closePanel')} onClick={() => setMobileTab(null)} />
+      )}
+      {mobileTab && (
         <div ref={swipeSheet} className="np-sheet fixed inset-x-0 bottom-0 z-20 h-[72dvh] rounded-t-3xl border-t border-line/60 p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col">
           <div className="flex items-center justify-between mb-2">
             <Tabs tab={mobileTab} setTab={setMobileTab} cur={cur} />

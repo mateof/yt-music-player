@@ -5,6 +5,7 @@ import {
 } from '../services/api'
 import { toast, ToastKind } from '../ui/toast'
 import { clearAsyncCache } from '../ui/useAsync'
+import { clearLibraryPlaylists } from '../features/playlists/libraryPlaylists'
 
 export interface ScheduleDraft extends Partial<ScheduleInput> {
   type: 'playlist' | 'podcast'
@@ -124,12 +125,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refreshAuth])
 
   const isAuthenticated = !!authStatus?.authenticated
+  // Sesión de YouTube cerrada (o de otra cuenta al volver): las playlists guardadas ya no valen
+  useEffect(() => { if (!isAuthenticated) clearLibraryPlaylists() }, [isAuthenticated])
 
   const value = useMemo<AppApi>(() => ({
     backendUrl,
     refreshBackend: () => {
       // La URL o el token han cambiado: recargar la información del servidor
       clearAsyncCache()
+      clearLibraryPlaylists()
       setBackendUrlState(getBackendUrl())
       loadBackendInfo()
     },
