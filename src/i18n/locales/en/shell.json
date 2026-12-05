@@ -82,7 +82,10 @@
     "configure": "Configure",
     "resume": "Pick up where you left off",
     "continue": "Continue",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "openModeTitle": "The server has no admin key.",
+    "openModeBody": "Anyone on your network can use it and it can't be opened to the Internet.",
+    "openModeAction": "Protect with a key"
   },
   "skipToContent": "Skip to content",
   "jobs": {

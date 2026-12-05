@@ -127,6 +127,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   const app = useApp()
   const player = usePlayer()
   const supported = app.hasFeature('connect') && typeof WebSocket !== 'undefined'
+  const lastErrorRef = useRef<string | null>(null)
   const serverVersionRef = useRef(app.health?.version)
   serverVersionRef.current = app.health?.version
 
@@ -325,10 +326,17 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
         setDevices(list)
       },
       onCommand: (c) => handleCommandRef.current(c),
-      onError: (detail) => toast(detail || t('toast.error'), 'error'),
+      // Un mismo error (p. ej. al reconectar una y otra vez) se avisa una sola vez hasta volver a conectar
+      onError: (detail) => {
+        const msg = detail || t('toast.error')
+        if (lastErrorRef.current === msg) return
+        lastErrorRef.current = msg
+        toast(msg, 'error')
+      },
       onStatus: (s) => {
         setStatus(s)
         if (s === 'open') {
+          lastErrorRef.current = null
           if (wasOpenRef.current) setAnnounce(t('status.reconnected'))
           wasOpenRef.current = true
         } else if ((s === 'reconnecting' || s === 'offline') && wasOpenRef.current) {

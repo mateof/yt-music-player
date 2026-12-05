@@ -82,7 +82,10 @@
     "configure": "Configurar",
     "resume": "Continuar donde lo dejaste",
     "continue": "Continuar",
-    "dismiss": "Descartar"
+    "dismiss": "Descartar",
+    "openModeTitle": "El servidor no tiene clave de administrador.",
+    "openModeBody": "Cualquiera en tu red puede usarlo y no se puede abrir a Internet.",
+    "openModeAction": "Proteger con una clave"
   },
   "skipToContent": "Saltar al contenido",
   "jobs": {
