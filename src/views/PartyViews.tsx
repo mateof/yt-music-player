@@ -19,7 +19,7 @@ import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { toast } from '../ui/toast'
 import { formatNumber, timeAgo } from '../i18n/format'
 import { PreviewButton } from '../features/preview/PreviewButton'
-import { startPreview, stopPreview } from '../features/preview/preview'
+import { releasePreview, startPreview, stopPreview } from '../features/preview/preview'
 import { useHold } from '../ui/useHold'
 
 // ======================================================================
@@ -629,7 +629,7 @@ function GuestSongRow({ song, client, already, proposing, onPropose }: {
 }) {
   const { t } = useTranslation('party')
   // Mantener pulsada la fila: suena la muestra mientras se mantiene
-  const hold = useHold<HTMLLIElement>(() => startPreview({ videoId: song.videoId, title: song.title, artist: song.artist }, client.previewUrl(song)), stopPreview)
+  const hold = useHold<HTMLLIElement>(() => startPreview({ videoId: song.videoId, title: song.title, artist: song.artist }, client.previewUrl(song)), releasePreview)
   return (
     <li {...hold} className="flex items-center gap-2 rounded-2xl p-2 hover:bg-surface2/60">
       <Cover src={song.thumbnail} size={48} rounded="rounded-lg" className="size-12 shrink-0" icon={<Music2 className="size-5" />} />

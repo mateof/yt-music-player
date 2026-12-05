@@ -106,7 +106,17 @@
     "sponsorBlockHint": "Usa SponsorBlock para saltar introducións faladas e outras partes sen música nos vídeos.",
     "sync": "Sincronizar co servidor",
     "syncHint": "Garda as posicións dos podcasts, o historial e a cola para continuar noutro dispositivo.",
-    "equalizer": "Ecualizador"
+    "equalizer": "Ecualizador",
+    "previews": "Mostras de cancións",
+    "previewsHint": "Ao manter premida unha canción ou en «Escoitar mostra». Próbase nesta orde; se ningunha das activadas a ten, avísase de que non hai mostra.",
+    "previewSource": {
+      "deezer": "Deezer",
+      "deezerHint": "30 s, ao momento. Non precisa conta.",
+      "itunes": "Apple iTunes",
+      "itunesHint": "30 s, ao momento. Ten menos cancións en español.",
+      "youtube": "YouTube (recorte do servidor)",
+      "youtubeHint": "20 s da propia canción: sempre está, pero tarda uns segundos a primeira vez."
+    }
   },
   "youtube": {
     "description": "Sesión usada para a túa biblioteca, Gústame, historial e podcasts.",

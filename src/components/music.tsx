@@ -9,7 +9,7 @@ import {
   removeSongOffline, saveSongOffline, triggerDownload, formatTime,
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
-import { startPreview, stopPreview, togglePreview } from '../features/preview/preview'
+import { releasePreview, startPreview, togglePreview } from '../features/preview/preview'
 import { useHold } from '../ui/useHold'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
@@ -70,7 +70,7 @@ export function canPreview(song: Song): boolean {
 export function useHoldPreview<T extends HTMLElement>(song: Song | undefined | null) {
   return useHold<T>(
     song && canPreview(song) ? () => startPreview({ videoId: song.videoId, title: song.title, artist: song.artist }, getPreviewUrl(song)) : null,
-    stopPreview,
+    releasePreview,
   )
 }
 

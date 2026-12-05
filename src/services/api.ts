@@ -1,6 +1,7 @@
 import axios, { AxiosInstance } from 'axios'
 import { formatBytes as fmtBytes, timeAgo as fmtTimeAgo } from '../i18n/format'
 import i18n from '../i18n'
+import { previewQuery } from '../features/preview/preview'
 
 const STORAGE_KEY = 'yt-music-backend-url'
 const TOKEN_KEY = 'yt-music-api-token'
@@ -341,11 +342,7 @@ export function getStreamUrl(videoId: string): string {
 
 /** Muestra corta de la canción (servidor ≥ 1.4.19): la de Deezer si la tiene o 20 s recortados. */
 export function getPreviewUrl(song: Pick<Song, 'videoId' | 'title' | 'artist' | 'durationSeconds'>): string {
-  const p = new URLSearchParams()
-  if (song.title) p.set('title', song.title)
-  if (song.artist) p.set('artist', song.artist)
-  if (song.durationSeconds) p.set('duration', String(Math.round(song.durationSeconds)))
-  return buildBackendUrl(`/api/preview/${encodeURIComponent(song.videoId)}?${p}`)
+  return buildBackendUrl(`/api/preview/${encodeURIComponent(song.videoId)}?${previewQuery(song)}`)
 }
 
 /**

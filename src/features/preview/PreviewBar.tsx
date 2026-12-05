@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { AudioLines, X } from 'lucide-react'
 import { usePlayer } from '../../player/PlayerContext'
 import { Spinner } from '../../ui/primitives'
-import { stopPreview, usePreview } from './preview'
+import { failedStatus, stopPreview, usePreview } from './preview'
 
 /**
  * Barra flotante mientras suena una muestra (en la app, no en la pantalla de invitado).
@@ -16,7 +16,7 @@ export function PreviewBar() {
   const player = usePlayer()
   const isPlaying = player.playback.isPlaying
   const pausedByUs = useRef(false)
-  const active = !!preview && preview.status !== 'error'
+  const active = !!preview && !failedStatus(preview)
 
   useEffect(() => {
     if (active && isPlaying) {
@@ -57,7 +57,7 @@ export function PreviewBar() {
       {preview.status === 'loading' ? <Spinner className="size-4 shrink-0" /> : <AudioLines className="size-4 shrink-0 text-accent" aria-hidden />}
       <div className="min-w-0 flex-1">
         <p className="truncate text-xs text-muted">
-          {preview.status === 'error' ? t('preview.error') : preview.status === 'loading' ? t('preview.loading') : t('preview.label')}
+          {preview.status === 'notfound' ? t('preview.notFound') : preview.status === 'error' ? t('preview.error') : preview.status === 'loading' ? t('preview.loading') : t('preview.label')}
         </p>
         <p className="truncate text-sm font-semibold">{preview.title}<span className="font-normal text-muted"> · {preview.artist}</span></p>
         <div className="mt-1 h-1 rounded-full bg-fg/10 overflow-hidden"><div className="h-full bg-accent" style={{ width: `${Math.round(preview.progress * 100)}%` }} /></div>
