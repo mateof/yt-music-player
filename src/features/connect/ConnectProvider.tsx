@@ -10,6 +10,7 @@ import {
   DeviceIdentity, IncomingCommand, detectDeviceKind, detectPlatform, getSavedDeviceName, resolveDeviceIdentity, saveDeviceName,
 } from '../../services/connect'
 import { toast } from '../../ui/toast'
+import { compareVersions } from '../../native/updater'
 
 const MAX_QUEUE = 200
 const STATE_THROTTLE_MS = 500
@@ -126,6 +127,8 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   const app = useApp()
   const player = usePlayer()
   const supported = app.hasFeature('connect') && typeof WebSocket !== 'undefined'
+  const serverVersionRef = useRef(app.health?.version)
+  serverVersionRef.current = app.health?.version
 
   const defaultName = useDefaultName()
   const [savedName, setSavedName] = useState<string | null>(() => getSavedDeviceName())
@@ -306,6 +309,7 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!supported || !identity) return
     const client = new ConnectClient({
+      authInMessage: () => compareVersions(serverVersionRef.current ?? '0', '1.4.23') >= 0,
       device: () => {
         sentNameRef.current = nameRef.current
         return { id: identity.id, name: nameRef.current, kind: detectDeviceKind() }

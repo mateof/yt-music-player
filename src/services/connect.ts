@@ -1,7 +1,9 @@
 import { getApiToken, getBackendUrl } from './api'
 
 /**
- * Cliente de Connect (contrato v1.3.0, §1): WebSocket `GET /api/ws?api_key=TOKEN`.
+ * Cliente de Connect (contrato v1.3.0, §1): WebSocket `GET /api/ws`. Desde el servidor 1.4.23 el
+ * token va en el primer mensaje (`{type: "auth", token}`) y no en la URL (acabaría en los logs de
+ * los proxies); con servidores anteriores, `?api_key=TOKEN`.
  *
  * - Reconexión con espera exponencial y jitter (1 s → 30 s), reiniciada al conectar.
  * - Latido `ping` cada 25 s; si no llega `pong` en 10 s se da la conexión por muerta.
@@ -74,6 +76,8 @@ type ServerMessage =
   | { type: 'pong' }
 
 export interface ConnectClientOptions {
+  /** Servidor 1.4.23+: el token va en el primer mensaje en vez de en la URL */
+  authInMessage?: () => boolean
   device: () => DeviceInfo
   onDevices: (devices: ConnectDevice[]) => void
   onCommand: (cmd: IncomingCommand) => void
@@ -86,9 +90,9 @@ const PONG_TIMEOUT_MS = 10_000
 const BACKOFF_BASE_MS = 1_000
 const BACKOFF_MAX_MS = 30_000
 
-export function connectWsUrl(): string {
+export function connectWsUrl(tokenInUrl = false): string {
   const base = getBackendUrl().replace(/\/+$/, '').replace(/^http(s?):\/\//i, (_m, s: string) => `ws${s}://`)
-  const token = getApiToken()
+  const token = tokenInUrl ? getApiToken() : ''
   return `${base}/api/ws${token ? `?api_key=${encodeURIComponent(token)}` : ''}`
 }
 
@@ -174,7 +178,7 @@ export class ConnectClient {
     this.setStatus(this.attempts === 0 ? 'connecting' : 'reconnecting')
     let ws: WebSocket
     try {
-      ws = new WebSocket(connectWsUrl())
+      ws = new WebSocket(connectWsUrl(!this.opts.authInMessage?.()))
     } catch {
       this.scheduleRetry()
       return
@@ -183,6 +187,8 @@ export class ConnectClient {
     ws.onopen = () => {
       if (this.ws !== ws) return
       this.attempts = 0
+      const token = getApiToken()
+      if (this.opts.authInMessage?.() && token) ws.send(JSON.stringify({ type: 'auth', token }))
       ws.send(JSON.stringify({ type: 'hello', device: this.opts.device() }))
       // Reenviar el último estado conocido para que los demás nos vean al momento
       if (this.lastState) ws.send(JSON.stringify({ type: 'state', state: this.lastState }))

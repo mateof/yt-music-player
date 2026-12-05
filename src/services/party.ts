@@ -46,7 +46,8 @@ export interface CreatePartyInput {
   max_per_guest: number
 }
 
-export const PARTY_CODE_RE = /^[A-Z0-9]{6}$/
+/** 8 caracteres desde el servidor 1.4.23 (6 en las fiestas anteriores) */
+export const PARTY_CODE_RE = /^[A-Z0-9]{6,10}$/
 
 export function normalizePartyCode(code: string): string {
   return code.trim().toUpperCase()

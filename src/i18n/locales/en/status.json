@@ -230,5 +230,25 @@
       "copyFailed": "Couldn't copy; select it and copy it by hand",
       "saved": "I've saved it"
     }
+  },
+  "audit": {
+    "open": "Security log",
+    "title": "Security log",
+    "subtitle": "Failed sign-ins, lockouts, new accounts and changes made by administrators.",
+    "failuresOnly": "Only failures",
+    "empty": "Nothing logged.",
+    "by": "by {{user}}",
+    "from": "from {{ip}}",
+    "actions": {
+      "auth": {
+        "failed": "Failed sign-in",
+        "locked": "IP blocked",
+        "account_locked": "Account locked (from outside)"
+      },
+      "register": "Account sign-up",
+      "login": {
+        "passkey": "Passkey sign-in"
+      }
+    }
   }
 }

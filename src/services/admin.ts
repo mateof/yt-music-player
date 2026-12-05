@@ -128,3 +128,18 @@ export async function restoreBackupUpload(file: File): Promise<RestoreResult> {
 export async function cancelPendingRestore(): Promise<void> {
   await getApi().delete('/api/admin/backups/restore')
 }
+
+/** Registro de seguridad (servidor 1.4.23+): accesos fallidos, bloqueos, registros y acciones de admin. */
+export interface AuditEntry {
+  id: number
+  at: string
+  action: string
+  ok: boolean
+  user: string | null
+  ip: string | null
+  detail: Record<string, unknown> | null
+}
+
+export async function getAuditLog(failuresOnly = false): Promise<AuditEntry[]> {
+  return (await getApi().get<{ entries: AuditEntry[] }>('/api/admin/audit', { params: { limit: 300, failures: failuresOnly } })).data.entries
+}
