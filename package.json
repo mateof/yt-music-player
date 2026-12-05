@@ -1,7 +1,7 @@
 {
   "name": "yt-music-frontend",
   "private": true,
-  "version": "1.4.32",
+  "version": "1.4.33",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -21,7 +21,7 @@
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "@oddbird/popover-polyfill": "^0.7.3",
     "axios": "^1.6.0",
-    "i18next": "^25.10.10",
+    "i18next": "^26.7.2",
     "lucide-react": "^1.82.0",
     "qrcode": "^1.5.4",
     "react": "^18.2.0",

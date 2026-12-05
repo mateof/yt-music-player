@@ -69,7 +69,14 @@ export function setApiToken(token: string): void {
 // Las URL de <audio>, carátulas y descargas llevan la credencial en la query (el navegador no
 // manda cabeceras ahí) y acaban en logs e historial. En vez de la clave de verdad se usa un token
 // que caduca a las 24 h y solo sirve para leer audio. Con un servidor antiguo se usa la clave.
-const MEDIA_PATHS = ['/api/stream/', '/api/preview/', '/api/video/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/']
+const MEDIA_PATHS = ['/api/stream/', '/api/preview/', '/api/video/', '/api/download/', '/api/local/stream/', '/api/local/download/', '/api/local/download-zip/', '/api/local/cover/', '/api/admin/backups/']
+
+/** Rutas que se abren con un enlace (<audio>, <img>, descargas): llevan el token de medios, no el de verdad. */
+function isMediaPath(path: string): boolean {
+  // Servidor 1.4.23+: también la lista M3U de una carpeta (no el resto de /api/local/playlists)
+  if (path.startsWith('/api/local/playlists/')) return path.split('?')[0].endsWith('/m3u')
+  return MEDIA_PATHS.some((p) => path.startsWith(p))
+}
 const MEDIA_MARGIN_S = 2 * 3600
 let media: { owner: string; token: string; exp: number } | null = null
 let mediaPending: Promise<void> | null = null
@@ -101,7 +108,7 @@ export function refreshMediaToken(): Promise<void> {
 }
 
 function mediaTokenFor(path: string): string | null {
-  if (!MEDIA_PATHS.some((p) => path.startsWith(p))) return null
+  if (!isMediaPath(path)) return null
   const owner = mediaOwner()
   const fresh = media && media.owner === owner && media.exp - Date.now() / 1000 > 60
   if (!media || media.owner !== owner || media.exp - Date.now() / 1000 < MEDIA_MARGIN_S) void refreshMediaToken()

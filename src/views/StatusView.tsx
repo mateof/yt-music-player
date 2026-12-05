@@ -16,6 +16,7 @@ import { Dialog, EmptyState, ErrorBox, PageTitle, SkeletonCards, Spinner, copyTe
 import { toast } from '../ui/toast'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { ActivityPanel } from '../features/activity/ActivityPanel'
+import { AuditLogButton } from '../features/status/AuditLog'
 
 const AUTO_REFRESH_MS = 10_000
 const UPDATE_POLL_MS = 1500
@@ -263,6 +264,7 @@ function SecurityPanel({ security, onChanged }: { security: SecuritySummary; onC
             <Unlock className="size-4" aria-hidden /> {t('security.unblock')}
           </button>
         )}
+        <AuditLogButton />
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirmRevoke(true)}>
           <LogOut className="size-4" aria-hidden /> {t('security.revoke')}
         </button>

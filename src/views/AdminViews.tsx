@@ -28,7 +28,8 @@ function intervalLabel(h: number, t: TFunction<'admin'>): string {
 export function SchedulesView() {
   const app = useApp()
   const jobs = useJobs()
-  const res = useAsync(getSchedules, [])
+  // Solo administradores (servidor 1.4.23+: la lista ya no es pública para los demás)
+  const res = useAsync(getSchedules, [], { enabled: app.isAdmin })
   const [toDelete, setToDelete] = useState<Schedule | null>(null)
   const [editing, setEditing] = useState<Schedule | null>(null)
   const { t: tc } = useTranslation('common')

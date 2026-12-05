@@ -230,5 +230,25 @@
       "copyFailed": "Non se puido copiar; selecciónaa e cópiaa a man",
       "saved": "Xa a gardei"
     }
+  },
+  "audit": {
+    "open": "Rexistro de seguridade",
+    "title": "Rexistro de seguridade",
+    "subtitle": "Accesos fallidos, bloqueos, contas novas e cambios feitos por administradores.",
+    "failuresOnly": "Só o que fallou",
+    "empty": "Non hai nada rexistrado.",
+    "by": "por {{user}}",
+    "from": "desde {{ip}}",
+    "actions": {
+      "auth": {
+        "failed": "Acceso fallido",
+        "locked": "IP bloqueada",
+        "account_locked": "Conta bloqueada (desde fóra)"
+      },
+      "register": "Rexistro de conta",
+      "login": {
+        "passkey": "Inicio de sesión con passkey"
+      }
+    }
   }
 }
