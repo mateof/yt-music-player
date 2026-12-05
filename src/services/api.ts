@@ -266,7 +266,8 @@ export interface Playlist {
   playlistId: string
   title: string
   thumbnail: string | null
-  trackCount: number
+  /** Puede faltar: YouTube no siempre lo da */
+  trackCount?: number | null
 }
 
 export interface PlaylistDetail {
@@ -392,15 +393,36 @@ export async function logout(): Promise<AuthResponse> {
 // ============ Biblioteca (requiere autenticación) ============
 
 /** Ids de las playlists propias que ya contienen la canción (servidor ≥ 1.4.18). */
-export async function getPlaylistsContaining(videoId: string): Promise<string[]> {
-  const response = await api.get<{ playlistIds: string[] }>(`/api/library/playlists/containing/${encodeURIComponent(videoId)}`)
-  return response.data.playlistIds ?? []
+/** Playlist en la que se puede guardar una canción, según el diálogo de YouTube (sin portada ni número). */
+export interface PlaylistOption {
+  playlistId: string
+  title: string
+  privacy?: string | null
 }
 
-export async function getLibraryPlaylists(): Promise<Playlist[]> {
-  const response = await api.get<{ playlists: Playlist[] }>('/api/library/playlists')
+/**
+ * En qué playlists está ya la canción y en cuáles se puede guardar (una sola petición a YouTube).
+ * `playlists` falta con servidores anteriores a la 1.4.21.
+ */
+export async function getPlaylistsContaining(videoId: string): Promise<{ playlistIds: string[]; playlists?: PlaylistOption[] }> {
+  const response = await api.get<{ playlistIds: string[]; playlists?: PlaylistOption[] }>(`/api/library/playlists/containing/${encodeURIComponent(videoId)}`)
+  return { playlistIds: response.data.playlistIds ?? [], playlists: response.data.playlists }
+}
+
+/** Mejor usar features/playlists/libraryPlaylists, que las guarda. `fresh`: que el servidor no use su copia. */
+export async function getLibraryPlaylists(fresh = false): Promise<Playlist[]> {
+  const response = await api.get<{ playlists: Playlist[] }>('/api/library/playlists', { params: fresh ? { fresh: true } : {} })
   return response.data.playlists
 }
+
+/**
+ * Cambios en las playlists propias: `changed` (creada, editada, borrada: hay que volver a pedir la
+ * lista) y `count` ({playlistId, delta}: se ha añadido o quitado una canción).
+ */
+export const playlistEvents = new EventTarget()
+const playlistsChanged = () => playlistEvents.dispatchEvent(new Event('changed'))
+const playlistCount = (playlistId: string, delta: number) =>
+  playlistEvents.dispatchEvent(new CustomEvent('count', { detail: { playlistId, delta } }))
 
 export async function getLikedSongs(limit: number = 100): Promise<LikedSongs> {
   const response = await api.get<LikedSongs>('/api/library/liked-songs', {
@@ -423,6 +445,7 @@ export async function removeSongFromPlaylist(
     `/api/library/playlist/${encodeURIComponent(playlistId)}/songs/${encodeURIComponent(videoId)}`,
     { params: setVideoId ? { setVideoId } : {} }
   )
+  playlistCount(playlistId, -1)
   return response.data
 }
 
@@ -707,6 +730,7 @@ export async function createPlaylist(
     privacy,
     ...(videoIds && videoIds.length ? { videoIds } : {}),
   })
+  playlistsChanged()
   return response.data
 }
 
@@ -715,6 +739,7 @@ export async function editPlaylist(
   changes: { title?: string; description?: string; privacy?: Privacy }
 ): Promise<{ success: boolean }> {
   const response = await api.patch(`/api/library/playlist/${encodeURIComponent(playlistId)}`, changes)
+  playlistsChanged()
   return response.data
 }
 
@@ -734,11 +759,13 @@ export async function addSongToPlaylist(
   const response = await api.post(`/api/library/playlist/${encodeURIComponent(playlistId)}/add`, {
     videoId,
   })
+  playlistCount(playlistId, 1)
   return response.data
 }
 
 export async function deletePlaylist(playlistId: string): Promise<{ success: boolean; message: string }> {
   const response = await api.delete(`/api/library/playlist/${encodeURIComponent(playlistId)}`)
+  playlistsChanged()
   return response.data
 }
 

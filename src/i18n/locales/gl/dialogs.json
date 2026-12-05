@@ -24,7 +24,9 @@
     "inNone": "Aínda non está en ningunha das túas playlists.",
     "undo": "Quitar desta playlist",
     "removed": "Quitada de \"{{title}}\"",
-    "removeError": "Non se puido quitar a canción"
+    "removeError": "Non se puido quitar a canción",
+    "other": "Outra playlist",
+    "already": "Xa estaba en \"{{title}}\""
   },
   "saveQueue": {
     "title": "Gardar a cola como lista",

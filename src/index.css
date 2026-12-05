@@ -514,6 +514,7 @@ dialog.modal[open]::backdrop { opacity: 1; }
    con el fondo en movimiento, obligaba a recalcularlo en cada fotograma) */
 .np-panel { background: var(--c-glass-strong); }
 .np-sheet { background: var(--c-elevated); box-shadow: var(--shadow-lift); }
+.np-sheet-scrim { background: color-mix(in srgb, black 25%, transparent); }
 @media (prefers-reduced-motion: no-preference) {
   .np-sheet { animation: sheet-up 260ms cubic-bezier(.2,.8,.2,1) both; }
 }

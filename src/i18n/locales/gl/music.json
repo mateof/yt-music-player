@@ -26,7 +26,9 @@
     "downloadVideo": "Descargar vídeo (MP4)",
     "goToArtistNamed": "Ir a {{name}}",
     "findAlbum": "Buscar o álbum",
-    "preview": "Escoitar mostra"
+    "preview": "Escoitar mostra",
+    "addToRecent": "Engadir a \"{{title}}\"",
+    "addToOther": "Engadir a outra playlist…"
   },
   "toast": {
     "liked": "Engadida a \"Gústame\"",

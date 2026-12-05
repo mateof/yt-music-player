@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { TFunction } from 'i18next'
 import { AlarmClock, Bell, BellRing, Pencil, Plus, Sun, Trash2, TriangleAlert, Volume2 } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { getLibraryPlaylists, getLocalPlaylists } from '../services/api'
+import { getLocalPlaylists } from '../services/api'
+import { useLibraryPlaylists } from '../features/playlists/libraryPlaylists'
 import { getMixes } from '../services/stats'
 import { useAsync } from '../ui/useAsync'
 import { Dialog, EmptyState, PageTitle, Slider, Spinner, Switch } from '../ui/primitives'
@@ -184,7 +185,7 @@ function AlarmEditor({ alarm, isNew, onClose }: { alarm: Alarm; isNew: boolean; 
   const ids = { time: useId(), label: useId(), source: useId() }
   const authed = app.isAuthenticated
   const statsOn = app.hasFeature('stats')
-  const playlists = useAsync(getLibraryPlaylists, [app.backendUrl], { enabled: authed })
+  const playlists = useLibraryPlaylists(authed)
   const mixes = useAsync(getMixes, [app.backendUrl], { enabled: statsOn })
   const locals = useAsync(getLocalPlaylists, [app.backendUrl])
   const loadingSources = (authed && playlists.loading) || (statsOn && mixes.loading) || locals.loading

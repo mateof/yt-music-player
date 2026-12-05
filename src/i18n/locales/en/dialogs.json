@@ -24,7 +24,9 @@
     "inNone": "Not in any of your playlists yet.",
     "undo": "Remove from this playlist",
     "removed": "Removed from \"{{title}}\"",
-    "removeError": "Couldn't remove the song"
+    "removeError": "Couldn't remove the song",
+    "other": "Other playlist",
+    "already": "Already in \"{{title}}\""
   },
   "saveQueue": {
     "title": "Save queue as playlist",

@@ -10,6 +10,7 @@ import {
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
 import { releasePreview, startPreview, togglePreview } from '../features/preview/preview'
+import { quickAddToPlaylist, useRecentPlaylist } from '../features/playlists/recentPlaylist'
 import { useHold } from '../ui/useHold'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
@@ -82,6 +83,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
   const go = useTransitionNavigate()
   const offline = useOffline(song.videoId)
   const rating = useRating(song)
+  const recent = useRecentPlaylist()
 
   const like = async (r: LikeStatus) => {
     if (!app.isAuthenticated) return app.requestLogin()
@@ -124,7 +126,15 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
           <MenuItem icon={<Heart className={rating === 'LIKE' ? 'fill-current text-accent' : ''} />} onClick={() => { close(); like(rating === 'LIKE' ? 'INDIFFERENT' : 'LIKE') }}>
             {rating === 'LIKE' ? t('menu.unlike') : t('menu.like')}
           </MenuItem>
-          <MenuItem icon={<ListPlus />} onClick={() => { close(); app.openAddToPlaylist(song) }}>{t('menu.addToPlaylist')}</MenuItem>
+          {recent && app.isAuthenticated ? (
+            // Hace poco se añadió otra canción a «recent»: directamente ahí, o elegir otra
+            <>
+              <MenuItem icon={<ListPlus />} onClick={() => { close(); void quickAddToPlaylist(song, app.openAddToPlaylist) }}>{t('menu.addToRecent', { title: recent.title })}</MenuItem>
+              <MenuItem icon={<ListPlus />} onClick={() => { close(); app.openAddToPlaylist(song) }}>{t('menu.addToOther')}</MenuItem>
+            </>
+          ) : (
+            <MenuItem icon={<ListPlus />} onClick={() => { close(); app.openAddToPlaylist(song) }}>{t('menu.addToPlaylist')}</MenuItem>
+          )}
           {artists.map((a) => (
             <MenuItem key={a.to} icon={<User />} onClick={() => { close(); go(a.to) }}>{artists.length > 1 ? t('menu.goToArtistNamed', { name: a.name }) : t('menu.goToArtist')}</MenuItem>
           ))}

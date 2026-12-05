@@ -26,7 +26,9 @@
     "downloadVideo": "Download video (MP4)",
     "goToArtistNamed": "Go to {{name}}",
     "findAlbum": "Find the album",
-    "preview": "Play a preview"
+    "preview": "Play a preview",
+    "addToRecent": "Add to \"{{title}}\"",
+    "addToOther": "Add to another playlist…"
   },
   "toast": {
     "liked": "Added to \"Liked\"",
