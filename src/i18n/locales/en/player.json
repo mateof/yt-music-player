@@ -93,7 +93,11 @@
     "autoplay": "Autoplay",
     "autoplayHint": "When the queue ends, keep playing related songs.",
     "autoplayRepeat": "Not used while Repeat is on.",
-    "autoplaySection": "Autoplay · related songs"
+    "autoplaySection": "Autoplay · related songs",
+    "more": "Options for {{title}}",
+    "menuUp": "Move up in the queue",
+    "menuDown": "Move down in the queue",
+    "menuRemove": "Remove from the queue"
   },
   "eq": {
     "needsProcessing": "Turn on \"Audio processing\" in Settings → Playback to use it.",

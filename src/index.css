@@ -377,6 +377,9 @@ dialog.modal[open]::backdrop { opacity: 1; }
   box-shadow: var(--shadow-lift);
   margin: 0;
   inset: auto;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   transition: opacity 140ms ease-out, display 140ms, overlay 140ms;
   transition-behavior: allow-discrete;
   opacity: 0;
@@ -389,6 +392,8 @@ dialog.modal[open]::backdrop { opacity: 1; }
   .menu[popover] {
     position-area: block-end span-inline-start;
     position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    position-try-order: most-block-size;
+    max-height: calc(100% - 12px);
     margin-block: 6px;
     transform-origin: top right;
   }

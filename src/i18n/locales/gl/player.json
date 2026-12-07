@@ -93,7 +93,11 @@
     "autoplay": "Reprodución automática",
     "autoplayHint": "Ao rematar a cola, segue con cancións relacionadas.",
     "autoplayRepeat": "Non se usa mentres «Repetir» está activado.",
-    "autoplaySection": "Reprodución automática · relacionadas"
+    "autoplaySection": "Reprodución automática · relacionadas",
+    "more": "Opcións de {{title}}",
+    "menuUp": "Subir na cola",
+    "menuDown": "Baixar na cola",
+    "menuRemove": "Quitar da cola"
   },
   "eq": {
     "needsProcessing": "Activa \"Procesado de audio\" en Axustes → Reprodución para usalo.",

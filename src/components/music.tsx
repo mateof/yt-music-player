@@ -75,7 +75,7 @@ export function useHoldPreview<T extends HTMLElement>(song: Song | undefined | n
   )
 }
 
-export function SongActionsMenu({ song, extra, label, triggerClassName }: { song: Song; extra?: (close: () => void) => ReactNode; label?: string; triggerClassName?: string }) {
+export function SongActionsMenu({ song, extra, label, triggerClassName, inQueue = false }: { song: Song; extra?: (close: () => void) => ReactNode; label?: string; triggerClassName?: string; inQueue?: boolean }) {
   const artists = artistTargets(song)
   const { t } = useTranslation('music')
   const player = usePlayer()
@@ -115,8 +115,12 @@ export function SongActionsMenu({ song, extra, label, triggerClassName }: { song
     <Menu trigger={<MoreHorizontal className="size-5" aria-hidden />} label={label ?? t('moreOptions')} triggerClassName={triggerClassName ?? 'icon-btn icon-btn-sm'}>
       {(close) => (
         <>
-          <MenuItem icon={<ListStart />} onClick={() => { player.playNextSongs([song]); toast(t('toast.playNext')); close() }}>{t('menu.playNext')}</MenuItem>
-          <MenuItem icon={<ListEnd />} onClick={() => { player.addSongsToQueue([song]); toast(t('toast.queued')); close() }}>{t('menu.addToQueue')}</MenuItem>
+          {!inQueue && (
+            <>
+              <MenuItem icon={<ListStart />} onClick={() => { player.playNextSongs([song]); toast(t('toast.playNext')); close() }}>{t('menu.playNext')}</MenuItem>
+              <MenuItem icon={<ListEnd />} onClick={() => { player.addSongsToQueue([song]); toast(t('toast.queued')); close() }}>{t('menu.addToQueue')}</MenuItem>
+            </>
+          )}
           <MenuItem icon={<Radio />} onClick={() => { close(); player.startRadio(song).catch(() => toast(t('errors.radio'), 'error')) }}>{t('menu.startRadio')}</MenuItem>
           {/* Muestra corta sin cambiar de canción (solo canciones de YouTube; los episodios son largos) */}
           {canPreview(song) && (
