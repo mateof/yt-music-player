@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, Infinity as InfinityIcon, ListMusic, Save, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
@@ -24,6 +24,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
   const [drag, setDrag] = useState<{ from: number; over: number; pointerId: number; offsetY: number; y: number } | null>(null)
   const [announce, setAnnounce] = useState('')
   const [prefs, setPrefs] = usePlaybackPrefs()
+  useScrollToCurrent(listRef, queue.pos)
 
   const say = (msg: string) => {
     setAnnounce('')
@@ -197,4 +198,43 @@ function RowButton({ hasMenu, onClick, current, children }: { hasMenu: boolean; 
       {children}
     </button>
   )
+}
+
+/**
+ * Al mostrarse la cola (al abrirla o al llegar a su pestaña), la lista se coloca en la canción que suena.
+ * El panel puede montarse oculto (reproductor cerrado): se espera a que la lista tenga altura.
+ * Después no se mueve sola, para no pelear con el scroll del usuario.
+ */
+function useScrollToCurrent(listRef: React.RefObject<HTMLOListElement | null>, pos: number) {
+  const posRef = useRef(pos)
+  posRef.current = pos
+
+  const center = () => {
+    const list = listRef.current
+    const row = list?.querySelectorAll<HTMLElement>(':scope > li[data-row]')[posRef.current]
+    if (!list || !row || !list.clientHeight) return false
+    const l = list.getBoundingClientRect()
+    const r = row.getBoundingClientRect()
+    list.scrollTop += r.top - l.top - (list.clientHeight - r.height) / 2
+    return true
+  }
+
+  useLayoutEffect(() => {
+    center()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    const list = listRef.current
+    if (!list || typeof ResizeObserver === 'undefined') return
+    let visible = list.clientHeight > 0
+    const observer = new ResizeObserver(() => {
+      const now = list.clientHeight > 0
+      if (now && !visible) center()
+      visible = now
+    })
+    observer.observe(list)
+    return () => observer.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 }
