@@ -1,17 +1,19 @@
-import { Fragment, useRef, useState } from 'react'
+import { Fragment, useRef, useState, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, GripVertical, Infinity as InfinityIcon, ListMusic, Save, Trash2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { getLocalCoverUrl } from '../../services/api'
-import { Cover, EmptyState, Switch } from '../../ui/primitives'
+import { Cover, EmptyState, MenuItem, MenuSeparator, Switch } from '../../ui/primitives'
 import { usePlaybackPrefs } from '../../features/playback/prefs'
 import { useApp } from '../../context/AppContext'
-import { EqBars, SongDuration } from '../music'
+import { EqBars, SongActionsMenu, SongDuration } from '../music'
+import { useHold } from '../../ui/useHold'
 
 /**
  * Cola de reproducción: reordenar con asa (puntero) o botones subir/bajar (teclado y lector de pantalla),
- * quitar, vaciar y guardar como playlist.
+ * quitar, vaciar y guardar como playlist. Cada canción tiene su menú ⋯ (añadir a una playlist, me gusta…),
+ * que en móvil también se abre manteniendo pulsada la fila.
  */
 export function QueuePanel({ onClose }: { onClose?: () => void }) {
   const { t } = useTranslation('player')
@@ -134,7 +136,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
               >
                 <GripVertical className="size-4" aria-hidden />
               </button>
-              <button type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => player.jumpTo(i)} aria-current={isCurrent ? 'true' : undefined}>
+              <RowButton hasMenu={item.kind === 'remote'} onClick={() => player.jumpTo(i)} current={isCurrent}>
                 <Cover src={thumb} size={40} rounded="rounded-lg" className="size-10" />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm font-semibold ${isCurrent ? 'text-accent' : 'text-fg'}`}>{title}</span>
@@ -146,11 +148,32 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
                     className="shrink-0 text-xs text-subtle"
                   />
                 )}
-              </button>
-              <div className="flex items-center reveal">
-                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={t('queue.moveUp', { title })}><ArrowUp className="size-4" aria-hidden /></button>
-                <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i + 1)} disabled={i === queue.items.length - 1} aria-label={t('queue.moveDown', { title })}><ArrowDown className="size-4" aria-hidden /></button>
-                <button type="button" className="icon-btn icon-btn-sm" onClick={() => { player.removeAt(i); say(t('queue.removed', { title })) }} aria-label={t('queue.remove', { title })}><X className="size-4" aria-hidden /></button>
+              </RowButton>
+              <div className="flex items-center">
+                <span className="flex items-center reveal [@media(hover:none)]:hidden">
+                  <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i - 1)} disabled={i === 0} aria-label={t('queue.moveUp', { title })}><ArrowUp className="size-4" aria-hidden /></button>
+                  <button type="button" className="icon-btn icon-btn-sm" onClick={() => moveItem(i, i + 1)} disabled={i === queue.items.length - 1} aria-label={t('queue.moveDown', { title })}><ArrowDown className="size-4" aria-hidden /></button>
+                  <button type="button" className="icon-btn icon-btn-sm" onClick={() => { player.removeAt(i); say(t('queue.removed', { title })) }} aria-label={t('queue.remove', { title })}><X className="size-4" aria-hidden /></button>
+                </span>
+                {item.kind === 'remote' ? (
+                  <span data-queue-menu className="contents">
+                    <SongActionsMenu
+                      song={item.song}
+                      inQueue
+                      label={t('queue.more', { title })}
+                      extra={(close) => (
+                        <>
+                          <MenuSeparator />
+                          {i > 0 && <MenuItem icon={<ArrowUp />} onClick={() => { close(); moveItem(i, i - 1) }}>{t('queue.menuUp')}</MenuItem>}
+                          {i < queue.items.length - 1 && <MenuItem icon={<ArrowDown />} onClick={() => { close(); moveItem(i, i + 1) }}>{t('queue.menuDown')}</MenuItem>}
+                          <MenuItem icon={<X />} danger onClick={() => { close(); player.removeAt(i); say(t('queue.removed', { title })) }}>{t('queue.menuRemove')}</MenuItem>
+                        </>
+                      )}
+                    />
+                  </span>
+                ) : (
+                  <button type="button" className="icon-btn icon-btn-sm hidden [@media(hover:none)]:inline-flex" onClick={() => { player.removeAt(i); say(t('queue.removed', { title })) }} aria-label={t('queue.remove', { title })}><X className="size-4" aria-hidden /></button>
+                )}
               </div>
             </li>
             </Fragment>
@@ -158,5 +181,20 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
         })}
       </ol>
     </div>
+  )
+}
+
+/** Fila pulsable: reproduce al tocar y, si la canción tiene menú, mantenerla pulsada lo abre (móvil). */
+function RowButton({ hasMenu, onClick, current, children }: { hasMenu: boolean; onClick: () => void; current: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  // Se abre al soltar: abrirlo con el dedo aún pulsado haría que el navegador lo cerrase al levantarlo
+  const openMenu = () => window.setTimeout(() => {
+    ref.current?.closest('li')?.querySelector<HTMLButtonElement>('[data-queue-menu] [aria-haspopup]')?.click()
+  }, 0)
+  const hold = useHold<HTMLButtonElement>(hasMenu ? () => {} : null, openMenu)
+  return (
+    <button ref={ref} type="button" className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={onClick} aria-current={current ? 'true' : undefined} {...hold}>
+      {children}
+    </button>
   )
 }
