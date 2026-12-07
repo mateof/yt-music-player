@@ -26,7 +26,8 @@
     "removed": "Quitada de \"{{title}}\"",
     "removeError": "No se pudo quitar la canción",
     "other": "Otra playlist",
-    "already": "Ya estaba en \"{{title}}\""
+    "already": "Ya estaba en \"{{title}}\"",
+    "undoRemove": "Deshacer"
   },
   "saveQueue": {
     "title": "Guardar cola como playlist",

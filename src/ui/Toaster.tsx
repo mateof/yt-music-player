@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CheckCircle2, Info, TriangleAlert, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { ToastItem, dismissToast, subscribeToasts } from './toast'
+import { useModalHost } from './useModalHost'
 
 /**
  * Toasts con popover="manual" (no se cierran al interactuar con la página), en una
@@ -15,6 +17,9 @@ export function Toaster() {
   const announced = useRef(new Set<number>())
 
   useEffect(() => subscribeToasts(setItems), [])
+  // Con un diálogo modal abierto (p. ej. «Ahora suena»), dentro de él: si no, sus botones no responden
+  const host = useModalHost(items.length > 0)
+  const views = items.map((t, i) => <ToastView key={t.id} item={t} index={items.length - 1 - i} />)
 
   useEffect(() => {
     for (const t of items) {
@@ -36,9 +41,7 @@ export function Toaster() {
     <div role="region" aria-label={tr('toast.region')}>
       <p className="sr-only">{tr('toast.heading')}</p>
       <div ref={liveRef} aria-live="polite" className="sr-only" />
-      {items.map((t, i) => (
-        <ToastView key={t.id} item={t} index={items.length - 1 - i} />
-      ))}
+      {host ? createPortal(views, host) : views}
     </div>
   )
 }

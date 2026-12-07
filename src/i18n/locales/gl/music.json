@@ -28,7 +28,8 @@
     "findAlbum": "Buscar o álbum",
     "preview": "Escoitar mostra",
     "addToRecent": "Engadir a \"{{title}}\"",
-    "addToOther": "Engadir a outra playlist…"
+    "addToOther": "Engadir a outra playlist…",
+    "removeFromRecent": "Quitar de \"{{title}}\""
   },
   "toast": {
     "liked": "Engadida a \"Gústame\"",

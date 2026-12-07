@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AudioLines, X } from 'lucide-react'
 import { usePlayer } from '../../player/PlayerContext'
 import { Spinner } from '../../ui/primitives'
+import { useModalHost } from '../../ui/useModalHost'
 import { failedStatus, stopPreview, usePreview } from './preview'
 
 /**
@@ -72,23 +73,4 @@ export function PreviewBar() {
     </div>,
     host ?? document.body,
   )
-}
-
-function topModal(): HTMLDialogElement | null {
-  const open = Array.from(document.querySelectorAll('dialog')).filter((d) => d.matches(':modal'))
-  return open[open.length - 1] ?? null
-}
-
-/** El <dialog> modal abierto más reciente (o null), mientras `active`. */
-function useModalHost(active: boolean): HTMLDialogElement | null {
-  const [host, setHost] = useState<HTMLDialogElement | null>(null)
-  useEffect(() => {
-    if (!active) return
-    const update = () => setHost(topModal())
-    update()
-    const observer = new MutationObserver(update)
-    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
-    return () => observer.disconnect()
-  }, [active])
-  return host
 }

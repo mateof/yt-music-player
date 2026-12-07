@@ -26,7 +26,8 @@
     "removed": "Removed from \"{{title}}\"",
     "removeError": "Couldn't remove the song",
     "other": "Other playlist",
-    "already": "Already in \"{{title}}\""
+    "already": "Already in \"{{title}}\"",
+    "undoRemove": "Undo"
   },
   "saveQueue": {
     "title": "Save queue as playlist",
