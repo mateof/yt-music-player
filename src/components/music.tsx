@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import {
-  AudioLines, ChevronDown, Clock, CloudOff, Download, Heart, ListEnd, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
+  AudioLines, ChevronDown, Clock, CloudOff, Download, Heart, ListEnd, ListMinus, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
 } from 'lucide-react'
 import {
   LikeStatus, Song, getDownloadUrl, getErrorMessage, getPreviewUrl, isOfflineSupported, isSongOffline, rateSong,
@@ -10,7 +10,7 @@ import {
 } from '../services/api'
 import { usePlayer } from '../player/PlayerContext'
 import { releasePreview, startPreview, togglePreview } from '../features/preview/preview'
-import { quickAddToPlaylist, useRecentPlaylist } from '../features/playlists/recentPlaylist'
+import { quickAddToPlaylist, quickRemoveFromPlaylist, useInRecentPlaylist, useRecentPlaylist } from '../features/playlists/recentPlaylist'
 import { useHold } from '../ui/useHold'
 import { isLongForm } from '../player/positions'
 import { ListenProgress, PlayedMenuItems } from '../features/playback/ListenProgress'
@@ -133,7 +133,7 @@ export function SongActionsMenu({ song, extra, label, triggerClassName, inQueue 
           {recent && app.isAuthenticated ? (
             // Hace poco se añadió otra canción a «recent»: directamente ahí, o elegir otra
             <>
-              <MenuItem icon={<ListPlus />} onClick={() => { close(); void quickAddToPlaylist(song, app.openAddToPlaylist) }}>{t('menu.addToRecent', { title: recent.title })}</MenuItem>
+              <RecentPlaylistItem song={song} recent={recent} close={close} />
               <MenuItem icon={<ListPlus />} onClick={() => { close(); app.openAddToPlaylist(song) }}>{t('menu.addToOther')}</MenuItem>
             </>
           ) : (
@@ -160,6 +160,17 @@ export function SongActionsMenu({ song, extra, label, triggerClassName, inQueue 
       )}
     </Menu>
   )
+}
+
+/** «Añadir a X» o, si la canción ya está en X, «Quitar de X» (se comprueba al abrir el menú). */
+function RecentPlaylistItem({ song, recent, close }: { song: Song; recent: { playlistId: string; title: string }; close: () => void }) {
+  const { t } = useTranslation('music')
+  const app = useApp()
+  const inside = useInRecentPlaylist(song.videoId, recent.playlistId)
+  if (inside) {
+    return <MenuItem icon={<ListMinus />} onClick={() => { close(); void quickRemoveFromPlaylist(song) }}>{t('menu.removeFromRecent', { title: recent.title })}</MenuItem>
+  }
+  return <MenuItem icon={<ListPlus />} onClick={() => { close(); void quickAddToPlaylist(song, app.openAddToPlaylist) }}>{t('menu.addToRecent', { title: recent.title })}</MenuItem>
 }
 
 interface SongRowProps {

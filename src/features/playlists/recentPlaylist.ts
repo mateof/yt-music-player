@@ -1,6 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import i18n from '../../i18n'
-import { Song, addSongToPlaylist, getBackendUrl, getErrorMessage, getPlaylistsContaining } from '../../services/api'
+import { Song, addSongToPlaylist, getBackendUrl, getErrorMessage, getPlaylistsContaining, playlistEvents, removeSongFromPlaylist } from '../../services/api'
 import { toast } from '../../ui/toast'
 
 /**
@@ -31,14 +31,18 @@ function read(): Recent | null {
   }
 }
 
+function notify() {
+  version++
+  listeners.forEach((l) => l())
+}
+
 function save(next: Recent | null) {
   recent = next
   try {
     if (next) localStorage.setItem(KEY, JSON.stringify(next))
     else localStorage.removeItem(KEY)
   } catch { /* almacenamiento bloqueado: queda en memoria */ }
-  version++
-  listeners.forEach((l) => l())
+  notify()
 }
 
 function current(): Recent | null {
@@ -68,10 +72,77 @@ export function useRecentPlaylist(): { playlistId: string; title: string } | nul
   // Al caducar, que el menú vuelva a ser una sola opción aunque no cambie nada más
   useEffect(() => {
     if (!r) return
-    const id = window.setTimeout(() => { version++; listeners.forEach((l) => l()) }, r.at + WINDOW - Date.now() + 50)
+    const id = window.setTimeout(notify, r.at + WINDOW - Date.now() + 50)
     return () => window.clearTimeout(id)
   }, [r])
   return r ? { playlistId: r.playlistId, title: r.title } : null
+}
+
+// ---------- ¿Está ya la canción en la playlist del atajo? ----------
+
+const MEMBERSHIP_TTL = 2 * 60_000
+const membership = new Map<string, { ids: Set<string>; at: number }>()
+
+// Cualquier canción añadida o quitada en cualquier sitio (diálogo, página de la playlist…): se vuelve a preguntar
+playlistEvents.addEventListener('count', () => { membership.clear(); notify() })
+
+function setMember(videoId: string, playlistId: string, inside: boolean) {
+  const entry = membership.get(videoId) ?? { ids: new Set<string>(), at: Date.now() }
+  if (inside) entry.ids.add(playlistId)
+  else entry.ids.delete(playlistId)
+  membership.set(videoId, entry)
+  notify()
+}
+
+function knownMembership(videoId: string): Set<string> | null {
+  const entry = membership.get(videoId)
+  return entry && Date.now() - entry.at < MEMBERSHIP_TTL ? entry.ids : null
+}
+
+/**
+ * Si la canción ya está en la playlist del atajo (true/false), o null mientras se comprueba.
+ * Se pregunta al montarse (al abrir el menú) y se recuerda un par de minutos.
+ */
+export function useInRecentPlaylist(videoId: string, playlistId: string | null): boolean | null {
+  useSyncExternalStore(subscribe, () => version)
+  const [failed, setFailed] = useState(false)
+  const known = playlistId ? knownMembership(videoId) : null
+  useEffect(() => {
+    if (!playlistId || known) return
+    let alive = true
+    getPlaylistsContaining(videoId)
+      .then((r) => {
+        membership.set(videoId, { ids: new Set(r.playlistIds), at: Date.now() })
+        if (alive) notify()
+      })
+      .catch(() => { if (alive) setFailed(true) })
+    return () => { alive = false }
+  }, [videoId, playlistId, known])
+  if (!playlistId || failed) return null
+  return known ? known.has(playlistId) : null
+}
+
+/** Quita la canción de la playlist del atajo (que sigue ofreciéndose); el aviso permite deshacerlo. */
+export async function quickRemoveFromPlaylist(song: Song): Promise<void> {
+  const r = current()
+  if (!r) return
+  const t = i18n.getFixedT(null, 'dialogs')
+  try {
+    await removeSongFromPlaylist(r.playlistId, song.videoId)
+    setMember(song.videoId, r.playlistId, false)
+    rememberPlaylist(r.playlistId, r.title)
+    const undo = {
+      label: t('addToPlaylist.undoRemove'),
+      onClick: () => {
+        addSongToPlaylist(r.playlistId, song.videoId)
+          .then(() => { setMember(song.videoId, r.playlistId, true); toast(t('addToPlaylist.added', { title: r.title }), 'success') })
+          .catch((e) => toast(getErrorMessage(e, t('addToPlaylist.addError')), 'error'))
+      },
+    }
+    toast(t('addToPlaylist.removed', { title: r.title }), 'success', { action: undo, timeout: 7000 })
+  } catch (e) {
+    toast(getErrorMessage(e, t('addToPlaylist.removeError')), 'error')
+  }
 }
 
 /**
@@ -85,12 +156,14 @@ export async function quickAddToPlaylist(song: Song, openDialog: (song: Song) =>
   const other = { label: t('addToPlaylist.other'), onClick: () => openDialog(song) }
   try {
     const inside = await getPlaylistsContaining(song.videoId).then((x) => x.playlistIds).catch(() => [] as string[])
+    membership.set(song.videoId, { ids: new Set(inside), at: Date.now() })
     if (inside.includes(r.playlistId)) {
       rememberPlaylist(r.playlistId, r.title)
       toast(t('addToPlaylist.already', { title: r.title }), 'info', { action: other })
       return
     }
     await addSongToPlaylist(r.playlistId, song.videoId)
+    setMember(song.videoId, r.playlistId, true)
     rememberPlaylist(r.playlistId, r.title)
     toast(t('addToPlaylist.added', { title: r.title }), 'success', { action: other, timeout: 7000 })
   } catch (e) {

@@ -28,7 +28,8 @@
     "findAlbum": "Buscar el álbum",
     "preview": "Escuchar muestra",
     "addToRecent": "Añadir a \"{{title}}\"",
-    "addToOther": "Añadir a otra playlist…"
+    "addToOther": "Añadir a otra playlist…",
+    "removeFromRecent": "Quitar de \"{{title}}\""
   },
   "toast": {
     "liked": "Añadida a \"Me gusta\"",
