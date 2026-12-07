@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { AudioLines, X } from 'lucide-react'
 import { usePlayer } from '../../player/PlayerContext'
@@ -42,17 +43,20 @@ export function PreviewBar() {
 
   useEffect(() => () => stopPreview(), [])
 
-  // En la capa superior (popover), para verse también sobre el reproductor a pantalla completa
+  // En la capa superior (popover), para verse también sobre el reproductor a pantalla completa.
+  // Con un <dialog> modal abierto, todo lo de fuera queda inerte aunque se pinte encima: la barra
+  // se monta dentro del diálogo para que se pueda pulsar.
   const ref = useRef<HTMLDivElement>(null)
   const shown = !!preview
+  const host = useModalHost(shown)
   useEffect(() => {
     const el = ref.current
     if (!el?.showPopover) return
     try { el.showPopover() } catch { /* ya abierto */ }
-  }, [shown])
+  }, [shown, host])
 
   if (!preview) return null
-  return (
+  return createPortal(
     <div ref={ref} popover="manual" role="status" className="preview-bar">
       {preview.status === 'loading' ? <Spinner className="size-4 shrink-0" /> : <AudioLines className="size-4 shrink-0 text-accent" aria-hidden />}
       <div className="min-w-0 flex-1">
@@ -65,6 +69,26 @@ export function PreviewBar() {
       <button type="button" className="icon-btn icon-btn-sm shrink-0" onClick={stopPreview} aria-label={t('preview.close')} title={t('preview.close')}>
         <X className="size-4" aria-hidden />
       </button>
-    </div>
+    </div>,
+    host ?? document.body,
   )
+}
+
+function topModal(): HTMLDialogElement | null {
+  const open = Array.from(document.querySelectorAll('dialog')).filter((d) => d.matches(':modal'))
+  return open[open.length - 1] ?? null
+}
+
+/** El <dialog> modal abierto más reciente (o null), mientras `active`. */
+function useModalHost(active: boolean): HTMLDialogElement | null {
+  const [host, setHost] = useState<HTMLDialogElement | null>(null)
+  useEffect(() => {
+    if (!active) return
+    const update = () => setHost(topModal())
+    update()
+    const observer = new MutationObserver(update)
+    observer.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] })
+    return () => observer.disconnect()
+  }, [active])
+  return host
 }

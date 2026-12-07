@@ -430,6 +430,8 @@ dialog.modal[open]::backdrop { opacity: 1; }
 @media (min-width: 768px) {
   .preview-bar[popover] { inset: auto 0 calc(var(--player-h) + 1rem) 0; }
 }
+/* Dentro de un diálogo (reproductor a pantalla completa): arriba, sin tapar los controles */
+dialog .preview-bar[popover] { inset: calc(0.75rem + env(safe-area-inset-top)) 0 auto 0; }
 
 /* ================= Toasts ================= */
 .toast[popover] {
