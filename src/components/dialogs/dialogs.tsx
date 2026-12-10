@@ -1,5 +1,5 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Check, ListPlus, Plus, X } from 'lucide-react'
+import { CalendarClock, Check, ListPlus, Plus, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { formatDate } from '../../i18n/format'
@@ -61,6 +61,9 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
 // ================= Añadir a playlist =================
 
 const HIDDEN_PLAYLISTS = new Set(['LM', 'SE']) // «Me gusta» y episodios guardados: no se añade a mano
+const SEARCH_FROM = 6 // con menos playlists el buscador sobra
+// Sin tildes ni mayúsculas: «cancion» encuentra «Canción»
+const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
 export function AddToPlaylistDialog() {
   const { t } = useTranslation(['dialogs', 'common'])
@@ -78,10 +81,12 @@ export function AddToPlaylistDialog() {
   const [newTitle, setNewTitle] = useState('')
   const [privacy, setPrivacy] = useState<Privacy>('PRIVATE')
   const [creating, setCreating] = useState(false)
+  const [query, setQuery] = useState('')
 
   useEffect(() => {
     if (!song) return
     let alive = true
+    setQuery('')
     setAdded(new Set())
     setOptions(null)
     setMembershipKnown(false)
@@ -112,6 +117,12 @@ export function AddToPlaylistDialog() {
     return i > 0 ? [all[i], ...all.slice(0, i), ...all.slice(i + 1)] : all
   }, [library.data, options, recent])
   const error = !playlists && library.error && membershipFailed ? library.error || t('addToPlaylist.loadError') : null
+  const filtered = useMemo(() => {
+    const q = fold(query)
+    if (!playlists || !q) return playlists
+    const words = q.split(/\s+/)
+    return playlists.filter((p) => { const title = fold(p.title); return words.every((w) => title.includes(w)) })
+  }, [playlists, query])
 
   if (!song) return <Dialog open={false} onClose={app.closeAddToPlaylist} title="">{null}</Dialog>
 
@@ -178,9 +189,46 @@ export function AddToPlaylistDialog() {
           {added.size ? t('addToPlaylist.inPlaylists', { count: added.size }) : t('addToPlaylist.inNone')}
         </p>
       )}
-      {playlists && (
+      {playlists && playlists.length >= SEARCH_FROM && (
+        // Fijo arriba al desplazarse por una lista larga
+        <div className="sticky -top-px z-10 bg-elevated pt-px pb-2">
+          <label htmlFor="pl-filter" className="sr-only">{t('addToPlaylist.filter')}</label>
+          <div className="relative">
+          <Search className="size-4 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden />
+          <input
+            id="pl-filter"
+            type="search"
+            className="input pl-9"
+            placeholder={t('addToPlaylist.filterPlaceholder', { count: playlists.length })}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              // Escape con texto solo borra el filtro; con el campo vacío cierra el diálogo como siempre
+              if (e.key === 'Escape' && query) { e.preventDefault(); e.stopPropagation(); setQuery('') }
+            }}
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            enterKeyHint="search"
+          />
+          </div>
+        </div>
+      )}
+      {filtered && filtered.length === 0 && query.trim() && (
+        <div className="py-6 text-center text-sm text-muted">
+          <p>{t('addToPlaylist.noMatch', { query: query.trim() })}</p>
+          <button
+            type="button"
+            className="btn btn-secondary mt-3"
+            onClick={() => { setNewTitle(query.trim().slice(0, 150)); document.getElementById('new-pl')?.focus() }}
+          >
+            <Plus className="size-4" aria-hidden /> {t('addToPlaylist.createNamed', { title: query.trim() })}
+          </button>
+        </div>
+      )}
+      {filtered && (
         <ul className="space-y-1">
-          {playlists.map((p) => {
+          {filtered.map((p) => {
             const done = added.has(p.playlistId)
             return (
               <li key={p.playlistId}>

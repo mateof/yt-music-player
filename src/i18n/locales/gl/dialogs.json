@@ -27,7 +27,11 @@
     "removeError": "Non se puido quitar a canción",
     "other": "Outra playlist",
     "already": "Xa estaba en \"{{title}}\"",
-    "undoRemove": "Desfacer"
+    "undoRemove": "Desfacer",
+    "filter": "Buscar playlist",
+    "filterPlaceholder": "Buscar entre as túas {{count}} playlists…",
+    "noMatch": "Ningunha playlist coincide con «{{query}}».",
+    "createNamed": "Crear «{{title}}»"
   },
   "saveQueue": {
     "title": "Gardar a cola como lista",

@@ -27,7 +27,11 @@
     "removeError": "Couldn't remove the song",
     "other": "Other playlist",
     "already": "Already in \"{{title}}\"",
-    "undoRemove": "Undo"
+    "undoRemove": "Undo",
+    "filter": "Search playlists",
+    "filterPlaceholder": "Search your {{count}} playlists…",
+    "noMatch": "No playlist matches “{{query}}”.",
+    "createNamed": "Create “{{title}}”"
   },
   "saveQueue": {
     "title": "Save queue as playlist",
