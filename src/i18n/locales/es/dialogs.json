@@ -27,7 +27,11 @@
     "removeError": "No se pudo quitar la canción",
     "other": "Otra playlist",
     "already": "Ya estaba en \"{{title}}\"",
-    "undoRemove": "Deshacer"
+    "undoRemove": "Deshacer",
+    "filter": "Buscar playlist",
+    "filterPlaceholder": "Buscar entre tus {{count}} playlists…",
+    "noMatch": "Ninguna playlist coincide con «{{query}}».",
+    "createNamed": "Crear «{{title}}»"
   },
   "saveQueue": {
     "title": "Guardar cola como playlist",
