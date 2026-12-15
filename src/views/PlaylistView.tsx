@@ -18,6 +18,8 @@ import { RelatedSongs } from '../components/RelatedSongs'
 import { replaceLiked } from '../features/likes/likedSongs'
 import { useDocumentTitle } from '../ui/useDocumentTitle'
 import { useProgressiveCount } from '../ui/useProgressiveCount'
+import { useLibraryPlaylists } from '../features/playlists/libraryPlaylists'
+import { SavePlaylistButton } from '../features/playlists/SavePlaylistButton'
 
 const LIKED_ID = 'LM'
 
@@ -85,7 +87,10 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
   const tracks = useMemo(() => data?.tracks ?? [], [data])
   // Las primeras filas ya; el resto por tandas (no bloquea la entrada en playlists enormes)
   const shownTracks = useProgressiveCount(tracks.length)
-  const canEdit = owned && !liked
+  // Desde la biblioteca también se abren playlists de otros guardadas: esas no se editan
+  const library = useLibraryPlaylists(owned && !liked)
+  const isMine = library.data?.find((p) => p.playlistId === playlistId)?.owned !== false
+  const canEdit = owned && !liked && isMine
   const canReorder = canEdit && tracks.every((t) => t.setVideoId)
   const duration = useMemo(() => totalDuration(tracks), [tracks])
 
@@ -192,7 +197,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{liked ? t('yourCollection') : owned ? t('yourPlaylist') : t('playlist')}</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">{liked ? t('yourCollection') : canEdit ? t('yourPlaylist') : t('playlist')}</p>
             <h1 id="main-heading" tabIndex={-1} className="text-3xl sm:text-5xl font-extrabold mt-1 outline-none line-clamp-2">{data.title}</h1>
             {data.description && <p className="text-sm text-muted mt-2 line-clamp-2">{data.description}</p>}
             <p className="text-sm text-muted mt-2">
@@ -207,6 +212,7 @@ export function PlaylistView({ owned = false, liked = false }: Props) {
             if (!player.queue.shuffle) player.toggleShuffle()
             player.playSongs(tracks, Math.floor(Math.random() * tracks.length))
           }} disabled={!tracks.length}><Shuffle className="size-4" aria-hidden /> {t('shuffle')}</button>
+          {!liked && !canEdit && <SavePlaylistButton playlistId={playlistId} title={data.title} />}
           {runningJob || !tracks.length ? (
             <button type="button" className="btn btn-secondary" disabled title={t('downloadAllTitle')}>
               {runningJob ? <Spinner className="size-4" /> : <CloudDownload className="size-4" aria-hidden />} {runningJob ? t('downloading', { done: runningJob.done, total: runningJob.total }) : t('downloadToServer')}

@@ -248,7 +248,14 @@ export function LibraryView() {
               </div>
               {(playlists.data ?? []).filter((p) => p.playlistId !== 'LM').map((p, i) => (
                 <div key={p.playlistId} style={{ ['--i' as string]: i + 1 }}>
-                  <MediaCard to={`/library/playlist/${encodeURIComponent(p.playlistId)}`} title={p.title} subtitle={t('songs', { count: p.trackCount })} image={hiResThumb(p.thumbnail, 300)} priority={i < 3} />
+                  {/* Las guardadas de otros se abren como playlist pública (sin editar) y muestran su autor */}
+                  <MediaCard
+                    to={p.owned === false ? `/playlist/${encodeURIComponent(p.playlistId)}` : `/library/playlist/${encodeURIComponent(p.playlistId)}`}
+                    title={p.title}
+                    subtitle={p.owned === false ? [p.author || t('savedPlaylist'), t('songs', { count: p.trackCount })].join(' · ') : t('songs', { count: p.trackCount })}
+                    image={hiResThumb(p.thumbnail, 300)}
+                    priority={i < 3}
+                  />
                 </div>
               ))}
             </CardGrid>

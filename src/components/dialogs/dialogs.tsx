@@ -106,7 +106,8 @@ export function AddToPlaylistDialog() {
   const playlists = useMemo<Playlist[] | null>(() => {
     const lib = library.data
     if (!lib && !options) return null
-    const list: Playlist[] = (lib ?? []).filter((p) => p.playlistId && !HIDDEN_PLAYLISTS.has(p.playlistId))
+    // Las de otros guardadas en la biblioteca (owned: false) no admiten canciones
+    const list: Playlist[] = (lib ?? []).filter((p) => p.playlistId && !HIDDEN_PLAYLISTS.has(p.playlistId) && p.owned !== false)
     // Las que YouTube ofrece y aún no están en la lista guardada (p. ej. creadas desde otro sitio)
     const known = new Set(list.map((p) => p.playlistId))
     const extra = (options ?? []).filter((o) => !known.has(o.playlistId) && !HIDDEN_PLAYLISTS.has(o.playlistId))
