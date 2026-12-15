@@ -64,5 +64,12 @@
     "addFailed": "Couldn't add it to the playlist",
     "failed": "Couldn't load suggestions.",
     "none": "No suggestions for this list."
-  }
+  },
+  "saveToLibrary": "Save to library",
+  "inLibrary": "In your library",
+  "removeFromLibrary": "Remove from library",
+  "savedToLibrary": "“{{title}}” saved to your library",
+  "removedFromLibrary": "“{{title}}” removed from your library",
+  "undo": "Undo",
+  "saveToLibraryFailed": "Could not update your library"
 }

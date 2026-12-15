@@ -64,5 +64,12 @@
     "addFailed": "No se pudo añadir a la playlist",
     "failed": "No se pudieron cargar las sugerencias.",
     "none": "No hay sugerencias para esta lista."
-  }
+  },
+  "saveToLibrary": "Guardar en la biblioteca",
+  "inLibrary": "En tu biblioteca",
+  "removeFromLibrary": "Quitar de la biblioteca",
+  "savedToLibrary": "«{{title}}» guardada en tu biblioteca",
+  "removedFromLibrary": "«{{title}}» quitada de tu biblioteca",
+  "undo": "Deshacer",
+  "saveToLibraryFailed": "No se pudo cambiar la biblioteca"
 }

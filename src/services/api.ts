@@ -277,6 +277,10 @@ export interface Playlist {
   thumbnail: string | null
   /** Puede faltar: YouTube no siempre lo da */
   trackCount?: number | null
+  /** false: playlist de otro guardada en la biblioteca (no se edita ni se le añaden canciones). Servidor 1.4.26 */
+  owned?: boolean
+  /** Autor de las playlists guardadas de otros */
+  author?: string | null
 }
 
 export interface PlaylistDetail {
@@ -432,6 +436,22 @@ export const playlistEvents = new EventTarget()
 const playlistsChanged = () => playlistEvents.dispatchEvent(new Event('changed'))
 const playlistCount = (playlistId: string, delta: number) =>
   playlistEvents.dispatchEvent(new CustomEvent('count', { detail: { playlistId, delta } }))
+
+/**
+ * Playlists que YouTube Music deja guardar en la biblioteca: no los mixes y radios (RD…, salvo las
+ * oficiales RDCLAK…) ni las especiales (Me gusta, episodios, Ver más tarde).
+ */
+export function canSavePlaylist(playlistId: string): boolean {
+  if (!playlistId || ['LM', 'SE', 'LL', 'WL'].includes(playlistId)) return false
+  return playlistId.startsWith('RDCLAK') || !playlistId.startsWith('RD')
+}
+
+/** Guardar en la biblioteca (o quitar) una playlist de otro, como en YouTube Music. Servidor 1.4.26 */
+export async function setPlaylistSaved(playlistId: string, saved: boolean): Promise<void> {
+  const url = `/api/library/playlist/${encodeURIComponent(playlistId)}/library`
+  await (saved ? api.put(url) : api.delete(url))
+  playlistsChanged()
+}
 
 export async function getLikedSongs(limit: number = 100): Promise<LikedSongs> {
   const response = await api.get<LikedSongs>('/api/library/liked-songs', {
