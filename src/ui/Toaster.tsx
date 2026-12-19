@@ -77,17 +77,18 @@ function ToastView({ item, index }: { item: ToastItem; index: number }) {
       dismissToast(item.id)
     }, item.timeout)
   }
+  // También cuando se repite el mismo aviso (count): vuelve a contar desde cero
   useEffect(() => {
     schedule()
     return () => {
       if (timer.current) window.clearTimeout(timer.current)
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [item.count]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const close = () => {
     // Si el foco estaba en este toast, devolverlo a la página
     const hadFocus = ref.current?.contains(document.activeElement)
-    dismissToast(item.id)
+    dismissToast(item.id, true)
     if (hadFocus) (document.getElementById('main-heading') as HTMLElement | null)?.focus({ preventScroll: true })
   }
 
@@ -97,7 +98,15 @@ function ToastView({ item, index }: { item: ToastItem; index: number }) {
   return (
     <div ref={ref} popover="manual" className="toast" style={{ ['--toast-index' as string]: index }}>
       <Icon className={`size-5 shrink-0 ${tone}`} aria-hidden />
-      <p className="flex-1 min-w-0 break-words">{item.message}</p>
+      <p className="flex-1 min-w-0 break-words">
+        {item.message}
+        {item.count > 1 && (
+          <>
+            <span className="ml-2 rounded-full bg-surface2 px-1.5 py-0.5 text-xs font-semibold text-muted tabular-nums" aria-hidden>×{item.count}</span>
+            <span className="sr-only"> {t('toast.repeated', { count: item.count })}</span>
+          </>
+        )}
+      </p>
       {item.action && (
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => { item.action?.onClick(); close() }}>
           {item.action.label}

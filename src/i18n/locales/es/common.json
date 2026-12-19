@@ -29,13 +29,16 @@
     "generic": "Ha ocurrido un error",
     "unauthorized": "No autorizado: revisa el token de acceso",
     "forbidden": "Solo un administrador puede hacer esto",
-    "network": "No se pudo conectar con el servidor"
+    "network": "No se pudo conectar con el servidor",
+    "tokenMissing": "Este servidor pide un token de acceso: ponlo en Ajustes › Conexión"
   },
   "toast": {
     "region": "Notificaciones",
     "heading": "Avisos",
     "close": "Cerrar aviso",
-    "withActions": "{{message}}. Acciones disponibles"
+    "withActions": "{{message}}. Acciones disponibles",
+    "repeated_one": "(repetido {{count}} vez)",
+    "repeated_other": "(repetido {{count}} veces)"
   },
   "themes": {
     "red": {

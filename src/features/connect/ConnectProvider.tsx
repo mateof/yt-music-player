@@ -4,7 +4,8 @@ import { useApp } from '../../context/AppContext'
 import { usePlayer, usePlayerTime } from '../../player/PlayerContext'
 import * as Q from '../../player/queue'
 import { QueueItem } from '../../player/queue'
-import { Song, formatTime } from '../../services/api'
+import { Song, formatTime, getApiToken } from '../../services/api'
+import i18n from '../../i18n'
 import {
   ConnectClient, ConnectCommandArgs, ConnectCommandName, ConnectDevice, ConnectState, ConnectStatus, ConnectTrack,
   DeviceIdentity, IncomingCommand, detectDeviceKind, detectPlatform, getSavedDeviceName, resolveDeviceIdentity, saveDeviceName,
@@ -316,6 +317,8 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
         return { id: identity.id, name: nameRef.current, kind: detectDeviceKind() }
       },
       onDevices: (list) => {
+        // Lista con dispositivos = el servidor nos ha aceptado: un error nuevo se volverá a avisar
+        if (list.length) lastErrorRef.current = null
         const now = Date.now()
         const rec = receivedRef.current
         for (const d of list) {
@@ -328,7 +331,10 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       onCommand: (c) => handleCommandRef.current(c),
       // Un mismo error (p. ej. al reconectar una y otra vez) se avisa una sola vez hasta volver a conectar
       onError: (detail) => {
-        const msg = detail || t('toast.error')
+        // Sin token (o uno que no vale): el mismo mensaje claro que en el resto de la app
+        const msg = detail && /api key/i.test(detail)
+          ? i18n.t(getApiToken() ? 'common:errors.unauthorized' : 'common:errors.tokenMissing')
+          : detail || t('toast.error')
         if (lastErrorRef.current === msg) return
         lastErrorRef.current = msg
         toast(msg, 'error')
@@ -336,7 +342,6 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       onStatus: (s) => {
         setStatus(s)
         if (s === 'open') {
-          lastErrorRef.current = null
           if (wasOpenRef.current) setAnnounce(t('status.reconnected'))
           wasOpenRef.current = true
         } else if ((s === 'reconnecting' || s === 'offline') && wasOpenRef.current) {
@@ -352,7 +357,8 @@ export function ConnectProvider({ children }: { children: ReactNode }) {
       setDevices([])
       setActiveTarget(null)
     }
-  }, [supported, identity, app.backendUrl, t])
+    // Con otro usuario (p. ej. al poner el token) se vuelve a conectar al momento, sin esperar al reintento
+  }, [supported, identity, app.backendUrl, app.me?.id, t])
 
   // Reanunciar el dispositivo con el nombre nuevo (el nombre viaja en el `hello`)
   useEffect(() => {

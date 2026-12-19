@@ -29,13 +29,16 @@
     "generic": "Something went wrong",
     "unauthorized": "Unauthorized: check your access token",
     "forbidden": "Only an administrator can do this",
-    "network": "Couldn't connect to the server"
+    "network": "Couldn't connect to the server",
+    "tokenMissing": "This server requires an access token: add it in Settings › Connection"
   },
   "toast": {
     "region": "Notifications",
     "heading": "Notices",
     "close": "Close notice",
-    "withActions": "{{message}}. Actions available"
+    "withActions": "{{message}}. Actions available",
+    "repeated_one": "(repeated {{count}} time)",
+    "repeated_other": "(repeated {{count}} times)"
   },
   "themes": {
     "red": {
