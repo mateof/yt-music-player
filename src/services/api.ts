@@ -968,6 +968,10 @@ export function hiResThumb(url: string | null | undefined, size = 544): string |
 export function getErrorMessage(e: unknown, fallback: string = i18n.t('common:errors.generic')): string {
   if (axios.isAxiosError(e)) {
     const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail
+    // Token de acceso que falta o no vale: un mensaje que diga dónde ponerlo (y en el idioma de la app)
+    if (e.response?.status === 401 && typeof detail === 'string' && /api key/i.test(detail)) {
+      return i18n.t(getApiToken() ? 'common:errors.unauthorized' : 'common:errors.tokenMissing')
+    }
     if (typeof detail === 'string') return detail
     if (detail && typeof detail === 'object' && typeof (detail as { message?: unknown }).message === 'string') return (detail as { message: string }).message
     if (e.response?.status === 401) return i18n.t('common:errors.unauthorized')

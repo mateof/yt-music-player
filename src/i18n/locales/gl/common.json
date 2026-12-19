@@ -29,13 +29,16 @@
     "generic": "Produciuse un erro",
     "unauthorized": "Non autorizado: revisa o token de acceso",
     "forbidden": "Só un administrador pode facer isto",
-    "network": "Non se puido conectar co servidor"
+    "network": "Non se puido conectar co servidor",
+    "tokenMissing": "Este servidor pide un token de acceso: ponno en Axustes › Conexión"
   },
   "toast": {
     "region": "Notificacións",
     "heading": "Avisos",
     "close": "Pechar o aviso",
-    "withActions": "{{message}}. Accións dispoñibles"
+    "withActions": "{{message}}. Accións dispoñibles",
+    "repeated_one": "(repetido {{count}} vez)",
+    "repeated_other": "(repetido {{count}} veces)"
   },
   "themes": {
     "red": {

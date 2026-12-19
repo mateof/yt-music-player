@@ -208,11 +208,14 @@ export class ConnectClient {
     ws.onerror = () => {
       // onclose llega después; la reconexión se gestiona allí
     }
-    ws.onclose = () => {
+    ws.onclose = (ev) => {
       if (this.ws !== ws) return
       this.ws = null
       this.clearTimers()
       this.opts.onDevices([])
+      // 4401: token que falta o no vale. Reintentar cada segundo no lo arregla: se espera lo máximo
+      // (al cambiar el token se vuelve a conectar al momento)
+      if (ev.code === 4401) this.attempts = Math.max(this.attempts, 10)
       this.scheduleRetry()
     }
   }
