@@ -155,7 +155,7 @@ export interface HealthInfo {
 }
 
 /** Funciones opcionales del servidor que anuncia /api/health (contrato v1.3.0). */
-export type Feature = 'connect' | 'party' | 'import' | 'feeds' | 'recognize' | 'stats' | 'status' | 'backups' | 'passkeys' | 'activity'
+export type Feature = 'connect' | 'party' | 'import' | 'feeds' | 'recognize' | 'stats' | 'status' | 'backups' | 'passkeys' | 'activity' | 'versions'
 
 
 export async function getHealth(): Promise<HealthInfo> {
@@ -1439,6 +1439,17 @@ export interface SongCredits {
 /** Servidor 1.4.12: créditos de la canción (vacíos para vídeos). */
 export async function getSongCredits(videoId: string): Promise<SongCredits> {
   return (await api.get<SongCredits>(`/api/song/${encodeURIComponent(videoId)}/credits`)).data
+}
+
+export type VersionKind = 'covers' | 'remixes' | 'live' | 'acoustic' | 'instrumental' | 'other'
+
+export interface SongVersions {
+  title: string
+  groups: Array<{ kind: VersionKind; songs: Song[] }>
+}
+
+export async function getSongVersions(videoId: string): Promise<SongVersions> {
+  return (await api.get<SongVersions>(`/api/song/${encodeURIComponent(videoId)}/versions`, { timeout: 30_000 })).data
 }
 
 /** Servidor 1.4.15: álbum de una canción que llegó sin él (charts, radios, vídeos…); null si no tiene. */
