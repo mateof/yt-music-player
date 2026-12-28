@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AudioLines, AudioWaveform, ChevronDown, Disc3, Info, ListMusic, Mic2, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
+import { AudioLines, AudioWaveform, ChevronDown, Disc3, Info, ListMusic, Mic2, Palette, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -8,7 +8,7 @@ import { useTheme } from '../../theme/theme'
 import { hiResThumb } from '../../services/api'
 import * as Q from '../../player/queue'
 import type { QueueItem } from '../../player/queue'
-import { Cover, Dialog } from '../../ui/primitives'
+import { Cover, Dialog, Spinner } from '../../ui/primitives'
 import { TLink, withViewTransition } from '../../ui/navigation'
 import { CastButton, LikeButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { currentCover } from './PlayerBar'
@@ -18,7 +18,9 @@ import { useCurrentVideo, useVideoPreference } from '../../features/video/useCur
 import { QueuePanel } from './QueuePanel'
 import { RelatedPanel } from './RelatedPanel'
 import { CreditsPanel, useCreditsSummary } from './CreditsPanel'
-import { QualityBadge } from './QualityBadge'
+import { QualityBadge, useQualityLabel } from './QualityBadge'
+import { SkinShell } from './skins/SkinShell'
+import { showsAmbient } from './skins/skins'
 import { EqualizerPanel } from './EqualizerPanel'
 import { Visualizer } from './Visualizer'
 import { ArtistLinks, SongActionsMenu } from '../music'
@@ -30,6 +32,9 @@ import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 import { useSwipe } from '../../ui/useSwipe'
 import { albumHref, useCurrentAlbum } from '../../features/album/songAlbum'
 import { useMediaQuery } from '../../ui/useMediaQuery'
+
+const SkinPicker = lazy(() => import('./skins/SkinPicker').then((m) => ({ default: m.SkinPicker })))
+const SkinnedPlayer = lazy(() => import('./skins/SkinnedPlayer').then((m) => ({ default: m.SkinnedPlayer })))
 
 type Tab = 'lyrics' | 'queue' | 'related' | 'credits'
 
@@ -110,6 +115,12 @@ export function NowPlaying() {
   const wide = useMediaQuery('(min-width: 1024px)')
   const showVisualizer = useMediaQuery('(min-width: 640px)') && theme.visualizer
 
+  const quality = useQualityLabel(cur)
+  const roomy = useMediaQuery('(min-height: 541px)')
+  const skin = roomy ? theme.playerSkin : 'cover'
+  const openTab = wide ? tab : mobileTab
+  const toggleMobile = (which: Tab) => setMobileTab(mobileTab === which ? null : which)
+
   return (
     <dialog
       ref={ref}
@@ -119,7 +130,74 @@ export function NowPlaying() {
       onClose={(e) => { if (e.target === e.currentTarget && app.nowPlayingOpen) app.setNowPlayingOpen(false) }}
       onCancel={(e) => { if (e.target !== e.currentTarget) return; e.preventDefault(); close() }}
     >
-      {open && cur && (
+      {open && cur && skin !== 'cover' && (
+        <SkinShell skin={skin} cover={hiResThumb(currentCover(p), 120)} className="relative h-full w-full overflow-clip">
+          {showsAmbient(skin) && ambient && (
+            <div className="absolute inset-0 overflow-hidden" aria-hidden>
+              <div className="np-ambient drift absolute inset-[-20%]">
+                <img src={ambient} alt="" className="np-ambient-img" referrerPolicy="no-referrer" decoding="async" />
+              </div>
+              <div className="absolute inset-0 bg-gradient-to-b from-bg/30 via-bg/60 to-bg" />
+            </div>
+          )}
+          <div ref={swipeRoot} className="relative h-full grid grid-rows-[minmax(0,1fr)] grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-8 lg:px-8 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+            <div className="flex min-h-0 min-w-0">
+              <Suspense fallback={null}><SkinnedPlayer
+                skin={skin}
+                cur={cur}
+                cover={cover}
+                artist={<ArtistLine cur={cur} />}
+                place={<PlaceLine cur={cur} album={album} />}
+                details={<><CreditsSummary cur={cur} onOpen={() => showPanel('credits')} /><QualityBadge cur={cur} /></>}
+                tech={quality ?? ''}
+                video={showVideo ? <VideoView src={video.src} aspect={video.aspect} /> : null}
+                swipeRef={swipeCover}
+                showQueue={() => (wide ? setTab('queue') : toggleMobile('queue'))}
+                showInfo={() => { if (relatedId(cur)) showPanel('credits') }}
+                bar={
+                  <div className="face-bar">
+                    <button type="button" className="icon-btn" onClick={close} aria-label={t('nowPlaying.close')} autoFocus>
+                      <ChevronDown className="size-6" aria-hidden />
+                    </button>
+                    <span className="flex-1" />
+                    <SkinButton cover={cover} />
+                    {cur.kind === 'remote' && <SongActionsMenu song={cur.song} triggerClassName="icon-btn" />}
+                  </div>
+                }
+                tools={
+                  <>
+                    <PlaybackError cur={cur} />
+                    <div className="face-extra">
+                      <div className="face-tools"><PlayerTools cur={cur} video={!!video} videoOn={videoOn} setVideoOn={setVideoOn} visualizer={false} /></div>
+                    </div>
+                    {!wide && <div className="face-tools"><PanelChips cur={cur} open={mobileTab} toggle={toggleMobile} /></div>}
+                  </>
+                }
+                panel={!wide && openTab ? (
+                  <div data-part="panel" className="panel-face">
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <Tabs tab={openTab} setTab={setMobileTab} cur={cur} />
+                      <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>
+                    </div>
+                    <div className="flex-1 min-h-0"><PanelContent tab={openTab} setTab={setMobileTab} cur={cur} /></div>
+                  </div>
+                ) : null}
+                queue={wide ? null : <QueuePanel />}
+              /></Suspense>
+            </div>
+            {wide && (
+              <section data-part="panel" className="flex flex-col min-h-0 self-center w-full h-[86dvh] p-5">
+                <div className="flex items-center justify-between gap-2">
+                  <Tabs tab={tab} setTab={setTab} cur={cur} />
+                  <EqualizerButton />
+                </div>
+                <div className="flex-1 min-h-0 mt-4"><PanelContent tab={tab} setTab={setTab} cur={cur} /></div>
+              </section>
+            )}
+          </div>
+        </SkinShell>
+      )}
+      {open && cur && skin === 'cover' && (
         <div ref={swipeRoot} className="relative h-full w-full overflow-hidden">
           {/* Fondo ambiental desde la carátula */}
           <div className="absolute inset-0 -z-0 overflow-hidden" aria-hidden>
@@ -137,10 +215,9 @@ export function NowPlaying() {
                 <ChevronDown className="size-6" aria-hidden />
               </button>
               <p className="flex-1 text-center text-xs font-semibold uppercase tracking-[0.14em] text-muted truncate">
-                {cur.kind === 'local' ? t('nowPlaying.fromDownloads', { playlist: cur.playlist })
-                  : album?.id && album.name ? <TLink to={albumHref(album.id)} className="hover:underline hover:text-fg" title={t('nowPlaying.goToAlbum')}>{t('nowPlaying.fromAlbum', { album: album.name })}</TLink>
-                  : cur.song.album?.name ? t('nowPlaying.fromAlbum', { album: cur.song.album.name }) : t('nowPlaying.title')}
+                <PlaceLine cur={cur} album={album} />
               </p>
+              <SkinButton cover={cover} />
               {cur.kind === 'remote' ? <SongActionsMenu song={cur.song} triggerClassName="icon-btn" /> : <span className="size-10" />}
             </div>
 
@@ -157,12 +234,7 @@ export function NowPlaying() {
                     <div className="min-w-0 flex-1">
                       <h1 className="text-2xl sm:text-3xl font-extrabold truncate">{Q.itemTitle(cur)}</h1>
                       <p className="text-base text-muted truncate mt-0.5">
-                        {cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : (
-                          <>
-                            {cur.track.artist && <><ArtistNameLinks text={cur.track.artist} />{' · '}</>}
-                            <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{cur.playlist}</TLink>
-                          </>
-                        )}
+                        <ArtistLine cur={cur} />
                       </p>
                       <CreditsSummary cur={cur} onOpen={() => showPanel('credits')} />
                     </div>
@@ -174,53 +246,10 @@ export function NowPlaying() {
                   <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
                     <VolumeControl className="max-sm:hidden" />
                     <div className="flex flex-wrap items-center justify-center gap-1 max-sm:w-full max-sm:justify-between">
-                      {cur.kind === 'remote' && <ListenLaterButton song={cur.song} />}
-                      <SpeedMenu />
-                      <SleepTimerMenu />
-                      <MiniPlayerButton />
-                      {video && (
-                        <button
-                          type="button"
-                          className="icon-btn icon-btn-sm"
-                          aria-pressed={videoOn}
-                          aria-label={t('video.toggle')}
-                          title={t(videoOn ? 'video.hide' : 'video.show')}
-                          onClick={() => setVideoOn(!videoOn)}
-                        >
-                          <Video className={`size-5 ${videoOn ? 'text-accent' : ''}`} aria-hidden />
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="icon-btn icon-btn-sm max-sm:hidden"
-                        aria-pressed={theme.visualizer}
-                        aria-label={t('visualizer')}
-                        title={t(theme.visualizer ? 'visualizerOff' : 'visualizerOn')}
-                        onClick={() => theme.setVisualizer(!theme.visualizer)}
-                      >
-                        <AudioWaveform className={`size-5 ${theme.visualizer ? 'text-accent' : ''}`} aria-hidden />
-                      </button>
-                      <CastButton />
-                      <DevicePicker className="icon-btn" />
+                      <PlayerTools cur={cur} video={!!video} videoOn={videoOn} setVideoOn={setVideoOn} />
                     </div>
                   </div>
-                  {p.playback.error && (
-                    <p className="mt-3 text-sm text-danger" role="alert">
-                      {p.playback.error}
-                      {cur.kind === 'remote' && app.isAdmin && app.hasFeature('activity') && (
-                        <>
-                          {' '}
-                          <TLink
-                            to={`/status?section=activity&video=${encodeURIComponent(cur.song.videoId)}`}
-                            className="underline underline-offset-2 font-semibold"
-                            onClick={() => app.setNowPlayingOpen(false)}
-                          >
-                            {t('errors.diagnose')}
-                          </TLink>
-                        </>
-                      )}
-                    </p>
-                  )}
+                  <PlaybackError cur={cur} />
                   {showVisualizer && (
                     <div className="mt-5 h-16">
                       <Visualizer getAnalyser={p.analyser} playing={p.playback.isPlaying} />
@@ -247,6 +276,108 @@ export function NowPlaying() {
         </div>
       )}
     </dialog>
+  )
+}
+
+function PlaceLine({ cur, album }: { cur: QueueItem; album: ReturnType<typeof useCurrentAlbum>['album'] }) {
+  const { t } = useTranslation('player')
+  return (
+    <>
+      {cur.kind === 'local' ? t('nowPlaying.fromDownloads', { playlist: cur.playlist })
+        : album?.id && album.name ? <TLink to={albumHref(album.id)} className="hover:underline hover:text-fg" title={t('nowPlaying.goToAlbum')}>{t('nowPlaying.fromAlbum', { album: album.name })}</TLink>
+        : cur.song.album?.name ? t('nowPlaying.fromAlbum', { album: cur.song.album.name }) : t('nowPlaying.title')}
+    </>
+  )
+}
+
+function ArtistLine({ cur }: { cur: QueueItem }) {
+  return (
+    <>
+      {cur.kind === 'remote' ? <ArtistLinks song={cur.song} /> : (
+        <>
+          {cur.track.artist && <><ArtistNameLinks text={cur.track.artist} />{' · '}</>}
+          <TLink to={`/local/${encodeURIComponent(cur.playlist)}`} className="hover:underline">{cur.playlist}</TLink>
+        </>
+      )}
+    </>
+  )
+}
+
+function PlayerTools({ cur, video, videoOn, setVideoOn, visualizer = true }: { cur: QueueItem; video: boolean; videoOn: boolean; setVideoOn: (on: boolean) => void; visualizer?: boolean }) {
+  const { t } = useTranslation('player')
+  const theme = useTheme()
+  return (
+    <>
+      {cur.kind === 'remote' && <ListenLaterButton song={cur.song} />}
+      <SpeedMenu />
+      <SleepTimerMenu />
+      <MiniPlayerButton />
+      {video && (
+        <button
+          type="button"
+          className="icon-btn icon-btn-sm"
+          aria-pressed={videoOn}
+          aria-label={t('video.toggle')}
+          title={t(videoOn ? 'video.hide' : 'video.show')}
+          onClick={() => setVideoOn(!videoOn)}
+        >
+          <Video className={`size-5 ${videoOn ? 'text-accent' : ''}`} aria-hidden />
+        </button>
+      )}
+      {visualizer && (
+        <button
+          type="button"
+          className="icon-btn icon-btn-sm max-sm:hidden"
+          aria-pressed={theme.visualizer}
+          aria-label={t('visualizer')}
+          title={t(theme.visualizer ? 'visualizerOff' : 'visualizerOn')}
+          onClick={() => theme.setVisualizer(!theme.visualizer)}
+        >
+          <AudioWaveform className={`size-5 ${theme.visualizer ? 'text-accent' : ''}`} aria-hidden />
+        </button>
+      )}
+      <CastButton />
+      <DevicePicker className="icon-btn" />
+    </>
+  )
+}
+
+function PlaybackError({ cur }: { cur: QueueItem }) {
+  const { t } = useTranslation('player')
+  const p = usePlayer()
+  const app = useApp()
+  if (!p.playback.error) return null
+  return (
+    <p className="mt-3 text-sm text-danger" role="alert">
+      {p.playback.error}
+      {cur.kind === 'remote' && app.isAdmin && app.hasFeature('activity') && (
+        <>
+          {' '}
+          <TLink
+            to={`/status?section=activity&video=${encodeURIComponent(cur.song.videoId)}`}
+            className="underline underline-offset-2 font-semibold"
+            onClick={() => app.setNowPlayingOpen(false)}
+          >
+            {t('errors.diagnose')}
+          </TLink>
+        </>
+      )}
+    </p>
+  )
+}
+
+function SkinButton({ cover, className = 'icon-btn' }: { cover: string | null; className?: string }) {
+  const { t } = useTranslation('skins')
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" className={className} aria-haspopup="dialog" aria-expanded={open} aria-label={t('title')} title={t('title')} onClick={() => setOpen(true)}>
+        <Palette className="size-5" aria-hidden />
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={t('title')} wide>
+        <Suspense fallback={<Spinner className="size-6" />}><SkinPicker cover={cover} /></Suspense>
+      </Dialog>
+    </>
   )
 }
 
@@ -289,6 +420,18 @@ function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void
   )
 }
 
+function PanelChips({ cur, open, toggle }: { cur: QueueItem; open: Tab | null; toggle: (which: Tab) => void }) {
+  const { t } = useTranslation('player')
+  return (
+    <>
+      {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={open === 'lyrics'} onClick={() => toggle('lyrics')}><Mic2 className="size-4" aria-hidden /> {t('tabs.lyrics')}</button>}
+      <button type="button" className="chip" aria-pressed={open === 'queue'} onClick={() => toggle('queue')}><ListMusic className="size-4" aria-hidden /> {t('tabs.queue')}</button>
+      {relatedId(cur) && <button type="button" className="chip" aria-pressed={open === 'credits'} onClick={() => toggle('credits')}><Info className="size-4" aria-hidden /> {t('tabs.credits')}</button>}
+      <EqualizerButton short />
+    </>
+  )
+}
+
 function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobileTab: Tab | null; setMobileTab: (t: Tab | null) => void }) {
   const { t } = useTranslation('player')
   // Deslizar la hoja hacia abajo (con la lista arriba del todo) la cierra
@@ -296,10 +439,7 @@ function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobile
   return (
     <div className="lg:hidden">
       <div className="flex justify-center gap-2 pt-1">
-        {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={mobileTab === 'lyrics'} onClick={() => setMobileTab(mobileTab === 'lyrics' ? null : 'lyrics')}><Mic2 className="size-4" aria-hidden /> {t('tabs.lyrics')}</button>}
-        <button type="button" className="chip" aria-pressed={mobileTab === 'queue'} onClick={() => setMobileTab(mobileTab === 'queue' ? null : 'queue')}><ListMusic className="size-4" aria-hidden /> {t('tabs.queue')}</button>
-        {relatedId(cur) && <button type="button" className="chip" aria-pressed={mobileTab === 'credits'} onClick={() => setMobileTab(mobileTab === 'credits' ? null : 'credits')}><Info className="size-4" aria-hidden /> {t('tabs.credits')}</button>}
-        <EqualizerButton short />
+        <PanelChips cur={cur} open={mobileTab} toggle={(which) => setMobileTab(mobileTab === which ? null : which)} />
       </div>
       {mobileTab && (
         // Tocar fuera de la hoja la cierra (como los diálogos)

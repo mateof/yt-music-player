@@ -306,7 +306,7 @@ interface CoverProps extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src'> {
 }
 
 /** Miniatura de vídeo 4:3 de YouTube con el vídeo 16:9 en el centro y franjas negras arriba y abajo. */
-function letterboxed(src: string): boolean {
+export function letterboxed(src: string): boolean {
   return /i\.ytimg\.com\/vi(_webp)?\/[^/]+\/(hqdefault|sddefault|0)\.(jpg|webp)/.test(src)
 }
 

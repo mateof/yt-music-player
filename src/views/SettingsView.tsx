@@ -14,6 +14,7 @@ import { useApp } from '../context/AppContext'
 import { YtdlpVersion } from '../features/ytdlp/YtdlpVersion'
 import { LanSearch } from '../features/discovery/LanSearch'
 import { ColorScheme, THEMES, useTheme } from '../theme/theme'
+import { SkinPicker } from '../components/player/skins/SkinPicker'
 import { isIOS, useAudioSettings } from '../player/audioSettings'
 import { usePwaInstall } from '../pwa/install'
 import { EqualizerPanel } from '../components/player/EqualizerPanel'
@@ -127,6 +128,7 @@ function ConnectionSection() {
 function AppearanceSection() {
   const theme = useTheme()
   const { t, i18n } = useTranslation('settings')
+  const { t: skins } = useTranslation('skins')
   const sysLabel = window.matchMedia('(prefers-color-scheme: dark)').matches ? t('appearance.darkLower') : t('appearance.lightLower')
   const schemes: Array<{ id: ColorScheme; label: string; icon: typeof Laptop }> = [
     { id: 'system', label: t('appearance.system', { current: sysLabel }), icon: Laptop },
@@ -176,6 +178,11 @@ function AppearanceSection() {
             </label>
           ))}
         </div>
+      </fieldset>
+      <fieldset className="mt-5">
+        <legend className="label">{skins('title')}</legend>
+        <p className="text-xs text-muted -mt-1 mb-2">{skins('hint')}</p>
+        <SkinPicker />
       </fieldset>
       <div className="mt-4 divide-y divide-line/50">
         <Switch checked={theme.dynamic} onChange={theme.setDynamic} label={t('appearance.dynamic')} description={t('appearance.dynamicHint')} />

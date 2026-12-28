@@ -1,0 +1,41 @@
+{
+  "title": "Aspecto del reproductor",
+  "hint": "Cambia Ahora suena, sus controles y la cola.",
+  "names": {
+    "cover": "Carátula",
+    "video": "Vídeo en rojo",
+    "stream": "Streaming en verde",
+    "turntable": "Tocadiscos",
+    "sleeve": "Vinilo con funda",
+    "picture": "Vinilo ilustrado",
+    "cd": "CD",
+    "discman": "CD portátil",
+    "cassette": "Casete",
+    "boombox": "Radiocasete",
+    "reel": "Magnetófono de bobinas",
+    "minidisc": "MiniDisc",
+    "hifi": "Equipo hi-fi con agujas",
+    "pocket": "Reproductor de bolsillo",
+    "polaroid": "Foto instantánea",
+    "halo": "Halo",
+    "deckblue": "Mesa DJ azul",
+    "deckgreen": "Mesa DJ verde"
+  },
+  "dj": {
+    "tempo": "Tempo",
+    "resetTempo": "Restablecer el tempo",
+    "hotCues": "Puntos de la canción",
+    "setHot": "Guardar aquí el punto {{name}}",
+    "clearHot": "Borrar el punto {{name}}",
+    "hot": "Ir al punto {{name}}: {{time}}",
+    "clearOne": "Borrar un punto",
+    "backToCue": "Volver al punto CUE ({{time}})",
+    "setCue": "Fijar aquí el punto CUE"
+  },
+  "clock": {
+    "played": "Tiempo recorrido: {{time}}",
+    "left": "Tiempo restante: {{time}}",
+    "showPlayed": "Ver el tiempo recorrido",
+    "showLeft": "Ver el tiempo restante"
+  }
+}

@@ -30,6 +30,9 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
   (scroll-driven animations), reproductor flotante con *glassmorphism*.
 - **Ahora suena** a pantalla completa con fondo animado desenfocado de la carátula, letra sincronizada, cola,
   ecualizador y **visualizador de audio**.
+- **Aspectos del reproductor**: 18 skins para Ahora suena (tocadiscos, casete, CD portátil, mesas de DJ, vídeo en
+  rojo, streaming en verde…) que cambian también los controles y la cola. Se eligen con el botón de la paleta o en
+  Ajustes → Apariencia. En móviles en horizontal se usa siempre la carátula.
 - Transiciones entre vistas con **View Transitions**, animaciones escalonadas, skeletons, diálogos y menús
   nativos (`<dialog>`, `popover`), toasts accesibles. Todo respeta `prefers-reduced-motion` y se puede
   desactivar en Ajustes → Apariencia → Efectos visuales.

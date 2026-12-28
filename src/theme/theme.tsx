@@ -1,5 +1,6 @@
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import i18n from '../i18n'
+import { resolveSkin, type SkinId } from '../components/player/skins/skins'
 
 /**
  * Tema de la app.
@@ -42,6 +43,7 @@ const K_DYNAMIC = 'yt-dynamic-color'
 const K_DYN_HC = 'yt-dynamic-hc'
 const K_EFFECTS = 'yt-effects'
 const K_VISUALIZER = 'yt-visualizer'
+const K_SKIN = 'yt-player-skin'
 
 function safeGet(key: string): string | null {
   try {
@@ -181,6 +183,8 @@ export interface ThemeApi {
   setEffects: (on: boolean) => void
   visualizer: boolean
   setVisualizer: (on: boolean) => void
+  playerSkin: SkinId
+  setPlayerSkin: (skin: SkinId) => void
   /** Actualiza el color dinámico a partir de una carátula. */
   setCoverForDynamic: (url: string | null) => void
 }
@@ -199,6 +203,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const [dynamic, setDynamicState] = useState(() => safeGet(K_DYNAMIC) === '1')
   const [effects, setEffectsState] = useState(() => safeGet(K_EFFECTS) !== 'off')
   const [visualizer, setVisualizerState] = useState(() => safeGet(K_VISUALIZER) !== 'off')
+  const [playerSkin, setPlayerSkinState] = useState<SkinId>(() => resolveSkin(safeGet(K_SKIN)))
   const [sysDark, setSysDark] = useState(systemDark)
   const [cover, setCover] = useState<string | null>(null)
 
@@ -223,6 +228,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       } else if (e.key === K_DYNAMIC) {
         applyDynamic(e.newValue === '1')
         setDynamicState(e.newValue === '1')
+      } else if (e.key === K_SKIN) {
+        setPlayerSkinState(resolveSkin(e.newValue))
       }
     }
     window.addEventListener('storage', onStorage)
@@ -268,6 +275,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setVisualizerState(on)
   }, [])
 
+  const setPlayerSkin = useCallback((skin: SkinId) => {
+    safeSet(K_SKIN, skin)
+    setPlayerSkinState(skin)
+  }, [])
+
   // theme-color (barra del navegador / ventana de la app instalada) acorde al fondo actual
   useEffect(() => {
     const id = requestAnimationFrame(() => {
@@ -309,8 +321,10 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setEffects,
     visualizer,
     setVisualizer,
+    playerSkin,
+    setPlayerSkin,
     setCoverForDynamic: setCover,
-  }), [scheme, resolvedDark, setScheme, toggleScheme, theme, setTheme, dynamic, setDynamic, effects, setEffects, visualizer, setVisualizer])
+  }), [scheme, resolvedDark, setScheme, toggleScheme, theme, setTheme, dynamic, setDynamic, effects, setEffects, visualizer, setVisualizer, playerSkin, setPlayerSkin])
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }

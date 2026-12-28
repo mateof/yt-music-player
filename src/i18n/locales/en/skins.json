@@ -1,0 +1,41 @@
+{
+  "title": "Player skin",
+  "hint": "Changes Now playing, its controls and the queue.",
+  "names": {
+    "cover": "Cover art",
+    "video": "Red video",
+    "stream": "Green streaming",
+    "turntable": "Turntable",
+    "sleeve": "Record and sleeve",
+    "picture": "Picture disc",
+    "cd": "CD",
+    "discman": "Portable CD player",
+    "cassette": "Cassette",
+    "boombox": "Boombox",
+    "reel": "Reel-to-reel tape",
+    "minidisc": "MiniDisc",
+    "hifi": "Hi-fi with needles",
+    "pocket": "Pocket player",
+    "polaroid": "Instant photo",
+    "halo": "Halo",
+    "deckblue": "Blue DJ deck",
+    "deckgreen": "Green DJ deck"
+  },
+  "dj": {
+    "tempo": "Tempo",
+    "resetTempo": "Reset tempo",
+    "hotCues": "Points in the song",
+    "setHot": "Set point {{name}} here",
+    "clearHot": "Clear point {{name}}",
+    "hot": "Go to point {{name}}: {{time}}",
+    "clearOne": "Clear a point",
+    "backToCue": "Back to the cue point ({{time}})",
+    "setCue": "Set the cue point here"
+  },
+  "clock": {
+    "played": "Time played: {{time}}",
+    "left": "Time left: {{time}}",
+    "showPlayed": "Show time played",
+    "showLeft": "Show time left"
+  }
+}
