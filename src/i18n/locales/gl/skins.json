@@ -1,0 +1,41 @@
+{
+  "title": "Aspecto do reprodutor",
+  "hint": "Cambia Soando agora, os seus controis e a cola.",
+  "names": {
+    "cover": "Carátula",
+    "video": "Vídeo en vermello",
+    "stream": "Streaming en verde",
+    "turntable": "Tocadiscos",
+    "sleeve": "Vinilo con funda",
+    "picture": "Vinilo ilustrado",
+    "cd": "CD",
+    "discman": "CD portátil",
+    "cassette": "Casete",
+    "boombox": "Radiocasete",
+    "reel": "Magnetófono de bobinas",
+    "minidisc": "MiniDisc",
+    "hifi": "Equipo hi-fi con agullas",
+    "pocket": "Reprodutor de peto",
+    "polaroid": "Foto instantánea",
+    "halo": "Halo",
+    "deckblue": "Mesa DJ azul",
+    "deckgreen": "Mesa DJ verde"
+  },
+  "dj": {
+    "tempo": "Tempo",
+    "resetTempo": "Restablecer o tempo",
+    "hotCues": "Puntos da canción",
+    "setHot": "Gardar aquí o punto {{name}}",
+    "clearHot": "Borrar o punto {{name}}",
+    "hot": "Ir ao punto {{name}}: {{time}}",
+    "clearOne": "Borrar un punto",
+    "backToCue": "Volver ao punto CUE ({{time}})",
+    "setCue": "Fixar aquí o punto CUE"
+  },
+  "clock": {
+    "played": "Tempo transcorrido: {{time}}",
+    "left": "Tempo restante: {{time}}",
+    "showPlayed": "Ver o tempo transcorrido",
+    "showLeft": "Ver o tempo restante"
+  }
+}

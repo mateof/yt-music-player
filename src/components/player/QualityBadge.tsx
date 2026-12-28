@@ -15,10 +15,11 @@ function keyOf(cur: QueueItem): string {
   return cur.kind === 'remote' ? `r:${cur.song.videoId}` : `l:${cur.playlist}/${cur.track.filename}`
 }
 
-function useAudioQuality(cur: QueueItem): AudioQuality | null {
-  const key = keyOf(cur)
+function useAudioQuality(cur: QueueItem | null): AudioQuality | null {
+  const key = cur ? keyOf(cur) : ''
   const [state, setState] = useState<{ key: string; q: AudioQuality | null }>({ key: '', q: null })
   useEffect(() => {
+    if (!cur) return
     if (cache.has(key)) { setState({ key, q: cache.get(key) ?? null }); return }
     let alive = true
     const load = cur.kind === 'remote' ? getStreamQuality(cur.song.videoId) : getLocalQuality(cur.playlist, cur.track.filename)
@@ -37,6 +38,11 @@ function shortLabel(q: AudioQuality): string | null {
     ? `${q.bitsPerSample} bit/${formatNumber(q.sampleRate / 1000, { maximumFractionDigits: 1 })} kHz`
     : q.bitrateKbps ? `${q.bitrateKbps} kbps` : null
   return [codec, rate].filter(Boolean).join(' · ') || null
+}
+
+export function useQualityLabel(cur: QueueItem | null): string | null {
+  const q = useAudioQuality(cur)
+  return q ? shortLabel(q) : null
 }
 
 /**

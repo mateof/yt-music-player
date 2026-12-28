@@ -138,7 +138,7 @@ export function QueuePanel({ onClose }: { onClose?: () => void }) {
                 <GripVertical className="size-4" aria-hidden />
               </button>
               <RowButton hasMenu={item.kind === 'remote'} onClick={() => player.jumpTo(i)} current={isCurrent}>
-                <Cover src={thumb} size={40} rounded="rounded-lg" className="size-10" />
+                <Cover src={thumb} size={40} rounded="rounded-lg" className="queue-cover size-10" />
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm font-semibold ${isCurrent ? 'text-accent' : 'text-fg'}`}>{title}</span>
                   <span className="block truncate text-xs text-muted">{Q.itemSubtitle(item)}</span>

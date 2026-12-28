@@ -26,6 +26,7 @@ import type recognize from './locales/es/recognize.json'
 import type search from './locales/es/search.json'
 import type settings from './locales/es/settings.json'
 import type shell from './locales/es/shell.json'
+import type skins from './locales/es/skins.json'
 import type status from './locales/es/status.json'
 import type update from './locales/es/update.json'
 import type wrapped from './locales/es/wrapped.json'
@@ -59,6 +60,7 @@ declare module 'i18next' {
       search: typeof search
       settings: typeof settings
       shell: typeof shell
+      skins: typeof skins
       status: typeof status
       update: typeof update
       wrapped: typeof wrapped
