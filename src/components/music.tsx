@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../i18n'
 import {
-  AudioLines, ChevronDown, Clock, CloudOff, Download, Heart, ListEnd, ListMinus, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
+  AudioLines, ChevronDown, Clock, CloudOff, Download, Heart, Layers, ListEnd, ListMinus, ListPlus, ListStart, MoreHorizontal, Pause, Play, Radio, Trash2, User, Video, WifiOff,
 } from 'lucide-react'
 import {
   LikeStatus, Song, getDownloadUrl, getErrorMessage, getPreviewUrl, isOfflineSupported, isSongOffline, rateSong,
@@ -21,6 +21,7 @@ import { Cover, Menu, MenuItem, MenuSeparator } from '../ui/primitives'
 import { TLink, useTransitionNavigate } from '../ui/navigation'
 import { artistTargets } from '../features/artist/artistLinks'
 import { GoToAlbumItem, canHaveAlbum, knownAlbum } from '../features/album/songAlbum'
+import { canHaveVersions, versionsHref } from '../features/versions/versions'
 import { toast } from '../ui/toast'
 import { useRating } from '../features/likes/likedSongs'
 import { ListenLaterMenuItem } from '../features/playback/ListenLaterButton'
@@ -122,6 +123,9 @@ export function SongActionsMenu({ song, extra, label, triggerClassName, inQueue 
             </>
           )}
           <MenuItem icon={<Radio />} onClick={() => { close(); player.startRadio(song).catch(() => toast(t('errors.radio'), 'error')) }}>{t('menu.startRadio')}</MenuItem>
+          {app.hasFeature('versions') && canHaveVersions(song) && (
+            <MenuItem icon={<Layers />} onClick={() => { close(); go(versionsHref(song)) }}>{t('menu.versions')}</MenuItem>
+          )}
           {/* Muestra corta sin cambiar de canción (solo canciones de YouTube; los episodios son largos) */}
           {canPreview(song) && (
             <MenuItem icon={<AudioLines />} onClick={() => { close(); togglePreview({ videoId: song.videoId, title: song.title, artist: song.artist }, getPreviewUrl(song)) }}>{t('menu.preview')}</MenuItem>

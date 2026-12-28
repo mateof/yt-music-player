@@ -85,6 +85,8 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
   reproducirla o añadirla a una playlist (nueva o existente). Requiere una clave de AcoustID: un administrador la
   pone en Ajustes → Servidor (servidor 1.3.2) o con `ACOUSTID_API_KEY`
 - **Canciones relacionadas** al final de cada playlist, con «+» para añadirlas si la lista es tuya
+- **Versiones de una canción** *(servidor 1.4.27)*: covers, remixes, directos, acústicas y karaoke, en la
+  pestaña «Versiones» de «Ahora suena» y en el menú de cada canción
 - **Modo fiesta** *(servidor 1.3)*: crea una fiesta, comparte el QR y los invitados proponen y votan
   canciones desde el móvil sin cuenta (`#/party/CÓDIGO?server=…`); la cola se reproduce sola por votos
 

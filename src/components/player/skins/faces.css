@@ -622,7 +622,7 @@
 .face-tools .chip {
   padding-inline: 0.65rem;
 }
-.skin-shell :is(h1, h2) {
+.skin-shell :is(h1, h2, h3) {
   font-family: inherit;
 }
 .face-details {

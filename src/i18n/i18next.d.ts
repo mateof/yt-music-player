@@ -29,6 +29,7 @@ import type shell from './locales/es/shell.json'
 import type skins from './locales/es/skins.json'
 import type status from './locales/es/status.json'
 import type update from './locales/es/update.json'
+import type versions from './locales/es/versions.json'
 import type wrapped from './locales/es/wrapped.json'
 
 declare module 'i18next' {
@@ -63,6 +64,7 @@ declare module 'i18next' {
       skins: typeof skins
       status: typeof status
       update: typeof update
+      versions: typeof versions
       wrapped: typeof wrapped
     }
   }

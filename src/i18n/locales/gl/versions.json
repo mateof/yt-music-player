@@ -1,0 +1,31 @@
+{
+  "title": "Versións",
+  "pageTitle": "Versións de {{title}}",
+  "subtitle": "De «{{title}}»",
+  "loading": "Buscando versións",
+  "empty": "Non se atoparon outras versións",
+  "error": "Non se puideron buscar as versións",
+  "retry": "Tentar de novo",
+  "filter": "Tipo de versión",
+  "all": "Todas",
+  "seeAll": "Ver as {{count}}",
+  "queueAll": "Todas á cola",
+  "queued_one": "{{count}} canción engadida á cola",
+  "queued_other": "{{count}} cancións engadidas á cola",
+  "kinds": {
+    "covers": "Covers",
+    "remixes": "Remixes",
+    "live": "Directos",
+    "acoustic": "Acústicas",
+    "instrumental": "Karaoke",
+    "other": "Outras"
+  },
+  "titles": {
+    "covers": "Doutros artistas",
+    "remixes": "Remixes",
+    "live": "En directo",
+    "acoustic": "Acústicas",
+    "instrumental": "Instrumentais e karaoke",
+    "other": "Outras edicións"
+  }
+}

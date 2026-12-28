@@ -22,7 +22,8 @@
     "eqShort": "EQ",
     "closePanel": "Cerrar panel",
     "related": "Relacionadas",
-    "credits": "Créditos"
+    "credits": "Créditos",
+    "versions": "Versiones"
   },
   "controls": {
     "play": "Reproducir",

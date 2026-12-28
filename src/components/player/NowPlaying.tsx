@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AudioLines, AudioWaveform, ChevronDown, Disc3, Info, ListMusic, Mic2, Palette, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
+import { AudioLines, AudioWaveform, ChevronDown, Disc3, Info, Layers, ListMusic, Mic2, Palette, SlidersHorizontal, Sparkles, Video } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { usePlayer } from '../../player/PlayerContext'
 import { useApp } from '../../context/AppContext'
@@ -17,6 +17,8 @@ import { VideoView } from '../../features/video/VideoView'
 import { useCurrentVideo, useVideoPreference } from '../../features/video/useCurrentVideo'
 import { QueuePanel } from './QueuePanel'
 import { RelatedPanel } from './RelatedPanel'
+import { VersionsPanel } from './VersionsPanel'
+import { canHaveVersions } from '../../features/versions/versions'
 import { CreditsPanel, useCreditsSummary } from './CreditsPanel'
 import { QualityBadge, useQualityLabel } from './QualityBadge'
 import { SkinShell } from './skins/SkinShell'
@@ -36,11 +38,21 @@ import { useMediaQuery } from '../../ui/useMediaQuery'
 const SkinPicker = lazy(() => import('./skins/SkinPicker').then((m) => ({ default: m.SkinPicker })))
 const SkinnedPlayer = lazy(() => import('./skins/SkinnedPlayer').then((m) => ({ default: m.SkinnedPlayer })))
 
-type Tab = 'lyrics' | 'queue' | 'related' | 'credits'
+type Tab = 'lyrics' | 'queue' | 'related' | 'versions' | 'credits'
 
 /** Pestañas disponibles para lo que suena, en orden (deslizar a la izquierda = la siguiente). */
-function tabsFor(cur: QueueItem): Tab[] {
-  return [...(cur.kind === 'remote' ? ['lyrics' as Tab] : []), 'queue', ...(relatedId(cur) ? ['related' as Tab, 'credits' as Tab] : [])]
+function useTabs(cur: QueueItem | null): Tab[] {
+  const { hasFeature } = useApp()
+  if (!cur) return []
+  const known = !!relatedId(cur)
+  const versions = known && hasFeature('versions') && (cur.kind === 'local' || canHaveVersions(cur.song))
+  return [
+    ...(cur.kind === 'remote' ? ['lyrics' as const] : []),
+    'queue',
+    ...(known ? ['related' as const] : []),
+    ...(versions ? ['versions' as const] : []),
+    ...(known ? ['credits' as const] : []),
+  ]
 }
 
 /** Canción de YouTube con la que buscar relacionadas (los archivos del servidor, si la conocen). */
@@ -71,7 +83,7 @@ export function NowPlaying() {
     if (!open && d.open) d.close()
   }, [open])
 
-  const curTabs = p.current ? tabsFor(p.current).join() : ''
+  const curTabs = useTabs(p.current).join()
   useLayoutEffect(() => {
     if (open && curTabs && !curTabs.split(',').includes(tab)) setTab('queue')
   }, [open, curTabs, tab])
@@ -395,7 +407,7 @@ function CreditsSummary({ cur, onOpen }: { cur: QueueItem; onOpen: () => void })
 
 /** Contenido de la pestaña; deslizar a izquierda o derecha pasa a la pestaña de al lado. */
 function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: QueueItem }) {
-  const tabs = tabsFor(cur)
+  const tabs = useTabs(cur)
   const i = tabs.indexOf(tab)
   const swipe = useSwipe<HTMLDivElement>({
     onSwipeLeft: i >= 0 && i < tabs.length - 1 ? () => setTab(tabs[i + 1]) : undefined,
@@ -407,6 +419,7 @@ function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void
     <div ref={swipe} className="h-full min-h-0">
       {tab === 'lyrics' && cur.kind === 'remote' ? <LyricsPanel videoId={cur.song.videoId} large />
         : tab === 'related' && rid ? <RelatedPanel videoId={rid} title={Q.itemTitle(cur)} />
+        : tab === 'versions' && rid ? <VersionsPanel videoId={rid} title={Q.itemTitle(cur)} />
         : tab === 'credits' && rid ? (
           <CreditsPanel
             videoId={rid}
@@ -480,9 +493,10 @@ function Tabs({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: Q
     lyrics: { label: t('tabs.lyrics'), icon: Mic2 },
     queue: { label: t('tabs.queue'), icon: ListMusic },
     related: { label: t('tabs.related'), icon: Sparkles },
+    versions: { label: t('tabs.versions'), icon: Layers },
     credits: { label: t('tabs.credits'), icon: Info },
   }
-  const items = tabsFor(cur).map((id) => ({ id, ...meta[id] }))
+  const items = useTabs(cur).map((id) => ({ id, ...meta[id] }))
   // Si no caben todas, que se vea la elegida (p. ej. «Créditos» al abrirla desde el resumen)
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
