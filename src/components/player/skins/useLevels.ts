@@ -12,7 +12,7 @@ export const LOW_MID_HIGH = [
 ]
 
 export function useLevels(active: boolean, bands: number[][], inertia: number, onLevels: (levels: number[], now: number) => void) {
-  const { analyser: getAnalyser } = usePlayer()
+  const { watchLevels } = usePlayer()
   const callback = useRef(onLevels)
   useEffect(() => {
     callback.current = onLevels
@@ -25,15 +25,17 @@ export function useLevels(active: boolean, bands: number[][], inertia: number, o
       callback.current(levels, performance.now())
       return
     }
+    const source = watchLevels()
     let analyser: AnalyserNode | null = null
     let data = new Uint8Array(0)
     let ranges: number[][] = []
     let last = performance.now()
     let raf = requestAnimationFrame(function draw(now) {
       raf = requestAnimationFrame(draw)
-      if (!analyser) {
-        analyser = getAnalyser()
-        if (!analyser) return
+      const current = source.analyser()
+      if (!current) return
+      if (current !== analyser) {
+        analyser = current
         data = new Uint8Array(analyser.frequencyBinCount)
         const binWidth = analyser.context.sampleRate / analyser.fftSize
         ranges = bands.map(([low, high]) => {
@@ -51,6 +53,9 @@ export function useLevels(active: boolean, bands: number[][], inertia: number, o
       })
       callback.current(levels, now)
     })
-    return () => cancelAnimationFrame(raf)
-  }, [active, bands, inertia, getAnalyser])
+    return () => {
+      cancelAnimationFrame(raf)
+      source.stop()
+    }
+  }, [active, bands, inertia, watchLevels])
 }

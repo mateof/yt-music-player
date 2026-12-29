@@ -1,4 +1,5 @@
 import { EQ_FREQUENCIES } from './audioSettings'
+import { LevelTap } from './levelTap'
 
 /**
  * Motor de audio.
@@ -39,6 +40,7 @@ export class AudioEngine {
   /** Atenuación automática antes del limitador para dejar margen a las subidas del EQ. */
   private preamp: GainNode | null = null
   analyser: AnalyserNode | null = null
+  private levelTap = new LevelTap()
   private processingWanted: boolean
   private volume = 1
   private muted = false
@@ -141,6 +143,9 @@ export class AudioEngine {
   get duration(): number {
     return this.active.duration
   }
+  get hasMetadata(): boolean {
+    return this.active.readyState >= 1
+  }
   get paused(): boolean {
     return this.active.paused
   }
@@ -236,6 +241,11 @@ export class AudioEngine {
     } catch {
       this.ctx = null
     }
+  }
+
+  watchLevels(): { analyser: () => AnalyserNode | null; stop: () => void } {
+    const stop = this.levelTap.retain()
+    return { analyser: () => this.analyser ?? this.levelTap.read(this.active), stop }
   }
 
   setProcessing(on: boolean): void {

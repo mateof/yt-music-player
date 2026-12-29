@@ -4,6 +4,7 @@ import {
   getLocalCoverUrl, getLocalStreamUrl, getLoudness, getRadio, getSegments, getServerState, getStreamUrl,
   postHistory, postScrobble, prefetchSong, putServerState,
 } from '../services/api'
+import { isYouTubeId, useSongSeconds } from '../features/playback/songStats'
 import * as Q from './queue'
 import { QueueItem, QueueState, RepeatMode } from './queue'
 import { getSavedPosition, isLongForm, isLongTrack, localTrackKey, markPlayed, savePosition, syncPositionsFromServer } from './positions'
@@ -106,8 +107,13 @@ function resolveItemUrl(item: QueueItem): Promise<string> {
   return NATIVE ? playableUrl(networkUrl(item)) : Promise.resolve(networkUrl(item))
 }
 
+function clockSeconds(text: string | null | undefined): number | null {
+  if (!text || !/^\d+(:[0-5]?\d){1,2}$/.test(text)) return null
+  return text.split(':').reduce((total, part) => total * 60 + Number(part), 0) || null
+}
+
 function itemDuration(item: QueueItem): number | null {
-  return item.kind === 'remote' ? item.song.durationSeconds || null : item.track.durationSeconds ?? null
+  return item.kind === 'remote' ? item.song.durationSeconds || clockSeconds(item.song.duration) : item.track.durationSeconds ?? null
 }
 
 /** Clave para guardar la posición (episodios, vídeos y archivos largos) o null si es corto. */
@@ -148,6 +154,7 @@ export interface PlayerApi {
   castSupported: boolean
   resumeOffer: ResumeOffer | null
   analyser: () => AnalyserNode | null
+  watchLevels: AudioEngine['watchLevels']
   /** Elemento de audio que suena ahora (para sincronizar el vídeo) */
   mediaElement: () => HTMLMediaElement | null
 
@@ -506,7 +513,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }),
       engine.on('time', (t) => {
         const time = t as number
-        setPlayback((p) => ({ ...p, currentTime: time }))
+        const total = engine.duration
+        setPlayback((p) => ({ ...p, currentTime: time, duration: isFinite(total) && total > 0 ? total : p.duration }))
         const now = Date.now()
         if (now - lastPersistRef.current > PERSIST_TIME_EVERY_MS) {
           lastPersistRef.current = now
@@ -565,10 +573,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       engine.on('meta', (dur) => {
         const d = dur as number
         const seekTo = pendingSeekRef.current
-        if (seekTo && isFinite(d) && seekTo > 1 && seekTo < d - 5) {
+        const total = isFinite(d) ? d : playbackRef.current.duration || Infinity
+        if (seekTo && !isNaN(d) && seekTo > 1 && seekTo < total - 5) {
           pendingSeekRef.current = null
           engine.seek(seekTo)
-        } else if (isFinite(d)) {
+        } else if (!isNaN(d)) {
           pendingSeekRef.current = null
         }
         if (isFinite(d) && d > 0) setPlayback((p) => ({ ...p, duration: d }))
@@ -598,6 +607,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       engine.on('waiting', () => setPlayback((p) => ({ ...p, isLoading: true }))),
       engine.on('ready', () => setPlayback((p) => ({ ...p, isLoading: false }))),
       engine.on('error', () => {
+        loadedUidRef.current = null
         setPlayback((p) => ({ ...p, isLoading: false, isPlaying: false, error: i18n.t('player:errors.playback') }))
         // Preguntar al servidor por qué (el último fallo de yt-dlp de ese vídeo)
         const cur = Q.currentItem(queueRef.current)
@@ -796,7 +806,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const seek = useCallback((time: number) => {
     if (!isFinite(time)) return
-    if (loadedUidRef.current === null) {
+    if (loadedUidRef.current === null || !engine.hasMetadata) {
       pendingSeekRef.current = time
       setPlayback((p) => ({ ...p, currentTime: time }))
       return
@@ -888,6 +898,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   // ---------- Derivados ----------
   const current = Q.currentItem(queue)
+  const currentId = current ? Q.itemVideoId(current) : null
+  const listedSeconds = current ? itemDuration(current) : null
+  const askedSeconds = useSongSeconds(playback.duration === 0 && !listedSeconds && isYouTubeId(currentId) ? currentId : null)
+  const fallbackSeconds = listedSeconds || askedSeconds
+  useEffect(() => {
+    if (fallbackSeconds) setPlayback((p) => (p.duration > 0 ? p : { ...p, duration: fallbackSeconds }))
+  }, [fallbackSeconds, playback.duration, current?.uid])
 
   // ---------- Velocidad (recordada por podcast/episodio), saltar silencios y reducción de voz ----------
   const [playbackRate, setRateState] = useState(1)
@@ -1050,6 +1067,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const time = useMemo<PlayerTime>(() => ({ currentTime: playback.currentTime, buffered: playback.buffered }), [playback.currentTime, playback.buffered])
   const pastStart = playback.currentTime > 3
   const analyser = useCallback(() => engine.analyser, [engine])
+  const watchLevels = useCallback(() => engine.watchLevels(), [engine])
   const mediaElement = useCallback(() => engine.active, [engine])
 
   const value = useMemo<PlayerApi>(() => ({
@@ -1066,6 +1084,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     castSupported: engine.castSupported,
     resumeOffer,
     analyser,
+    watchLevels,
     mediaElement,
     playSongs,
     playLocalTracks,
@@ -1099,7 +1118,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setVocalReduction,
   }), [
     queue, current, currentSong, currentLocal, playbackInfo, pastStart, sleepTimer, ratings, castState, engine.castSupported,
-    resumeOffer, analyser, mediaElement, playSongs, playLocalTracks, playNextSongs, addSongsToQueue, startRadio, togglePlay, seek, setVolume,
+    resumeOffer, analyser, watchLevels, mediaElement, playSongs, playLocalTracks, playNextSongs, addSongsToQueue, startRadio, togglePlay, seek, setVolume,
     toggleMute, next, previous, toggleShuffle, cycleRepeat, jumpTo, removeAt, move, clearUpcoming, stop, setSleepTimer,
     setRating, isCurrentSong, isCurrentLocal, promptCast, playbackRate, setPlaybackRate, setAutoplayBlocked, silenceSaved,
     settings.processing, vocalReduction, setVocalReduction,

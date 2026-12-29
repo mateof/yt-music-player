@@ -96,6 +96,17 @@ export function useSongStats<T extends Element = HTMLDivElement>(id: string | nu
   return useSongInfo<T>(id)
 }
 
+export function useSongSeconds(id: string | null): number | null {
+  const seconds = useSyncExternalStore(stats.subscribe, () => stats.get(id))?.durationSeconds ?? null
+  useEffect(() => {
+    if (!id || seconds) return
+    stats.request(id)
+    const retry = window.setInterval(() => stats.request(id), 5000)
+    return () => window.clearInterval(retry)
+  }, [id, seconds])
+  return seconds
+}
+
 /** Solo canciones de YouTube (no archivos locales ni otras fuentes). */
 export function isYouTubeId(id: string | null | undefined): id is string {
   return !!id && /^[A-Za-z0-9_-]{11}$/.test(id)
