@@ -110,7 +110,12 @@ export function NowPlaying() {
   }
   const showQueue = () => showPanel('queue')
   // Deslizar hacia abajo minimiza; hacia arriba abre la cola
-  const swipeRoot = useSwipe<HTMLDivElement>({ onSwipeDown: close, onSwipeUp: showQueue, feedback: 'down', enabled: open })
+  const swipeRoot = useSwipe<HTMLDivElement>({
+    onSwipeDown: mobileTab ? () => setMobileTab(null) : close,
+    onSwipeUp: showQueue,
+    feedback: mobileTab ? undefined : 'down',
+    enabled: open,
+  })
   // Sobre la carátula: izquierda = siguiente, derecha = anterior
   const swipeCover = useSwipe<HTMLDivElement>({ onSwipeLeft: () => p.next(), onSwipeRight: () => p.previous(), feedback: 'x', enabled: open })
   const cur = p.current
@@ -182,17 +187,11 @@ export function NowPlaying() {
                     <div className="face-extra">
                       <div className="face-tools"><PlayerTools cur={cur} video={!!video} videoOn={videoOn} setVideoOn={setVideoOn} visualizer={false} /></div>
                     </div>
-                    {!wide && <div className="face-tools"><PanelChips cur={cur} open={mobileTab} toggle={toggleMobile} /></div>}
+                    {!wide && <PanelDock cur={cur} open={mobileTab} toggle={toggleMobile} />}
                   </>
                 }
                 panel={!wide && openTab ? (
-                  <div data-part="panel" className="panel-face">
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <Tabs tab={openTab} setTab={setMobileTab} cur={cur} />
-                      <button type="button" className="icon-btn icon-btn-sm" onClick={() => setMobileTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>
-                    </div>
-                    <div className="flex-1 min-h-0"><PanelContent tab={openTab} setTab={setMobileTab} cur={cur} /></div>
-                  </div>
+                  <SkinPanel cur={cur} tab={openTab} setTab={setMobileTab} />
                 ) : null}
                 queue={wide ? null : <QueuePanel />}
               /></Suspense>
@@ -433,15 +432,32 @@ function PanelContent({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void
   )
 }
 
-function PanelChips({ cur, open, toggle }: { cur: QueueItem; open: Tab | null; toggle: (which: Tab) => void }) {
+function PanelDock({ cur, open, toggle }: { cur: QueueItem; open: Tab | null; toggle: (which: Tab) => void }) {
   const { t } = useTranslation('player')
+  const items = useTabItems(cur)
   return (
-    <>
-      {cur.kind === 'remote' && <button type="button" className="chip" aria-pressed={open === 'lyrics'} onClick={() => toggle('lyrics')}><Mic2 className="size-4" aria-hidden /> {t('tabs.lyrics')}</button>}
-      <button type="button" className="chip" aria-pressed={open === 'queue'} onClick={() => toggle('queue')}><ListMusic className="size-4" aria-hidden /> {t('tabs.queue')}</button>
-      {relatedId(cur) && <button type="button" className="chip" aria-pressed={open === 'credits'} onClick={() => toggle('credits')}><Info className="size-4" aria-hidden /> {t('tabs.credits')}</button>}
+    <div className="panel-dock" role="group" aria-label={t('tabs.label')}>
+      {items.map((it) => (
+        <button key={it.id} type="button" className="dock-btn" aria-pressed={open === it.id} onClick={() => toggle(it.id)}>
+          <it.icon className="size-5" aria-hidden /> {it.label}
+        </button>
+      ))}
       <EqualizerButton short />
-    </>
+    </div>
+  )
+}
+
+function SkinPanel({ cur, tab, setTab }: { cur: QueueItem; tab: Tab; setTab: (t: Tab | null) => void }) {
+  const { t } = useTranslation('player')
+  const swipe = useSwipe<HTMLDivElement>({ onSwipeDown: () => setTab(null), feedback: 'down' })
+  return (
+    <div ref={swipe} data-part="panel" className="panel-face">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <Tabs tab={tab} setTab={setTab} cur={cur} />
+        <button type="button" className="icon-btn icon-btn-sm" onClick={() => setTab(null)} aria-label={t('tabs.closePanel')}><ChevronDown className="size-5" aria-hidden /></button>
+      </div>
+      <div className="flex-1 min-h-0"><PanelContent tab={tab} setTab={setTab} cur={cur} /></div>
+    </div>
   )
 }
 
@@ -451,9 +467,7 @@ function MobilePanels({ cur, mobileTab, setMobileTab }: { cur: QueueItem; mobile
   const swipeSheet = useSwipe<HTMLDivElement>({ onSwipeDown: () => setMobileTab(null), feedback: 'down', enabled: !!mobileTab })
   return (
     <div className="lg:hidden">
-      <div className="flex justify-center gap-2 pt-1">
-        <PanelChips cur={cur} open={mobileTab} toggle={(which) => setMobileTab(mobileTab === which ? null : which)} />
-      </div>
+      <PanelDock cur={cur} open={mobileTab} toggle={(which) => setMobileTab(mobileTab === which ? null : which)} />
       {mobileTab && (
         // Tocar fuera de la hoja la cierra (como los diálogos)
         <button type="button" tabIndex={-1} className="np-sheet-scrim fixed inset-0 z-20 cursor-default" aria-label={t('tabs.closePanel')} onClick={() => setMobileTab(null)} />
@@ -477,8 +491,8 @@ function EqualizerButton({ short = false }: { short?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" className="chip" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        {short ? <SlidersHorizontal className="size-4" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {short ? t('tabs.eqShort') : t('tabs.eq')}
+      <button type="button" className={short ? 'dock-btn' : 'chip'} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        {short ? <SlidersHorizontal className="size-5" aria-hidden /> : <AudioLines className="size-4" aria-hidden />} {short ? t('tabs.eqShort') : t('tabs.eq')}
       </button>
       <Dialog open={open} onClose={() => setOpen(false)} title={t('tabs.eq')} wide>
         <EqualizerPanel />
@@ -487,7 +501,7 @@ function EqualizerButton({ short = false }: { short?: boolean }) {
   )
 }
 
-function Tabs({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: QueueItem }) {
+function useTabItems(cur: QueueItem) {
   const { t } = useTranslation('player')
   const meta: Record<Tab, { label: string; icon: typeof Mic2 }> = {
     lyrics: { label: t('tabs.lyrics'), icon: Mic2 },
@@ -496,7 +510,12 @@ function Tabs({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: Q
     versions: { label: t('tabs.versions'), icon: Layers },
     credits: { label: t('tabs.credits'), icon: Info },
   }
-  const items = useTabs(cur).map((id) => ({ id, ...meta[id] }))
+  return useTabs(cur).map((id) => ({ id, ...meta[id] }))
+}
+
+function Tabs({ tab, setTab, cur }: { tab: Tab; setTab: (t: Tab) => void; cur: QueueItem }) {
+  const { t } = useTranslation('player')
+  const items = useTabItems(cur)
   // Si no caben todas, que se vea la elegida (p. ej. «Créditos» al abrirla desde el resumen)
   const listRef = useRef<HTMLDivElement>(null)
   useEffect(() => {

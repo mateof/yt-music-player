@@ -5,6 +5,7 @@ import { usePlayer } from '../../../player/PlayerContext'
 import { formatTime } from '../../../services/api'
 import { setHotCue, setMainCue, useCues } from './cues'
 import { Scratch } from './scratch'
+import { Fader } from './Fader'
 import { CoverShape, Layer, Spin } from './PlayerSkin'
 import { Info, Knob, Modes, NextKey, PreviousKey, SeekBar, Stage, Times, type FaceProps, type P } from './parts'
 import { angleAt, playedRatio, tempoLabel, turnBy } from './skins'
@@ -231,16 +232,15 @@ function Tempo() {
       <span className="tabular-nums" aria-hidden>
         {tempoLabel(playbackRate)}
       </span>
-      <input
-        type="range"
+      <Fader
+        value={playbackRate}
         min={0.84}
         max={1.16}
         step={0.01}
-        value={playbackRate}
-        aria-label={t('dj.tempo')}
-        aria-orientation="vertical"
-        aria-valuetext={tempoLabel(playbackRate)}
-        onChange={(e) => set(parseFloat(e.target.value))}
+        label={t('dj.tempo')}
+        valueText={tempoLabel(playbackRate)}
+        maxAt="bottom"
+        onChange={set}
         className="dj-fader"
       />
       <button type="button" onClick={() => set(1)} data-lit={playbackRate === 1} className="dj-small" aria-label={t('dj.resetTempo')}>

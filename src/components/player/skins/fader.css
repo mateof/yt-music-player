@@ -1,0 +1,42 @@
+.fader {
+  --cap-height: 22px;
+  position: relative;
+  width: 3rem;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  &:has(input:focus-visible) {
+    outline: 2px solid var(--sk-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+.fader-slot {
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 6px;
+  translate: -50%;
+  border-radius: 4px;
+  background: #000000;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
+}
+.fader-cap {
+  position: absolute;
+  top: calc((100% - var(--cap-height)) * var(--from-top));
+  left: 50%;
+  width: 36px;
+  height: var(--cap-height);
+  translate: -50%;
+  border-radius: 3px;
+  background: linear-gradient(#5b5e67 0 44%, #ffffff 44% 56%, #3b3d44 56%);
+}
