@@ -31,7 +31,13 @@
     "filter": "Buscar playlist",
     "filterPlaceholder": "Buscar entre as túas {{count}} playlists…",
     "noMatch": "Ningunha playlist coincide con «{{query}}».",
-    "createNamed": "Crear «{{title}}»"
+    "createNamed": "Crear «{{title}}»",
+    "mine": "Túa",
+    "by": "De {{author}}",
+    "notMine": "Doutra persoa",
+    "canAdd": "podes engadir",
+    "locked_one": "{{count}} playlist doutra persoa non admite cancións",
+    "locked_other": "{{count}} playlists doutras persoas non admiten cancións"
   },
   "saveQueue": {
     "title": "Gardar a cola como lista",

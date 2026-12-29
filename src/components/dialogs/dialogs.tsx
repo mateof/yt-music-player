@@ -1,11 +1,12 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react'
-import { CalendarClock, Check, ListPlus, Plus, Search, X } from 'lucide-react'
+import { CalendarClock, Check, ChevronDown, ListPlus, Lock, Plus, Search, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import i18n from '../../i18n'
 import { formatDate } from '../../i18n/format'
 import {
   MediaKind, Playlist, PlaylistOption, Privacy, addSongToPlaylist, createPlaylist, createSchedule, getErrorMessage, getPlaylistsContaining, removeSongFromPlaylist, runSchedule,
 } from '../../services/api'
+import { addTargets, type AddTarget } from '../../features/playlists/addTargets'
 import { useLibraryPlaylists } from '../../features/playlists/libraryPlaylists'
 import { forgetPlaylist, rememberPlaylist, useRecentPlaylist } from '../../features/playlists/recentPlaylist'
 import { useApp } from '../../context/AppContext'
@@ -60,7 +61,6 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, children, confi
 
 // ================= Añadir a playlist =================
 
-const HIDDEN_PLAYLISTS = new Set(['LM', 'SE']) // «Me gusta» y episodios guardados: no se añade a mano
 const SEARCH_FROM = 6 // con menos playlists el buscador sobra
 // Sin tildes ni mayúsculas: «cancion» encuentra «Canción»
 const fold = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
@@ -103,16 +103,10 @@ export function AddToPlaylistDialog() {
     return () => { alive = false }
   }, [song])
 
-  const playlists = useMemo<Playlist[] | null>(() => {
+  const playlists = useMemo<AddTarget[] | null>(() => {
     const lib = library.data
     if (!lib && !options) return null
-    // Las de otros guardadas en la biblioteca (owned: false) no admiten canciones
-    const list: Playlist[] = (lib ?? []).filter((p) => p.playlistId && !HIDDEN_PLAYLISTS.has(p.playlistId) && p.owned !== false)
-    // Las que YouTube ofrece y aún no están en la lista guardada (p. ej. creadas desde otro sitio)
-    const known = new Set(list.map((p) => p.playlistId))
-    const extra = (options ?? []).filter((o) => !known.has(o.playlistId) && !HIDDEN_PLAYLISTS.has(o.playlistId))
-      .map((o) => ({ playlistId: o.playlistId, title: o.title, thumbnail: null }))
-    const all = [...extra, ...list]
+    const all = addTargets(lib, options)
     // La del atajo «Añadir a X», la primera
     const i = recent ? all.findIndex((p) => p.playlistId === recent.playlistId) : -1
     return i > 0 ? [all[i], ...all.slice(0, i), ...all.slice(i + 1)] : all
@@ -125,7 +119,16 @@ export function AddToPlaylistDialog() {
     return playlists.filter((p) => { const title = fold(p.title); return words.every((w) => title.includes(w)) })
   }, [playlists, query])
 
+  const addable = filtered?.filter((p) => p.canAdd)
+  const locked = filtered?.filter((p) => !p.canAdd)
+
   if (!song) return <Dialog open={false} onClose={app.closeAddToPlaylist} title="">{null}</Dialog>
+
+  const describe = (p: AddTarget) => [
+    p.owned === true ? t('addToPlaylist.mine') : p.owned === false ? (p.author ? t('addToPlaylist.by', { author: p.author }) : t('addToPlaylist.notMine')) : null,
+    p.owned === false && p.canAdd ? t('addToPlaylist.canAdd') : null,
+    typeof p.trackCount === 'number' ? t('songs', { count: p.trackCount }) : null,
+  ].filter(Boolean).join(' · ')
 
   // Tocar una playlist ya marcada la deshace (p. ej. si se pulsó la que no era)
   const toggle = async (p: Playlist) => {
@@ -227,9 +230,9 @@ export function AddToPlaylistDialog() {
           </button>
         </div>
       )}
-      {filtered && (
+      {addable && addable.length > 0 && (
         <ul className="space-y-1">
-          {filtered.map((p) => {
+          {addable.map((p) => {
             const done = added.has(p.playlistId)
             return (
               <li key={p.playlistId}>
@@ -244,12 +247,8 @@ export function AddToPlaylistDialog() {
                   <Cover src={p.thumbnail} size={44} className="size-11" />
                   <span className="flex-1 min-w-0">
                     <span className="block truncate text-sm font-semibold">{p.title}</span>
-                    {/* La biblioteca de YouTube no siempre trae el número de canciones */}
-                    {done ? (
-                      <span className="block text-xs text-success">{t('addToPlaylist.doneUndo')}</span>
-                    ) : typeof p.trackCount === 'number' ? (
-                      <span className="block text-xs text-muted">{t('songs', { count: p.trackCount })}</span>
-                    ) : null}
+                    <span className="block truncate text-xs text-muted">{describe(p)}</span>
+                    {done && <span className="block text-xs text-success">{t('addToPlaylist.doneUndo')}</span>}
                   </span>
                   {adding === p.playlistId ? (
                     <Spinner className="size-4" />
@@ -266,6 +265,26 @@ export function AddToPlaylistDialog() {
             )
           })}
         </ul>
+      )}
+      {locked && locked.length > 0 && (
+        <details className="group/locked mt-3 border-t border-line/60 pt-2" open={!!query.trim() || undefined}>
+          <summary className="flex cursor-pointer items-center gap-2 rounded-xl p-2 text-sm font-medium text-muted hover:bg-surface2 list-none [&::-webkit-details-marker]:hidden">
+            <Lock className="size-4 shrink-0" aria-hidden />
+            <span className="flex-1">{t('addToPlaylist.locked', { count: locked.length })}</span>
+            <ChevronDown className="size-4 shrink-0 transition-transform group-open/locked:rotate-180" aria-hidden />
+          </summary>
+          <ul className="mt-1 space-y-1">
+            {locked.map((p) => (
+              <li key={p.playlistId} className="flex items-center gap-3 p-2">
+                <Cover src={p.thumbnail} size={44} className="size-11 opacity-60" />
+                <span className="flex-1 min-w-0">
+                  <span className="block truncate text-sm font-semibold text-muted">{p.title}</span>
+                  <span className="block truncate text-xs text-muted">{describe(p)}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </Dialog>
   )

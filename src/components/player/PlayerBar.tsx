@@ -8,6 +8,7 @@ import * as Q from '../../player/queue'
 import { Cover } from '../../ui/primitives'
 import { TLink } from '../../ui/navigation'
 import { withViewTransition } from '../../ui/navigation'
+import { AddToPlaylistButton } from '../../features/playlists/AddToPlaylistButton'
 import { CastButton, LikeButton, PlayPauseButton, ProgressBar, SleepTimerMenu, TransportControls, VolumeControl } from './controls'
 import { ArtistLinks } from '../music'
 import { ArtistNameLinks } from '../../features/artist/artistLinks'
@@ -124,6 +125,7 @@ export function PlayerBar() {
               {p.playback.error && <p className="text-xs text-danger truncate" role="alert">{p.playback.error}</p>}
             </div>
             <div className="hidden md:block"><LikeButton /></div>
+            {cur.kind === 'remote' && <AddToPlaylistButton song={cur.song} className="icon-btn icon-btn-sm max-md:hidden" />}
           </div>
 
           {/* Transporte */}

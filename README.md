@@ -92,6 +92,7 @@ las funciones marcadas con *(servidor 1.3)* solo aparecen si el servidor las anu
 
 ### Biblioteca
 - Playlists, Me gusta, **historial de YouTube Music** y "Escuchado recientemente" (en tu servidor)
+- **Añadir a una playlist** desde el propio reproductor; se ve cuáles son tuyas y cuáles, de otros, admiten canciones
 - Crear, **editar** (título, descripción, privacidad), **reordenar** y eliminar playlists; quitar canciones
 - **Importar playlists** *(servidor 1.3)* de Spotify, Apple Music o texto/CSV (Exportify, TuneMyMusic):
   emparejado con progreso, revisión de coincidencias y creación en YouTube Music o descarga al servidor

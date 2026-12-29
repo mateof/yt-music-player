@@ -29,6 +29,7 @@ import { ArtistLinks, SongActionsMenu } from '../music'
 import { ArtistNameLinks } from '../../features/artist/artistLinks'
 import { DevicePicker } from '../../features/connect/DevicePicker'
 import { SpeedMenu } from '../../features/playback/SpeedMenu'
+import { AddToPlaylistButton } from '../../features/playlists/AddToPlaylistButton'
 import { ListenLaterButton } from '../../features/playback/ListenLaterButton'
 import { MiniPlayerButton } from '../../features/miniplayer/MiniPlayer'
 import { useSwipe } from '../../ui/useSwipe'
@@ -319,6 +320,7 @@ function PlayerTools({ cur, video, videoOn, setVideoOn, visualizer = true }: { c
   const theme = useTheme()
   return (
     <>
+      {cur.kind === 'remote' && <AddToPlaylistButton song={cur.song} />}
       {cur.kind === 'remote' && <ListenLaterButton song={cur.song} />}
       <SpeedMenu />
       <SleepTimerMenu />

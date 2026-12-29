@@ -31,7 +31,13 @@
     "filter": "Buscar playlist",
     "filterPlaceholder": "Buscar entre tus {{count}} playlists…",
     "noMatch": "Ninguna playlist coincide con «{{query}}».",
-    "createNamed": "Crear «{{title}}»"
+    "createNamed": "Crear «{{title}}»",
+    "mine": "Tuya",
+    "by": "De {{author}}",
+    "notMine": "De otra persona",
+    "canAdd": "puedes añadir",
+    "locked_one": "{{count}} playlist de otra persona no admite canciones",
+    "locked_other": "{{count}} playlists de otras personas no admiten canciones"
   },
   "saveQueue": {
     "title": "Guardar cola como playlist",

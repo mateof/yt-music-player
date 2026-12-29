@@ -31,7 +31,13 @@
     "filter": "Search playlists",
     "filterPlaceholder": "Search your {{count}} playlists…",
     "noMatch": "No playlist matches “{{query}}”.",
-    "createNamed": "Create “{{title}}”"
+    "createNamed": "Create “{{title}}”",
+    "mine": "Yours",
+    "by": "By {{author}}",
+    "notMine": "Someone else's",
+    "canAdd": "you can add songs",
+    "locked_one": "{{count}} playlist from someone else doesn't accept songs",
+    "locked_other": "{{count}} playlists from other people don't accept songs"
   },
   "saveQueue": {
     "title": "Save queue as playlist",
