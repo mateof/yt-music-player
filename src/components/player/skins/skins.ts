@@ -56,10 +56,6 @@ export function tonearmAngle(ratio: number, isPlaying: boolean): number {
   return isPlaying || ratio > 0 ? 15 + 21 * ratio : 0
 }
 
-export function discRpm(played: number): number {
-  return (60 * 625) / (2 * Math.PI * tapeRadius(played, 25, 58))
-}
-
 export function tapeRadius(share: number, empty: number, full: number): number {
   return Math.sqrt(empty ** 2 + (full ** 2 - empty ** 2) * share)
 }

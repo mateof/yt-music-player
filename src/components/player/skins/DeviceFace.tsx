@@ -94,7 +94,7 @@ function DiscmanFace({ p }: P) {
   return (
     <>
       <Stage p={p}>
-        <Disc cover={p.cover} on={p.isPlaying} played={playedRatio(p.position, p.duration)} />
+        <Disc cover={p.cover} on={p.isPlaying} />
       </Stage>
       <DiscmanLabels p={p} />
       <DiscmanLcd p={p} />
@@ -195,7 +195,7 @@ function MiniDiscFace({ p }: P) {
       <Stage p={p}>
         <div className="minidisc-well absolute inset-0 rounded-full" />
         <Box cx={50} cy={50} width={94}>
-          <Disc cover={p.cover} on={p.isPlaying} played={playedRatio(p.position, p.duration)} />
+          <Disc cover={p.cover} on={p.isPlaying} />
         </Box>
         <div className="minidisc-shutter absolute top-[31%] -right-5 w-[24%] h-[38%]">
           <i />
@@ -347,7 +347,7 @@ const FACES: Record<DeviceId, (props: P) => ReactNode> = {
   ),
   cd: ({ p }) => (
     <DiscFace p={p} hub={25}>
-      <Disc cover={p.cover} on={p.isPlaying} played={playedRatio(p.position, p.duration)} />
+      <Disc cover={p.cover} on={p.isPlaying} />
     </DiscFace>
   ),
   discman: DiscmanFace,
