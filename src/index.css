@@ -128,6 +128,16 @@
   .chip:hover { @apply text-fg bg-surface2; }
   .chip[aria-pressed='true'], .chip[aria-current='page'], .chip[aria-selected='true'] { @apply bg-fg text-bg border-fg; }
 
+  .panel-dock { @apply flex justify-between gap-0.5 w-full max-w-md mx-auto pt-1 flex-none; }
+  .dock-btn {
+    @apply flex flex-auto min-w-0 flex-col items-center justify-center gap-0.5 min-h-[2.75rem] px-1 rounded-xl font-medium text-muted whitespace-nowrap;
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    transition: background-color 150ms, color 150ms;
+  }
+  .dock-btn:hover { @apply text-fg; }
+  .dock-btn[aria-pressed='true'] { @apply bg-fg text-bg; }
+
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold; }
 
   .section-title { @apply text-xl sm:text-2xl font-bold text-fg; }

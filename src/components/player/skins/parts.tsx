@@ -2,6 +2,7 @@ import { useRef, type ChangeEvent, type KeyboardEvent, type PointerEvent, type R
 import { useTranslation } from 'react-i18next'
 import { Pause, Play, Repeat, Repeat1, Shuffle, SkipBack, SkipForward, Volume2, VolumeX } from 'lucide-react'
 import { formatTime } from '../../../services/api'
+import { Fader } from './Fader'
 import { angleAt, playedRatio, ringValue } from './skins'
 import type { SeekInput } from './useSeekDrag'
 import { useTurn } from './useTurn'
@@ -249,17 +250,15 @@ export function VolumeBar({ p }: P) {
 export function VolumeFader({ p }: P) {
   const { t } = useTranslation('player')
   return (
-    <input
-      type="range"
+    <Fader
+      value={p.volume}
       min={0}
       max={1}
       step={0.01}
-      value={p.volume}
-      aria-label={t('controls.volume')}
-      aria-orientation="vertical"
-      aria-valuetext={t('controls.volumeValue', { percent: Math.round(p.volume * 100) })}
-      onChange={(e) => p.setVolume(parseFloat(e.target.value))}
-      onClick={(e) => e.stopPropagation()}
+      label={t('controls.volume')}
+      valueText={t('controls.volumeValue', { percent: Math.round(p.volume * 100) })}
+      maxAt="top"
+      onChange={p.setVolume}
       className="face-fader"
     />
   )
@@ -361,7 +360,7 @@ export function Info({ p, align = 'left' }: P & { align?: 'left' | 'center' }) {
 }
 
 export function Panel({ p }: P) {
-  return <div className="flex-1 min-h-0 flex flex-col">{p.panel}</div>
+  return <div className="flex-1 min-h-0 min-w-0 flex flex-col">{p.panel}</div>
 }
 
 export function Stage({ p, ratio = 1, className = '', children }: P & { ratio?: number; className?: string; children: ReactNode }) {

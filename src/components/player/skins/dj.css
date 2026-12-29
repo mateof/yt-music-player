@@ -187,35 +187,7 @@
 .face .dj-fader {
   flex: 1;
   min-height: 0;
-  width: 3rem;
-  writing-mode: vertical-lr;
-  touch-action: none;
   background: linear-gradient(rgb(255 255 255 / 0.45), rgb(255 255 255 / 0.45)) center / 26px 1px no-repeat;
-  &::-webkit-slider-runnable-track {
-    width: 6px;
-    height: 100%;
-    border-radius: 3px;
-    background: #000000;
-    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.2);
-  }
-  &::-webkit-slider-thumb {
-    width: 36px;
-    height: 22px;
-    margin: 0 0 0 -15px;
-    border-radius: 3px;
-    background: linear-gradient(#5b5e67 0 44%, #ffffff 44% 56%, #3b3d44 56%);
-  }
-  &::-moz-range-track {
-    width: 6px;
-    height: 100%;
-    background: #000000;
-  }
-  &::-moz-range-thumb {
-    width: 36px;
-    height: 22px;
-    border-radius: 3px;
-    background: #5b5e67;
-  }
 }
 .dj-meter {
   display: flex;
@@ -291,5 +263,17 @@
       grid-area: auto;
       height: 2.75rem;
     }
+  }
+}
+@media (max-height: 600px) {
+  .face .dj-fader {
+    --cap-height: 14px;
+  }
+  .dj-tempo button {
+    height: 1.5rem;
+  }
+  .dj-pads > button,
+  [data-skin='deckgreen'] .dj-pads .dj-clear {
+    height: 2rem;
   }
 }
