@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from 're
 import { Music } from 'lucide-react'
 import { formatTime } from '../../../services/api'
 import { Cover, letterboxed } from '../../../ui/primitives'
-import { clip, discRpm, playedRatio, tapeRadius, tonearmAngle, type SkinId } from './skins'
+import { clip, playedRatio, tapeRadius, tonearmAngle, type SkinId } from './skins'
 import { LOW_HIGH, useLevels } from './useLevels'
 import './skins.css'
 import './skin-themes.css'
@@ -160,13 +160,15 @@ function MotionBlur({ cover, on }: { cover: string; on: boolean }) {
   return <canvas ref={canvas} width={BLUR_SIZE} height={BLUR_SIZE} data-on={on} className="skin-blur absolute inset-0 w-full h-full" />
 }
 
-export function Disc({ cover, on, played = 0, still = false }: { cover: SkinProps['cover']; on: boolean; played?: number; still?: boolean }) {
+const DISC_TURNS_PER_SECOND = 300 / 60
+const DISC_RAMP_MS = 3000
+
+export function Disc({ cover, on, still = false }: { cover: SkinProps['cover']; on: boolean; still?: boolean }) {
   const id = useId()
-  const rate = (Math.round(discRpm(played) / 5) * 5) / 60
   return (
     <div className="absolute inset-0 rounded-full disc-shadow">
       <Round className="inset-[1.5%]">
-        <Spin on={on} seconds={1} rate={rate} ramp={1100}>
+        <Spin on={on} seconds={1} rate={DISC_TURNS_PER_SECOND} ramp={DISC_RAMP_MS}>
           <Layer size={200}>
             <CoverShape cover={cover} x={0} y={0} width={200} shape={<rect width={200} height={200} />} />
           </Layer>
@@ -197,7 +199,7 @@ export function Disc({ cover, on, played = 0, still = false }: { cover: SkinProp
         <circle cx={100} cy={100} r={30} fill={`url(#${id}hub)`} stroke="#000000" strokeWidth={1} />
         <circle cx={100} cy={100} r={27.5} fill="none" stroke="#ffffff" strokeOpacity={0.1} strokeWidth={0.7} />
       </Layer>
-      <Spin on={on} seconds={1} rate={rate} ramp={1100}>
+      <Spin on={on} seconds={1} rate={DISC_TURNS_PER_SECOND} ramp={DISC_RAMP_MS}>
         <Layer size={200}>
           <circle cx={100} cy={100} r={12} fill={`url(#${id}hub)`} stroke="#000000" strokeWidth={1.4} />
           <circle cx={100} cy={100} r={2.8} fill={`url(#${id}ball)`} />
